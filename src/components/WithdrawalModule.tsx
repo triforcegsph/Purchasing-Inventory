@@ -26,6 +26,8 @@ interface WithdrawalModuleProps {
   activeRole?: UserRole;
   requesterName?: string;
   onPostWithdrawal: (wd: WithdrawalRecord) => void;
+  onApproveWithdrawal?: (wdId: string) => void;
+  onRejectWithdrawal?: (wdId: string) => void;
 }
 
 export function WithdrawalModule({
@@ -35,6 +37,8 @@ export function WithdrawalModule({
   activeRole,
   requesterName,
   onPostWithdrawal,
+  onApproveWithdrawal,
+  onRejectWithdrawal,
 }: WithdrawalModuleProps) {
   const [systemFilter, setSystemFilter] = useState('ALL');
   const [itemSearch, setItemSearch] = useState('');
@@ -78,6 +82,7 @@ export function WithdrawalModule({
     }
 
     const hasStock = activeStock.availableStock >= requestQty;
+    const isRequestor = activeRole === 'Applicant/Requestor';
     const wdNo = `WD-2026-${Math.floor(Math.random() * 500 + 310)}`;
     const newWd: WithdrawalRecord = {
       id: `wd-${Date.now()}`,
@@ -87,7 +92,7 @@ export function WithdrawalModule({
       requestedBy,
       spName: 'SP-MECH-ALPHA',
       performedAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
-      status: hasStock ? 'With Stock' : 'Without Stock',
+      status: isRequestor ? 'Pending Approval' : hasStock ? 'With Stock' : 'Without Stock',
       attachments,
       items: [
         {
@@ -106,10 +111,42 @@ export function WithdrawalModule({
     setPrintingWd(newWd);
     setAttachments([]);
     setSuccessMsg(
-      hasStock
+      isRequestor
+        ? `${wdNo} submitted for approval (Pending Warehouse / Approver review).`
+        : hasStock
         ? `${wdNo} issued (With Stock).`
         : `${wdNo} logged as "Without Stock" (${activeStock.availableStock} avail vs ${requestQty} req).`
     );
+  };
+
+  const handlePrintDraftSlip = () => {
+    setErrorMsg(null);
+    if (!activeStock) {
+      setErrorMsg('Select an item from stock first to print a withdrawal slip.');
+      return;
+    }
+    const draftWd: WithdrawalRecord = {
+      id: 'wd-draft-preview',
+      wdNo: 'WD-DRAFT',
+      systemTag: activeStock.systemTag,
+      jobNo,
+      requestedBy,
+      spName: 'SP-MECH-ALPHA',
+      performedAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
+      status: 'Pending Approval',
+      attachments: [],
+      items: [
+        {
+          itemCode: activeStock.itemCode,
+          description: activeStock.description,
+          uom: activeStock.uom,
+          availableAtRequest: activeStock.availableStock,
+          requestedQty: Math.max(1, requestQty),
+          assignedLocation: activeStock.assignedLocation,
+        },
+      ],
+    };
+    setPrintingWd(draftWd);
   };
 
   return (
@@ -153,7 +190,15 @@ export function WithdrawalModule({
           <span className="text-xs font-bold uppercase tracking-wide text-[#1f2328]">
             WD — Material Withdrawal & Stock Lookup
           </span>
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={handlePrintDraftSlip}
+              className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-[#eef0f3] text-[#1f2328] border border-[#b9c0c8] text-xs font-semibold rounded-[2px] cursor-pointer"
+              title="Print a Withdrawal Slip before submitting so it can be signed"
+            >
+              <Printer className="w-3.5 h-3.5 text-[#0072ed]" /> Print Withdrawal Slip
+            </button>
             <button
               onClick={() => setShowSummary(true)}
               className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-[#eef0f3] text-[#1f2328] border border-[#b9c0c8] text-xs font-semibold rounded-[2px] cursor-pointer"
@@ -164,7 +209,8 @@ export function WithdrawalModule({
               onClick={handleWithdraw}
               className="inline-flex items-center gap-1 px-3 py-1 bg-[#0072ed] hover:bg-[#005ec4] text-white text-xs font-semibold rounded-[2px] cursor-pointer"
             >
-              <PackageMinus className="w-3.5 h-3.5" /> Process Withdrawal
+              <PackageMinus className="w-3.5 h-3.5" />{' '}
+              {activeRole === 'Applicant/Requestor' ? 'Submit for Approval' : 'Process Withdrawal'}
             </button>
           </div>
         </div>
@@ -326,7 +372,35 @@ export function WithdrawalModule({
                   <td className="px-2.5 py-1.5 border-r border-[#e5e8ec]">
                     <StatusBadge status={w.status} />
                   </td>
-                  <td className="px-2.5 py-1.5 text-right whitespace-nowrap">
+                  <td className="px-2.5 py-1.5 text-right whitespace-nowrap space-x-1">
+                    {w.status === 'Pending Approval' &&
+                      (activeRole === 'Warehouse Manager' ||
+                        activeRole === 'REQ Approver' ||
+                        activeRole === 'Admin') && (
+                        <>
+                          {onApproveWithdrawal && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onApproveWithdrawal(w.id);
+                                setPrintingWd({ ...w, status: 'With Stock' });
+                              }}
+                              className="px-2 py-0.5 bg-[#137333] hover:bg-[#0f5c29] text-white rounded-[2px] text-[11px] font-semibold cursor-pointer"
+                            >
+                              Approve &amp; Issue
+                            </button>
+                          )}
+                          {onRejectWithdrawal && (
+                            <button
+                              type="button"
+                              onClick={() => onRejectWithdrawal(w.id)}
+                              className="px-2 py-0.5 bg-[#d5002b] hover:bg-[#b00023] text-white rounded-[2px] text-[11px] font-semibold cursor-pointer"
+                            >
+                              Reject
+                            </button>
+                          )}
+                        </>
+                      )}
                     <button
                       type="button"
                       onClick={() => setPrintingWd(w)}

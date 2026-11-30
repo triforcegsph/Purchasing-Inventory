@@ -227,7 +227,7 @@ export interface WithdrawalRecord {
   requestedBy: string;
   spName?: string;
   performedAt: string;
-  status: 'With Stock' | 'Without Stock' | 'Issued';
+  status: 'Pending Approval' | 'With Stock' | 'Without Stock' | 'Issued' | 'Rejected';
   attachments: FileAttachment[];
   items: {
     itemCode: string;

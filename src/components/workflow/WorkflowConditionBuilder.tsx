@@ -72,6 +72,8 @@ export function WorkflowConditionBuilder({
             onChange={setFieldInput}
             onSelectOption={(opt) => {
               setActiveField(opt.label);
+              const isNumeric = /amount|qty|quantity|total|price|days|count|limit/i.test(opt.label);
+              setCondMode(isNumeric ? condMode : 'values');
               setFieldInput('');
             }}
             placeholder={

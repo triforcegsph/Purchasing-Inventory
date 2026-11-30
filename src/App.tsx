@@ -655,6 +655,13 @@ export function App() {
         );
       }
     }
+    if (wd.status === 'Pending Approval') {
+      pushNotification(
+        'Approver',
+        'Withdrawal Pending Approval',
+        `${wd.wdNo} from ${wd.requestedBy} requires Warehouse / Approver confirmation.`
+      );
+    }
     addLog(
       'Withdrawal',
       wd.wdNo,
@@ -662,6 +669,40 @@ export function App() {
       `System: ${wd.systemTag} | Item: ${wd.items[0]?.itemCode}`,
       wd.spName
     );
+  };
+
+  const handleApproveWithdrawal = (wdId: string) => {
+    const target = withdrawals.find((w) => w.id === wdId);
+    if (!target) return;
+    const item = target.items[0];
+    const stockItem = item ? stock.find((s) => s.itemCode === item.itemCode) : undefined;
+    const hasStock = stockItem ? stockItem.availableStock >= (item?.requestedQty ?? 0) : false;
+    const nextStatus: WithdrawalRecord['status'] = hasStock ? 'With Stock' : 'Without Stock';
+
+    setWithdrawals((prev) =>
+      prev.map((w) => (w.id === wdId ? { ...w, status: nextStatus } : w))
+    );
+    if (hasStock && item) {
+      setStock((prev) =>
+        prev.map((s) =>
+          s.itemCode === item.itemCode
+            ? { ...s, availableStock: Math.max(0, s.availableStock - item.requestedQty) }
+            : s
+        )
+      );
+    }
+    addLog('Withdrawal', target.wdNo, `Approved & Issued (${nextStatus})`, `Item: ${item?.itemCode}`, target.spName);
+    pushNotification('Applicant', 'Withdrawal Approved', `${target.wdNo} has been approved and issued.`);
+  };
+
+  const handleRejectWithdrawal = (wdId: string) => {
+    const target = withdrawals.find((w) => w.id === wdId);
+    if (!target) return;
+    setWithdrawals((prev) =>
+      prev.map((w) => (w.id === wdId ? { ...w, status: 'Rejected' } : w))
+    );
+    addLog('Withdrawal', target.wdNo, 'REJECTED', `Withdrawal request rejected by ${activeRole}`, target.spName);
+    pushNotification('Applicant', 'Withdrawal Rejected', `${target.wdNo} was rejected.`);
   };
 
   const handlePostTransfer = (tr: StockTransferRecord) => {
@@ -739,10 +780,11 @@ export function App() {
           </button>
 
           {/* Brand Title */}
-          <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#2c3e96]" />
-            <span className="text-xs font-bold tracking-wide uppercase text-[#1e293b]">
-              Purchasing &amp; Inventory System
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#2c3e96] shrink-0" />
+            <span className="text-xs font-bold tracking-wide uppercase text-[#1e293b] truncate">
+              <span className="sm:hidden">P&amp;I System</span>
+              <span className="hidden sm:inline">Purchasing &amp; Inventory System</span>
             </span>
           </div>
 
@@ -762,23 +804,23 @@ export function App() {
           )}
         </div>
 
-        <div className="flex items-center gap-2">
-          {/* View All My Requests Button */}
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          {/* View All My Requests Button (Desktop/Tablet; on Mobile it's in Bottom Bar & Drawer) */}
           <button
             type="button"
             onClick={() => setShowMyRequestsModal(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#f8fafc] hover:bg-[#eef2f6] text-[#1e293b] border border-[#cbd5e1] text-xs font-semibold rounded-md cursor-pointer"
+            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#f8fafc] hover:bg-[#eef2f6] text-[#1e293b] border border-[#cbd5e1] text-xs font-semibold rounded-md cursor-pointer"
             title="View all submitted requests (PR, WD, PO) in one place"
           >
             <ClipboardList className="w-3.5 h-3.5 text-[#1976d2]" />
             <span>My Requests ({visiblePrs.length + visibleWithdrawals.length + visiblePos.length})</span>
           </button>
 
-          {/* Quick New Request Form Button */}
+          {/* Quick New Request Form Button (Desktop/Tablet; on Mobile it's the center Bottom Bar action) */}
           <button
             type="button"
             onClick={() => setShowNewRequestModal(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#1976d2] hover:bg-[#1565c0] text-white text-xs font-semibold rounded-md cursor-pointer shadow-xs"
+            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#1976d2] hover:bg-[#1565c0] text-white text-xs font-semibold rounded-md cursor-pointer shadow-xs"
             title="Open New Request Form (Purchase Requisition or Material Withdrawal)"
           >
             <FilePlus2 className="w-3.5 h-3.5" />
@@ -961,16 +1003,58 @@ export function App() {
         {/* Mobile Navigation Drawer */}
         {mobileMenuOpen && (
           <div className="fixed inset-0 z-50 lg:hidden flex">
-            <div className="w-64 bg-white text-[#334155] h-full flex flex-col shadow-2xl border-r border-[#dce2ec]">
-              <div className="px-3.5 py-3 border-b border-[#eef2f6] flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-[#1e293b]">
-                  Menu
-                </span>
-                <button onClick={() => setMobileMenuOpen(false)} className="text-[#64748b] hover:text-[#1e293b]">
+            <div className="w-72 max-w-[85vw] bg-white text-[#334155] h-full flex flex-col shadow-2xl border-r border-[#dce2ec]">
+              <div className="px-4 py-3 bg-[#2c3e96] text-white flex items-center justify-between">
+                <div className="min-w-0">
+                  <div className="text-xs font-bold truncate">{liveUser.fullName}</div>
+                  <div className="text-[10px] text-blue-200">{activeRole} • {businessUnit}</div>
+                </div>
+                <button onClick={() => setMobileMenuOpen(false)} className="p-1 text-blue-100 hover:text-white cursor-pointer">
                   <X className="w-4 h-4" />
                 </button>
               </div>
-              <nav className="flex-1 overflow-y-auto py-2.5 px-2 space-y-4">
+
+              {/* Mobile Project Switcher */}
+              <div className="px-3 py-2.5 bg-[#f8fafc] border-b border-[#e2e8f0] space-y-1.5">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
+                  Active Project
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <select
+                    value={businessUnit}
+                    onChange={(e) => handleProjectChange(e.target.value)}
+                    className="flex-1 h-8 px-2 text-xs font-semibold bg-white border border-[#cbd5e1] rounded-md text-[#1e293b]"
+                  >
+                    {projects
+                      .filter(
+                        (p) =>
+                          !liveUser.businessUnitAccess ||
+                          liveUser.businessUnitAccess === 'ALL' ||
+                          liveUser.businessUnitAccess === p.code
+                      )
+                      .map((p) => (
+                        <option key={p.code} value={p.code}>
+                          {p.code} ({p.name})
+                        </option>
+                      ))}
+                  </select>
+                  {activeRole === 'Admin' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        setNewProjError(null);
+                        setShowNewProjectModal(true);
+                      }}
+                      className="h-8 px-2.5 bg-[#eff6ff] text-[#1976d2] border border-[#bfdbfe] rounded-md text-xs font-semibold cursor-pointer"
+                    >
+                      + New
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <nav className="flex-1 overflow-y-auto py-2.5 px-2.5 space-y-4">
                 {visibleNavGroups.map((group) => (
                   <div key={group.group}>
                     <div className="px-2 mb-1 text-[10px] font-bold uppercase tracking-wider text-[#94a3b8]">
@@ -986,7 +1070,7 @@ export function App() {
                             setActiveModule(item.key);
                             setMobileMenuOpen(false);
                           }}
-                          className={`w-full flex items-center gap-2.5 px-2.5 py-2 text-xs text-left rounded-md border-l-3 ${
+                          className={`w-full flex items-center gap-2.5 px-2.5 py-2.5 text-xs text-left rounded-md border-l-3 ${
                             isActive
                               ? 'bg-[#eff6ff] text-[#1e3a8a] border-[#1976d2] font-semibold'
                               : 'text-[#475569] border-transparent hover:bg-[#f8fafc]'
@@ -1003,8 +1087,31 @@ export function App() {
                   </div>
                 ))}
               </nav>
+
+              <div className="p-3 border-t border-[#e2e8f0] bg-[#f8fafc] flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    handleResetDemoDb();
+                  }}
+                  className="flex-1 h-9 inline-flex items-center justify-center gap-1.5 bg-white border border-[#cbd5e1] rounded-md text-xs font-semibold text-slate-700 cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" /> Reset Data
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    handleLogout();
+                  }}
+                  className="flex-1 h-9 inline-flex items-center justify-center gap-1.5 bg-[#fce8e6] border border-[#f5c2c0] rounded-md text-xs font-semibold text-[#c5221f] cursor-pointer"
+                >
+                  <LogOut className="w-3.5 h-3.5" /> Sign Out
+                </button>
+              </div>
             </div>
-            <div className="flex-1 bg-black/40" onClick={() => setMobileMenuOpen(false)} />
+            <div className="flex-1 bg-black/45 backdrop-blur-[1px]" onClick={() => setMobileMenuOpen(false)} />
           </div>
         )}
 
@@ -1052,7 +1159,7 @@ export function App() {
           </div>
 
           {/* Active Form Canvas */}
-          <main className="flex-1 p-3 sm:p-4 overflow-x-hidden">
+          <main className="flex-1 p-3 sm:p-4 pb-22 md:pb-4 overflow-x-hidden">
             {activeModule === 'boq' && (
               <BoqModule
                 items={boqItems}
@@ -1168,6 +1275,8 @@ export function App() {
                 activeRole={activeRole}
                 requesterName={currentFullName}
                 onPostWithdrawal={handlePostWithdrawal}
+                onApproveWithdrawal={handleApproveWithdrawal}
+                onRejectWithdrawal={handleRejectWithdrawal}
               />
             )}
 
@@ -1250,8 +1359,8 @@ export function App() {
             )}
           </main>
 
-          {/* Footer Status Bar */}
-          <footer className="bg-[#dfe3e8] border-t border-[#cfd5dc] px-4 py-1.5 text-[11px] text-slate-600 flex flex-wrap items-center justify-between gap-2">
+          {/* Footer Status Bar (Desktop/Tablet) */}
+          <footer className="hidden md:flex bg-[#dfe3e8] border-t border-[#cfd5dc] px-4 py-1.5 text-[11px] text-slate-600 flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-3">
               <span className="flex items-center gap-1 font-semibold text-slate-700">
                 <Database className="w-3 h-3 text-emerald-600" />
@@ -1272,6 +1381,65 @@ export function App() {
               1 License : 1 User • Mobile Ready
             </div>
           </footer>
+
+          {/* Native Mobile Bottom Navigation Bar */}
+          <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#dce2ec] shadow-[0_-4px_16px_rgba(15,23,42,0.08)] mobile-bottom-nav">
+            <div className="grid grid-cols-5 items-center h-15 px-1">
+              {visibleNavItems.slice(0, 2).map((item) => {
+                const Icon = item.icon;
+                const isActive = activeModule === item.key;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={() => setActiveModule(item.key)}
+                    className={`flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-semibold cursor-pointer ${
+                      isActive ? 'text-[#1976d2]' : 'text-[#64748b]'
+                    }`}
+                  >
+                    <Icon className="w-4.5 h-4.5" />
+                    <span className="truncate max-w-[60px]">{item.code}</span>
+                  </button>
+                );
+              })}
+
+              {/* Center Elevated New Request Action */}
+              <div className="flex items-center justify-center">
+                <button
+                  type="button"
+                  onClick={() => setShowNewRequestModal(true)}
+                  className="flex flex-col items-center justify-center -mt-4 w-13 h-13 rounded-full bg-[#1976d2] hover:bg-[#1565c0] text-white shadow-lg border-4 border-[#f5f7fb] cursor-pointer"
+                  title="New Request"
+                >
+                  <Plus className="w-5 h-5" />
+                  <span className="text-[9px] font-bold leading-none">NEW</span>
+                </button>
+              </div>
+
+              {/* My Requests Shortcut */}
+              <button
+                type="button"
+                onClick={() => setShowMyRequestsModal(true)}
+                className="relative flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-semibold text-[#64748b] cursor-pointer"
+              >
+                <ClipboardList className="w-4.5 h-4.5" />
+                <span>My Req</span>
+                <span className="absolute top-0.5 right-3 px-1 min-w-[16px] h-4 rounded-full bg-[#eff6ff] text-[#1976d2] border border-[#bfdbfe] text-[9px] font-bold flex items-center justify-center">
+                  {visiblePrs.length + visibleWithdrawals.length + visiblePos.length}
+                </span>
+              </button>
+
+              {/* More / All Modules Drawer */}
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                className="flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-semibold text-[#64748b] cursor-pointer"
+              >
+                <Menu className="w-4.5 h-4.5" />
+                <span>Menu</span>
+              </button>
+            </div>
+          </nav>
         </div>
       </div>
       {showNewRequestModal && (
