@@ -105,7 +105,7 @@ export function TransfersAndSettingsModule({
   };
 
   // Section tab state
-  const [activeSection, setActiveSection] = useState<'overview' | 'stock' | 'transfers' | 'rules'>(
+  const [activeSection, setActiveSection] = useState<'overview' | 'movements' | 'stock' | 'transfers' | 'rules'>(
     isPurchaser || isWarehouse ? 'stock' : 'overview'
   );
   const [showStockSummary, setShowStockSummary] = useState(false);
@@ -359,11 +359,13 @@ export function TransfersAndSettingsModule({
               : isWarehouse
               ? ([
                   { key: 'stock', label: `Inventory Stock (${stock.length})` },
+                  { key: 'movements', label: `Issuance & PO Inflows (${withdrawals.length})` },
                   { key: 'transfers', label: `Stock Transfers (${transfers.length})` },
-                  { key: 'overview', label: 'Cost & Movements' },
+                  { key: 'overview', label: 'Cost & Completion' },
                 ] as const)
               : ([
-                  { key: 'overview', label: 'Cost & Movements' },
+                  { key: 'overview', label: 'Cost & Completion' },
+                  { key: 'movements', label: `Issuance & PO Inflows (${withdrawals.length})` },
                   { key: 'stock', label: `Inventory Stock (${stock.length})` },
                   { key: 'transfers', label: `Stock Transfers (${transfers.length})` },
                   { key: 'rules', label: 'Rules & SMTP' },
@@ -386,8 +388,10 @@ export function TransfersAndSettingsModule({
         <p className="text-[11px] text-[#5c646d] px-0.5">
           {activeSection === 'stock' &&
             'Search current warehouse stock levels and manually add new items to inventory.'}
+          {activeSection === 'movements' &&
+            'View warehouse material issuances (with Print Receipt for receiver signature) and PO receivings.'}
           {activeSection === 'overview' &&
-            'Review PO budget vs. site issuance completion, projected cost, and stock movement history.'}
+            'Review PO budget vs. site issuance completion and projected cost.'}
           {activeSection === 'transfers' &&
             'Log site-to-site stock transfers or excess material returns back to Central Warehouse.'}
           {activeSection === 'rules' &&
@@ -592,6 +596,11 @@ export function TransfersAndSettingsModule({
         </div>
       </div>
 
+        </>
+      )}
+
+      {activeSection === 'movements' && (
+        <>
       {/* ========================================================================= */}
       {/* 2. INVENTORY 2 FORMS: FORM 1 (ISSUANCE) vs FORM 2 (PO RECEIVING)         */}
       {/* ========================================================================= */}

@@ -10,6 +10,7 @@ import {
   Search,
   Trash2,
   Upload,
+  XCircle,
 } from 'lucide-react';
 import type {
   FileAttachment,
@@ -36,6 +37,7 @@ interface PrModuleProps {
   allRefDocNos?: string[];
   canNavigateToPo?: boolean;
   onApprovePr: (prId: string) => void;
+  onRejectPr?: (prId: string, comments: string) => void;
   onNavigateToPo: (prNo: string) => void;
   onAddLog: (module: string, docNo: string, action: string, comments: string) => void;
 }
@@ -53,6 +55,7 @@ export function PrModule({
   allRefDocNos,
   canNavigateToPo = true,
   onApprovePr,
+  onRejectPr,
   onNavigateToPo,
   onAddLog,
 }: PrModuleProps) {
@@ -86,6 +89,9 @@ export function PrModule({
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [viewingAttachments, setViewingAttachments] = useState<{ docNo: string; attachments: FileAttachment[] } | null>(null);
   const [showSummary, setShowSummary] = useState(false);
+  const [rejectTargetPr, setRejectTargetPr] = useState<PrRecord | null>(null);
+  const [rejectComment, setRejectComment] = useState('');
+  const [rejectError, setRejectError] = useState<string | null>(null);
 
   const activePqto = pqtos.find((p) => p.pqtoNo === selectedPqtoNo) || pqtos[0];
 
@@ -536,12 +542,24 @@ export function PrModule({
                   <td className="px-2.5 py-1.5 text-right space-x-1">
                     {pr.status === 'Pending Approval' && (
                       activeRole === 'REQ Approver' ? (
-                        <button
-                          onClick={() => onApprovePr(pr.id)}
-                          className="px-2 py-0.5 bg-[#137333] hover:bg-[#0f5c29] text-white rounded-[2px] text-[11px] font-semibold cursor-pointer"
-                        >
-                          Approve
-                        </button>
+                        <>
+                          <button
+                            onClick={() => onApprovePr(pr.id)}
+                            className="px-2 py-0.5 bg-[#137333] hover:bg-[#0f5c29] text-white rounded-[2px] text-[11px] font-semibold cursor-pointer"
+                          >
+                            Approve
+                          </button>
+                          <button
+                            onClick={() => {
+                              setRejectTargetPr(pr);
+                              setRejectComment('');
+                              setRejectError(null);
+                            }}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#d5002b] hover:bg-[#b00023] text-white rounded-[2px] text-[11px] font-semibold cursor-pointer"
+                          >
+                            <XCircle className="w-3 h-3" /> Reject
+                          </button>
+                        </>
                       ) : (
                         <span className="text-[10px] text-[#6b7280] font-medium">
                           Pending REQ Approver
@@ -594,6 +612,66 @@ export function PrModule({
           ])}
           onClose={() => setShowSummary(false)}
         />
+      )}
+
+      {rejectTargetPr && (
+        <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
+          <div className="bg-white border border-[#8d96a0] rounded-[2px] shadow-xl w-full max-w-md overflow-hidden">
+            <div className="px-4 py-2.5 bg-[#23262b] text-white text-xs font-bold uppercase tracking-wide flex items-center justify-between">
+              <span>Reject PR — {rejectTargetPr.prNo}</span>
+            </div>
+            <div className="p-4 space-y-3 text-xs">
+              {rejectError && (
+                <div className="px-2.5 py-1.5 bg-[#fce8e6] border border-[#f5c2c0] text-[#c5221f] rounded-[2px] font-medium">
+                  {rejectError}
+                </div>
+              )}
+              <p className="text-[#495057]">
+                Provide a reason for rejecting <strong>{rejectTargetPr.prNo}</strong> (requested by{' '}
+                <strong>{rejectTargetPr.applicant}</strong>):
+              </p>
+              <textarea
+                rows={3}
+                value={rejectComment}
+                onChange={(e) => setRejectComment(e.target.value)}
+                placeholder="Enter rejection reason (required)..."
+                className="w-full p-2 border border-[#b9c0c8] rounded-[2px] text-xs"
+              />
+              <div className="flex justify-end gap-2 pt-2 border-t border-[#e5e8ec]">
+                <button
+                  type="button"
+                  onClick={() => setRejectTargetPr(null)}
+                  className="px-3 py-1.5 bg-white hover:bg-[#eef0f3] border border-[#b9c0c8] rounded-[2px] font-semibold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!rejectComment.trim()) {
+                      setRejectError('Rejection reason is required.');
+                      return;
+                    }
+                    if (onRejectPr) {
+                      onRejectPr(rejectTargetPr.id, rejectComment.trim());
+                    } else {
+                      setPrs((prev) =>
+                        prev.map((p) =>
+                          p.id === rejectTargetPr.id ? { ...p, status: 'Rejected' } : p
+                        )
+                      );
+                      onAddLog('PR', rejectTargetPr.prNo, 'REJECTED', rejectComment.trim());
+                    }
+                    setRejectTargetPr(null);
+                  }}
+                  className="px-3 py-1.5 bg-[#d5002b] hover:bg-[#b00023] text-white rounded-[2px] font-semibold cursor-pointer"
+                >
+                  Confirm Reject
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

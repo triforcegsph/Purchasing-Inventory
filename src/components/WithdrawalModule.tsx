@@ -103,6 +103,7 @@ export function WithdrawalModule({
 
     onPostWithdrawal(newWd);
     setLastPostedWd(newWd);
+    setPrintingWd(newWd);
     setAttachments([]);
     setSuccessMsg(
       hasStock

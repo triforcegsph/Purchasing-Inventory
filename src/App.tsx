@@ -545,6 +545,17 @@ export function App() {
     }
   };
 
+  const handleRejectPr = (prId: string, comments: string) => {
+    setPrs((prev) =>
+      prev.map((p) => (p.id === prId ? { ...p, status: 'Rejected' } : p))
+    );
+    const pr = prs.find((p) => p.id === prId);
+    if (pr) {
+      addLog('PR', pr.prNo, 'REJECTED', comments, pr.spName);
+      pushNotification('Applicant', `PR Rejected: ${pr.prNo}`, `Reason: ${comments}`);
+    }
+  };
+
   const handleApprovePo = (poId: string) => {
     setPos((prev) =>
       prev.map((p) => (p.id === poId ? { ...p, status: 'Approved' } : p))
@@ -1080,6 +1091,7 @@ export function App() {
                 allRefDocNos={prs.map((p) => p.refDocNo.trim().toLowerCase()).filter(Boolean)}
                 canNavigateToPo={allowedModules.includes('po')}
                 onApprovePr={handleApprovePr}
+                onRejectPr={handleRejectPr}
                 onNavigateToPo={(prNo) => {
                   if (!allowedModules.includes('po')) return;
                   setSelectedPrForPo(prNo);
