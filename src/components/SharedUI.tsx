@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import * as XLSX from 'xlsx';
 import { Download, Eye, FileText, Image as ImageIcon, Paperclip, Printer, Trash2, Upload, X } from 'lucide-react';
 import type { FileAttachment } from '../types/erp';
@@ -249,8 +250,8 @@ export function SummaryReportModal({ title, headers, rows, onClose }: SummaryRep
     window.print();
   };
 
-  return (
-    <div className="print-modal-backdrop fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
+  return createPortal(
+    <div className="print-only-modal print-modal-backdrop fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
       <div className="print-modal-container bg-white rounded-[2px] shadow-xl border border-[#8d96a0] w-full max-w-4xl max-h-[85vh] flex flex-col">
         <div className="no-print flex items-center justify-between px-4 py-2.5 bg-[#23262b] text-white">
           <div className="text-xs font-semibold uppercase tracking-wide">
@@ -278,16 +279,16 @@ export function SummaryReportModal({ title, headers, rows, onClose }: SummaryRep
             </button>
           </div>
         </div>
-        <div id="printable-summary-document" className="p-3 overflow-auto">
+        <div id="printable-summary-document" className="p-3 overflow-auto print:overflow-visible print:p-0">
           <div className="hidden print:block mb-3 border-b pb-2">
             <h2 className="text-base font-bold uppercase">{title} — Official Summary Report</h2>
-            <p className="text-[10px] text-gray-500">Date Generated: {generatedAt} • Project: PROJ-TWRB</p>
+            <p className="text-[10px] text-gray-500">Date Generated: {generatedAt}</p>
           </div>
-          <table className="w-full text-left border-collapse text-xs border border-[#cfd5dc]">
+          <table className="w-full text-left border-collapse text-xs print:text-[10px] border border-[#cfd5dc]">
             <thead>
               <tr className="bg-[#eef2f6] border-b border-[#cfd5dc]">
                 {headers.map((h, i) => (
-                  <th key={i} className="px-2.5 py-1.5 font-semibold text-[#2d3339] border-r border-[#d5dbe2] whitespace-nowrap">
+                  <th key={i} className="px-2.5 py-1.5 print:px-1.5 print:py-1 font-semibold text-[#2d3339] border-r border-[#d5dbe2] whitespace-nowrap print:whitespace-normal">
                     {h}
                   </th>
                 ))}
@@ -297,7 +298,7 @@ export function SummaryReportModal({ title, headers, rows, onClose }: SummaryRep
               {rows.map((row, idx) => (
                 <tr key={idx} className={idx % 2 === 1 ? 'bg-[#fafbfd]' : 'bg-white'}>
                   {row.map((cell, cIdx) => (
-                    <td key={cIdx} className="px-2.5 py-1.5 text-[#1f2328] border-r border-[#e5e8ec] whitespace-nowrap">
+                    <td key={cIdx} className="px-2.5 py-1.5 print:px-1.5 print:py-1 text-[#1f2328] border-r border-[#e5e8ec] whitespace-nowrap print:whitespace-normal print:break-words">
                       {cIdx === row.length - 1 && typeof cell === 'string' ? (
                         <StatusBadge status={cell} />
                       ) : (
@@ -311,7 +312,8 @@ export function SummaryReportModal({ title, headers, rows, onClose }: SummaryRep
           </table>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 

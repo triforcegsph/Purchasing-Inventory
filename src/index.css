@@ -56,6 +56,11 @@
     display: none !important;
   }
 
+  /* When a Summary / Print modal portal is open, print ONLY that modal (hide background tab) */
+  body:has(.print-only-modal) #root {
+    display: none !important;
+  }
+
   body {
     background: white !important;
     color: black !important;

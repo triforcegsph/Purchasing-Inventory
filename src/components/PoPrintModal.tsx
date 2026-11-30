@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Printer,
   RotateCcw,
@@ -85,8 +86,8 @@ export function PoPrintModal({ po, allPos, onSelectPo, onClose, initialTemplate 
     setPrintCounts((prev) => ({ ...prev, [docKey]: 0 }));
   };
 
-  return (
-    <div className="print-modal-backdrop fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+  return createPortal(
+    <div className="print-only-modal print-modal-backdrop fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
       {/* Modal Container */}
       <div className="print-modal-container bg-[#f4f6f8] rounded-[2px] shadow-2xl border border-[#8d96a0] w-full max-w-4xl max-h-[95vh] flex flex-col overflow-hidden my-auto">
         
@@ -589,6 +590,7 @@ export function PoPrintModal({ po, allPos, onSelectPo, onClose, initialTemplate 
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

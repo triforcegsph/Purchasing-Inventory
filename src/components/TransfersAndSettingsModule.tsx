@@ -10,6 +10,7 @@ import {
   PackageMinus,
   Percent,
   Plus,
+  Printer,
   Search,
   Send,
   ShieldCheck,
@@ -30,6 +31,7 @@ import type {
 } from '../types/erp';
 import { StatusBadge, SummaryReportModal } from './SharedUI';
 import { ItemLink, TxnLink } from './QuickTrackContext';
+import { WithdrawalPrintModal } from './WithdrawalPrintModal';
 import { exportRowsToCsv } from '../utils/exportCsv';
 import { parseSpreadsheetFile, pickCell } from '../utils/excelUpload';
 
@@ -142,6 +144,7 @@ export function TransfersAndSettingsModule({
   const [adjDelta, setAdjDelta] = useState(0);
   const [adjReason, setAdjReason] = useState<StockAdjustmentRecord['reason']>('Physical Count');
   const [ledgerItemFilter, setLedgerItemFilter] = useState('ALL');
+  const [printingWd, setPrintingWd] = useState<WithdrawalRecord | null>(null);
 
   const handlePostStockAdjustment = () => {
     const target = stock.find((s) => s.id === adjStockId) || stock[0];
@@ -640,26 +643,41 @@ export function TransfersAndSettingsModule({
                   <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Item Issued</th>
                   <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] text-right">Issued Qty</th>
                   <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Date Performed</th>
-                  <th className="px-2.5 py-1.5 font-semibold">Stock Status</th>
+                  <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Stock Status</th>
+                  <th className="px-2.5 py-1.5 font-semibold text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#d5dbe2]">
                 {withdrawals.map((w, idx) => (
                   <tr key={w.id} className={idx % 2 === 1 ? 'bg-[#fafbfd]' : 'bg-white'}>
-                    <td className="px-2.5 py-1.5 font-mono font-semibold text-[#005ec4] border-r border-[#e5e8ec]">{w.wdNo}</td>
+                    <td className="px-2.5 py-1.5 font-mono font-semibold text-[#005ec4] border-r border-[#e5e8ec]">
+                      <TxnLink docNo={w.wdNo} className="font-semibold" />
+                    </td>
                     <td className="px-2.5 py-1.5 border-r border-[#e5e8ec]">{w.systemTag}</td>
-                    <td className="px-2.5 py-1.5 font-mono text-[#5c646d] border-r border-[#e5e8ec]">{w.jobNo}</td>
+                    <td className="px-2.5 py-1.5 border-r border-[#e5e8ec] font-mono text-[#5c646d]">{w.jobNo}</td>
                     <td className="px-2.5 py-1.5 border-r border-[#e5e8ec]">{w.requestedBy}</td>
                     <td className="px-2.5 py-1.5 border-r border-[#e5e8ec]">
-                      <div className="font-mono font-semibold">{w.items[0]?.itemCode}</div>
+                      <div className="font-mono font-semibold">
+                        {w.items[0]?.itemCode && <ItemLink code={w.items[0].itemCode} className="font-semibold" />}
+                      </div>
                       <div className="text-[11px] text-[#5c646d] truncate max-w-xs">{w.items[0]?.description}</div>
                     </td>
                     <td className="px-2.5 py-1.5 text-right font-bold text-[#137333] border-r border-[#e5e8ec]">
                       {w.items[0]?.requestedQty} {w.items[0]?.uom}
                     </td>
                     <td className="px-2.5 py-1.5 font-mono text-[#5c646d] border-r border-[#e5e8ec]">{w.performedAt}</td>
-                    <td className="px-2.5 py-1.5">
+                    <td className="px-2.5 py-1.5 border-r border-[#e5e8ec]">
                       <StatusBadge status={w.status} />
+                    </td>
+                    <td className="px-2.5 py-1.5 text-right whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => setPrintingWd(w)}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 bg-white hover:bg-[#eef0f3] text-[#1f2328] border border-[#b9c0c8] rounded-[2px] text-[11px] font-semibold cursor-pointer"
+                        title="Print Issuance Receipt for Signature"
+                      >
+                        <Printer className="w-3 h-3 text-[#0072ed]" /> Print Receipt
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -1630,6 +1648,13 @@ export function TransfersAndSettingsModule({
             t.reason,
           ])}
           onClose={() => setShowTransferSummary(false)}
+        />
+      )}
+
+      {printingWd && (
+        <WithdrawalPrintModal
+          withdrawal={printingWd}
+          onClose={() => setPrintingWd(null)}
         />
       )}
     </div>

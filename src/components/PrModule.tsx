@@ -58,7 +58,14 @@ export function PrModule({
 }: PrModuleProps) {
   const [selectedPqtoNo, setSelectedPqtoNo] = useState(initialPqtoNo || pqtos[0]?.pqtoNo || '');
   const [pqtoSearch, setPqtoSearch] = useState('');
-  const [refDocNo, setRefDocNo] = useState('REF-PR-884-09');
+  const refDocNo = (() => {
+    const refs = allRefDocNos && allRefDocNos.length > 0 ? allRefDocNos : prs.map((p) => p.refDocNo);
+    const maxNum = refs.reduce((max, r) => {
+      const m = /^REF-REQ-(\d+)$/i.exec(r.trim());
+      return m ? Math.max(max, Number(m[1])) : max;
+    }, 0);
+    return `REF-REQ-${String(maxNum + 1).padStart(3, '0')}`;
+  })();
   const [jobNo, setJobNo] = useState('JOB-2026-884');
   const [spName, setSpName] = useState('SP-MECH-ALPHA');
   const [attachments, setAttachments] = useState<FileAttachment[]>([]);
@@ -145,7 +152,7 @@ export function PrModule({
     e.target.value = '';
   };
 
-  const handleCreatePr = (asDraft: boolean) => {
+  const handleCreatePr = (asDraft: boolean, autoApprove = false) => {
     setErrorMsg(null);
     if (!asDraft) {
       if (pendingRequestCount >= maxPendingRequests) {
@@ -195,7 +202,7 @@ export function PrModule({
       jobNo,
       applicant: requesterName,
       spName,
-      status: asDraft ? 'Draft' : 'Pending Approval',
+      status: asDraft ? 'Draft' : autoApprove ? 'Approved' : 'Pending Approval',
       createdAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
       attachments,
       items: draftItems,
@@ -274,6 +281,15 @@ export function PrModule({
             >
               <Copy className="w-3 h-3" /> Submit PR
             </button>
+            {activeRole === 'REQ Approver' && (
+              <button
+                onClick={() => handleCreatePr(false, true)}
+                className="inline-flex items-center gap-1 px-3 py-1 bg-[#137333] hover:bg-[#0f5c29] text-white rounded-[2px] text-xs font-semibold cursor-pointer"
+                title="Create and immediately approve this Purchase Requisition"
+              >
+                <CheckCircle2 className="w-3 h-3" /> Submit &amp; Approve PR
+              </button>
+            )}
           </div>
         </div>
 
@@ -301,8 +317,8 @@ export function PrModule({
             </label>
             <input
               value={refDocNo}
-              onChange={(e) => setRefDocNo(e.target.value)}
-              className="w-full h-7 text-xs border border-[#b9c0c8] rounded-[2px] px-2 bg-white"
+              readOnly
+              className="w-full h-7 text-xs border border-[#b9c0c8] rounded-[2px] px-2 bg-[#f1f3f5] text-[#495057] font-mono cursor-not-allowed"
             />
           </div>
           <div>

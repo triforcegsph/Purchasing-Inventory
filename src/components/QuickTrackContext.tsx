@@ -31,11 +31,15 @@ export type QuickTrackTarget =
 interface QuickTrackContextValue {
   openItem: (code: string) => void;
   openTxn: (docNo: string) => void;
+  showHover: (target: QuickTrackTarget, el: HTMLElement) => void;
+  hideHover: () => void;
 }
 
 const QuickTrackContext = createContext<QuickTrackContextValue>({
   openItem: () => {},
   openTxn: () => {},
+  showHover: () => {},
+  hideHover: () => {},
 });
 
 export function useQuickTrack() {
@@ -51,7 +55,7 @@ export function ItemLink({
   className?: string;
   children?: React.ReactNode;
 }) {
-  const { openItem } = useQuickTrack();
+  const { openItem, showHover, hideHover } = useQuickTrack();
   if (!code || code === '—') {
     return <span className={className}>{children || code || '—'}</span>;
   }
@@ -60,9 +64,11 @@ export function ItemLink({
       type="button"
       onClick={(e) => {
         e.stopPropagation();
+        hideHover();
         openItem(code);
       }}
-      title={`Click to inspect & track item ${code}`}
+      onMouseEnter={(e) => showHover({ kind: 'item', code }, e.currentTarget)}
+      onMouseLeave={hideHover}
       className={`inline-flex items-center gap-1 font-mono text-left text-[#005ec4] hover:text-[#004494] hover:underline decoration-[#005ec4]/60 underline-offset-2 cursor-pointer ${className}`}
     >
       <span>{children ?? code}</span>
@@ -79,7 +85,7 @@ export function TxnLink({
   className?: string;
   children?: React.ReactNode;
 }) {
-  const { openTxn } = useQuickTrack();
+  const { openTxn, showHover, hideHover } = useQuickTrack();
   if (!docNo || docNo === '—') {
     return <span className={className}>{children || docNo || '—'}</span>;
   }
@@ -88,9 +94,11 @@ export function TxnLink({
       type="button"
       onClick={(e) => {
         e.stopPropagation();
+        hideHover();
         openTxn(docNo);
       }}
-      title={`Click to inspect & track transaction ${docNo}`}
+      onMouseEnter={(e) => showHover({ kind: 'txn', docNo }, e.currentTarget)}
+      onMouseLeave={hideHover}
       className={`inline-flex items-center gap-1 font-mono text-left text-[#005ec4] hover:text-[#004494] hover:underline decoration-[#005ec4]/60 underline-offset-2 cursor-pointer ${className}`}
     >
       <span>{children ?? docNo}</span>
@@ -129,8 +137,24 @@ export function QuickTrackProvider({
 }: QuickTrackProviderProps) {
   const canOpenModule = (mod: ModuleKey) => !allowedModules || allowedModules.includes(mod);
   const [history, setHistory] = useState<QuickTrackTarget[]>([]);
+  const [hoverCard, setHoverCard] = useState<{
+    target: QuickTrackTarget;
+    left: number;
+    top: number;
+  } | null>(null);
 
   const current = history[history.length - 1] || null;
+
+  const showHover = (target: QuickTrackTarget, el: HTMLElement) => {
+    const r = el.getBoundingClientRect();
+    const cardWidth = 310;
+    const left = Math.min(window.innerWidth - cardWidth - 12, Math.max(12, r.left));
+    const placeAbove = r.bottom + 145 > window.innerHeight;
+    const top = placeAbove ? Math.max(12, r.top - 135) : r.bottom + 6;
+    setHoverCard({ target, left, top });
+  };
+
+  const hideHover = () => setHoverCard(null);
 
   const openItem = (code: string) => {
     const trimmed = code.trim();
@@ -163,8 +187,96 @@ export function QuickTrackProvider({
   };
 
   return (
-    <QuickTrackContext.Provider value={{ openItem, openTxn }}>
+    <QuickTrackContext.Provider value={{ openItem, openTxn, showHover, hideHover }}>
       {children}
+
+      {/* Yooz-Style Floating Hover Data Card */}
+      {hoverCard && !current && (
+        <div
+          style={{ left: hoverCard.left, top: hoverCard.top, width: 310 }}
+          className="fixed z-[60] pointer-events-none bg-[#2c3e96] text-white rounded-md shadow-xl border border-[#4357b8] px-3 py-2.5 text-[11px] space-y-1.5"
+        >
+          {(() => {
+            if (hoverCard.target.kind === 'item') {
+              const norm = hoverCard.target.code.toLowerCase();
+              const boqMatch = boqItems.find((b) => b.itemCode.toLowerCase() === norm);
+              const pqtoItems = pqtos.flatMap((p) =>
+                p.items.filter((it) => it.itemCode.toLowerCase() === norm)
+              );
+              const stk = stock.filter((s) => s.itemCode.toLowerCase() === norm);
+              const prCount = prs.filter((p) => p.items.some((i) => i.itemCode.toLowerCase() === norm)).length;
+              const poCount = pos.filter((p) => p.items.some((i) => i.itemCode.toLowerCase() === norm)).length;
+              const desc = boqMatch?.description || pqtoItems[0]?.description || stk[0]?.description || 'Catalog Item';
+              const avail = stk.reduce((s, x) => s + x.availableStock, 0);
+              const pqtoQty = pqtoItems.reduce((s, x) => s + x.pqtoQty, 0);
+              const ordered = pqtoItems.reduce((s, x) => s + x.prOrderedQty, 0);
+              return (
+                <>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono font-bold text-xs">{hoverCard.target.code}</span>
+                    <span className="px-1.5 py-0.5 rounded bg-white/15 text-[10px] font-semibold">
+                      Stock: {avail}
+                    </span>
+                  </div>
+                  <div className="text-white/90 leading-snug line-clamp-2">{desc}</div>
+                  <div className="pt-1 border-t border-white/20 flex items-center justify-between text-[10px] text-white/80">
+                    <span>PQTO: {pqtoQty} (Ordered: {ordered})</span>
+                    <span>{prCount} PR • {poCount} PO</span>
+                  </div>
+                </>
+              );
+            }
+
+            const docNo = hoverCard.target.docNo;
+            const norm = docNo.toLowerCase();
+            const pr = prs.find((p) => p.prNo.toLowerCase() === norm);
+            const po = pos.find((p) => p.poNo.toLowerCase() === norm);
+            const rcv = receivings.find((r) => r.grnNo.toLowerCase() === norm || r.drNo.toLowerCase() === norm);
+            const pqto = pqtos.find((p) => p.pqtoNo.toLowerCase() === norm);
+            const wd = withdrawals.find((w) => w.wdNo.toLowerCase() === norm);
+
+            const status = pr?.status || po?.status || rcv?.status || pqto?.status || wd?.status || 'Logged';
+            const subtitle = pr
+              ? `Requester: ${pr.applicant} • Ref: ${pr.refDocNo}`
+              : po
+              ? `Vendor: ${po.vendor} • PR: ${po.prNo}`
+              : rcv
+              ? `DR: ${rcv.drNo} • PO: ${rcv.poNo}`
+              : pqto
+              ? `Job: ${pqto.jobNo} • ${pqto.projectTitle}`
+              : wd
+              ? `Issued to: ${wd.requestedBy} • ${wd.jobNo}`
+              : 'Audit Log Document';
+            const meta = pr
+              ? `${pr.items.length} item(s) • ${pr.createdAt}`
+              : po
+              ? `₱${po.items.reduce((s, i) => s + i.poQty * i.unitPrice, 0).toLocaleString()} • ${po.createdAt}`
+              : rcv
+              ? `${rcv.items.reduce((s, i) => s + i.actualReceivedQty, 0)} unit(s) received • ${rcv.performedAt}`
+              : pqto
+              ? `${pqto.items.length} line(s)`
+              : wd
+              ? `${wd.items.length} item(s) • ${wd.performedAt}`
+              : 'Click to view audit details';
+
+            return (
+              <>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono font-bold text-xs">{docNo}</span>
+                  <span className="px-1.5 py-0.5 rounded bg-white/15 text-[10px] font-semibold">
+                    {status}
+                  </span>
+                </div>
+                <div className="text-white/90 leading-snug">{subtitle}</div>
+                <div className="pt-1 border-t border-white/20 flex items-center justify-between text-[10px] text-white/80">
+                  <span>{meta}</span>
+                  <span>Click to track →</span>
+                </div>
+              </>
+            );
+          })()}
+        </div>
+      )}
 
       {current && (
         <div

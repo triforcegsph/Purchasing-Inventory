@@ -285,6 +285,7 @@ export function InvoicesModule({
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-[#eef2f6] border-b border-[#cfd5dc]">
+                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] w-10 text-center">#</th>
                 <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Invoice No.</th>
                 <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">PO / GRN</th>
                 <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Vendor</th>
@@ -296,8 +297,11 @@ export function InvoicesModule({
               </tr>
             </thead>
             <tbody className="divide-y divide-[#d5dbe2]">
-              {invoices.map((inv) => (
-                <tr key={inv.id} className="bg-white">
+              {invoices.map((inv, idx) => (
+                <tr key={inv.id} className={idx % 2 === 1 ? 'bg-[#fafbfd]' : 'bg-white'}>
+                  <td className="px-2.5 py-1.5 text-center font-mono text-[#5c646d] border-r border-[#e5e8ec]">
+                    {idx + 1}
+                  </td>
                   <td className="px-2.5 py-1.5 border-r border-[#e5e8ec]">
                     <div className="font-mono font-bold text-[#1f2328]">{inv.invoiceNo}</div>
                     <div className="text-[10px] text-[#5c646d] font-mono">SI: {inv.vendorInvoiceRef}</div>

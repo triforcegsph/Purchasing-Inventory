@@ -50,7 +50,13 @@ export function PoModule({
   const approvedPrs = prs.filter((p) => p.status === 'Approved' || p.status === 'Converted to PO');
   const [selectedPrNo, setSelectedPrNo] = useState(initialPrNo || approvedPrs[0]?.prNo || '');
   const [prSearch, setPrSearch] = useState('');
-  const [refDocNo, setRefDocNo] = useState('REF-PO-884-12');
+  const refDocNo = (() => {
+    const maxNum = pos.reduce((max, p) => {
+      const m = /^REF-PO-(\d+)$/i.exec(p.refDocNo.trim());
+      return m ? Math.max(max, Number(m[1])) : max;
+    }, 0);
+    return `REF-PO-${String(maxNum + 1).padStart(3, '0')}`;
+  })();
   const [iaas2RefNo, setIaas2RefNo] = useState('IAAS2-99210');
   const [vendor, setVendor] = useState('SteelCore Industrial Supply Corp.');
   const [spName, setSpName] = useState('SP-MECH-ALPHA');
@@ -206,8 +212,8 @@ export function PoModule({
             </label>
             <input
               value={refDocNo}
-              onChange={(e) => setRefDocNo(e.target.value)}
-              className="w-full h-7 text-xs border border-[#b9c0c8] rounded-[2px] px-2 bg-white"
+              readOnly
+              className="w-full h-7 text-xs border border-[#b9c0c8] rounded-[2px] px-2 bg-[#f1f3f5] text-[#495057] font-mono cursor-not-allowed"
             />
           </div>
           <div>
