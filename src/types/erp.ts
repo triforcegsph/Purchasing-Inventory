@@ -36,6 +36,7 @@ export interface UserAccount {
 }
 
 export type ModuleKey =
+  | 'dashboard'
   | 'boq'
   | 'pqto'
   | 'pr'

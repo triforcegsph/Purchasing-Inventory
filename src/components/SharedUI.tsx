@@ -522,3 +522,84 @@ export function AttachmentCellButton({ attachments, onOpen }: AttachmentCellButt
     </button>
   );
 }
+
+export function EmptyState({
+  title,
+  description,
+  action,
+}: {
+  title: string;
+  description?: string;
+  action?: React.ReactNode;
+}) {
+  return (
+    <div className="px-4 py-8 text-center space-y-1.5">
+      <div className="text-xs font-semibold text-[#334155]">{title}</div>
+      {description && <div className="text-[11px] text-[#64748b] max-w-md mx-auto">{description}</div>}
+      {action && <div className="pt-1.5">{action}</div>}
+    </div>
+  );
+}
+
+export function PaginationBar({
+  totalItems,
+  page,
+  pageSize,
+  onPageChange,
+  onPageSizeChange,
+}: {
+  totalItems: number;
+  page: number;
+  pageSize: number;
+  onPageChange: (next: number) => void;
+  onPageSizeChange?: (next: number) => void;
+}) {
+  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const start = totalItems === 0 ? 0 : (safePage - 1) * pageSize + 1;
+  const end = Math.min(totalItems, safePage * pageSize);
+
+  return (
+    <div className="px-3 py-2 bg-[#f8fafc] border-t border-[#e2e8f0] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#64748b]">
+      <div>
+        Showing <strong className="text-[#1e293b]">{start}</strong>–
+        <strong className="text-[#1e293b]">{end}</strong> of{' '}
+        <strong className="text-[#1e293b]">{totalItems}</strong>
+      </div>
+      <div className="flex items-center gap-2">
+        {onPageSizeChange && (
+          <select
+            value={pageSize}
+            onChange={(e) => onPageSizeChange(Number(e.target.value))}
+            className="h-6 px-1.5 bg-white border border-[#cbd5e1] rounded text-[11px] text-[#334155]"
+          >
+            <option value={10}>10 / page</option>
+            <option value={25}>25 / page</option>
+            <option value={50}>50 / page</option>
+          </select>
+        )}
+        <div className="inline-flex items-center gap-1">
+          <button
+            type="button"
+            disabled={safePage <= 1}
+            onClick={() => onPageChange(safePage - 1)}
+            className="px-2 py-0.5 bg-white border border-[#cbd5e1] rounded text-[11px] font-semibold text-[#334155] disabled:opacity-40 cursor-pointer disabled:cursor-default"
+          >
+            Prev
+          </button>
+          <span className="px-1.5 font-mono text-[#334155]">
+            {safePage} / {totalPages}
+          </span>
+          <button
+            type="button"
+            disabled={safePage >= totalPages}
+            onClick={() => onPageChange(safePage + 1)}
+            className="px-2 py-0.5 bg-white border border-[#cbd5e1] rounded text-[11px] font-semibold text-[#334155] disabled:opacity-40 cursor-pointer disabled:cursor-default"
+          >
+            Next
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

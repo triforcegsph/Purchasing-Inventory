@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Download, Search } from 'lucide-react';
 import type { TransactionLog, UserRole } from '../types/erp';
 import { TxnLink } from './QuickTrackContext';
+import { EmptyState, PaginationBar } from './SharedUI';
 import { exportRowsToCsv } from '../utils/exportCsv';
 
 const ROLE_VISIBLE_MODULES: Record<UserRole, string[]> = {
@@ -15,6 +16,8 @@ const ROLE_VISIBLE_MODULES: Record<UserRole, string[]> = {
 
 export function LogsModule({ logs, activeRole }: { logs: TransactionLog[]; activeRole: UserRole }) {
   const [query, setQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
 
   const visibleModules = ROLE_VISIBLE_MODULES[activeRole];
   const roleLogs = logs.filter((l) => visibleModules.includes(l.module.toUpperCase()));
@@ -80,22 +83,43 @@ export function LogsModule({ logs, activeRole }: { logs: TransactionLog[]; activ
             </tr>
           </thead>
           <tbody className="divide-y divide-[#d5dbe2]">
-            {filtered.map((log, idx) => (
-              <tr key={log.id} className={idx % 2 === 1 ? 'bg-[#fafbfd]' : 'bg-white'}>
-                <td className="px-2.5 py-1.5 font-mono text-[#495057] border-r border-[#e5e8ec] whitespace-nowrap">{log.timestamp}</td>
-                <td className="px-2.5 py-1.5 font-medium border-r border-[#e5e8ec]">{log.adminOrUser}</td>
-                <td className="px-2.5 py-1.5 font-mono text-[#005ec4] border-r border-[#e5e8ec]">{log.spName || '—'}</td>
-                <td className="px-2.5 py-1.5 font-semibold border-r border-[#e5e8ec]">{log.module}</td>
-                <td className="px-2.5 py-1.5 font-mono text-[#005ec4] border-r border-[#e5e8ec]">
-                  <TxnLink docNo={log.docNo} />
+            {filtered.length === 0 ? (
+              <tr>
+                <td colSpan={7}>
+                  <EmptyState
+                    title="No audit logs found"
+                    description="Try clearing your search filter to see all recorded transactions."
+                  />
                 </td>
-                <td className="px-2.5 py-1.5 font-medium border-r border-[#e5e8ec]">{log.action}</td>
-                <td className="px-2.5 py-1.5 text-[#495057]">{log.comments}</td>
               </tr>
-            ))}
+            ) : (
+              filtered.slice((page - 1) * pageSize, page * pageSize).map((log, idx) => (
+                <tr key={log.id} className={idx % 2 === 1 ? 'bg-[#fafbfd]' : 'bg-white'}>
+                  <td className="px-2.5 py-1.5 font-mono text-[#495057] border-r border-[#e5e8ec] whitespace-nowrap">{log.timestamp}</td>
+                  <td className="px-2.5 py-1.5 font-medium border-r border-[#e5e8ec]">{log.adminOrUser}</td>
+                  <td className="px-2.5 py-1.5 font-mono text-[#005ec4] border-r border-[#e5e8ec]">{log.spName || '—'}</td>
+                  <td className="px-2.5 py-1.5 font-semibold border-r border-[#e5e8ec]">{log.module}</td>
+                  <td className="px-2.5 py-1.5 font-mono text-[#005ec4] border-r border-[#e5e8ec]">
+                    <TxnLink docNo={log.docNo} />
+                  </td>
+                  <td className="px-2.5 py-1.5 font-medium border-r border-[#e5e8ec]">{log.action}</td>
+                  <td className="px-2.5 py-1.5 text-[#495057]">{log.comments}</td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>
+      <PaginationBar
+        totalItems={filtered.length}
+        page={page}
+        pageSize={pageSize}
+        onPageChange={setPage}
+        onPageSizeChange={(n) => {
+          setPageSize(n);
+          setPage(1);
+        }}
+      />
     </div>
   );
 }

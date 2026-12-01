@@ -3,6 +3,7 @@ import {
   ArrowLeftRight,
   Bell,
   Calculator,
+  ChevronDown,
   ChevronRight,
   ClipboardList,
   Database,
@@ -10,6 +11,7 @@ import {
   FileSpreadsheet,
   GitFork,
   History,
+  LayoutDashboard,
   LogOut,
   Menu,
   PackageCheck,
@@ -83,6 +85,7 @@ import { DEFAULT_PROCESS_PHASES, ProcessDesignerModule } from './components/Proc
 import { QuickTrackProvider } from './components/QuickTrackContext';
 import { VendorsRfqModule } from './components/VendorsRfqModule';
 import { InvoicesModule } from './components/InvoicesModule';
+import { DashboardModule } from './components/DashboardModule';
 
 interface NavGroup {
   group: string;
@@ -95,6 +98,12 @@ interface NavGroup {
 }
 
 const NAV_GROUPS: NavGroup[] = [
+  {
+    group: 'Overview',
+    items: [
+      { key: 'dashboard', code: 'DASH', label: 'Dashboard', icon: LayoutDashboard },
+    ],
+  },
   {
     group: 'Project & Take-Off',
     items: [
@@ -133,12 +142,12 @@ const NAV_GROUPS: NavGroup[] = [
 const ALL_NAV_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
 
 const ROLE_MODULES: Record<UserRole, ModuleKey[]> = {
-  'Applicant/Requestor': ['pr', 'withdrawal', 'tracking'],
-  'REQ Approver': ['boq', 'pqto', 'pr', 'rfq', 'po', 'tracking', 'logs'],
-  'PO Approver': ['boq', 'pqto', 'pr', 'rfq', 'po', 'invoices', 'tracking', 'logs'],
-  'Warehouse Manager': ['receiving', 'withdrawal', 'transfers', 'po', 'tracking', 'logs'],
-  'Purchaser': ['boq', 'pqto', 'pr', 'rfq', 'po', 'invoices', 'transfers', 'tracking', 'logs'],
-  'Admin': ['boq', 'pqto', 'pr', 'rfq', 'po', 'receiving', 'invoices', 'withdrawal', 'transfers', 'tracking', 'logs', 'users'],
+  'Applicant/Requestor': ['dashboard', 'pr', 'withdrawal', 'tracking'],
+  'REQ Approver': ['dashboard', 'boq', 'pqto', 'pr', 'rfq', 'po', 'tracking', 'logs'],
+  'PO Approver': ['dashboard', 'boq', 'pqto', 'pr', 'rfq', 'po', 'invoices', 'tracking', 'logs'],
+  'Warehouse Manager': ['dashboard', 'receiving', 'withdrawal', 'transfers', 'po', 'tracking', 'logs'],
+  'Purchaser': ['dashboard', 'boq', 'pqto', 'pr', 'rfq', 'po', 'invoices', 'transfers', 'tracking', 'logs'],
+  'Admin': ['dashboard', 'boq', 'pqto', 'pr', 'rfq', 'po', 'receiving', 'invoices', 'withdrawal', 'transfers', 'tracking', 'logs', 'users'],
 };
 
 const ROLE_DEFAULT_MODULE: Record<UserRole, ModuleKey> = {
@@ -196,6 +205,7 @@ export function App() {
   const [activeModule, setActiveModule] = useCachedState<ModuleKey>('activeModule', 'boq');
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   const [funcJump, setFuncJump] = useState('');
   const [businessUnit, setBusinessUnit] = useCachedState<string>('businessUnit', 'PROJ-TWRB');
   const [showNotifs, setShowNotifs] = useState(false);
@@ -431,9 +441,11 @@ export function App() {
 
   const handleFunctionJump = (e: React.FormEvent) => {
     e.preventDefault();
-    const q = funcJump.trim().toUpperCase();
+    const raw = funcJump.trim();
+    const q = raw.toUpperCase();
     if (!q) return;
     const aliasMap: Record<string, ModuleKey> = {
+      DASH: 'dashboard',
       PRQ: 'pr',
       POE: 'po',
       GRN: 'receiving',
@@ -443,8 +455,14 @@ export function App() {
     const match =
       ALL_NAV_ITEMS.find((i) => i.key === aliasMap[q]) ||
       ALL_NAV_ITEMS.find((i) => i.code === q || i.label.toUpperCase().includes(q));
-    if (match) {
+    if (match && allowedModules.includes(match.key)) {
       setActiveModule(match.key);
+      setFuncJump('');
+      return;
+    }
+    if (allowedModules.includes('tracking')) {
+      setTrackingQuery(raw);
+      setActiveModule('tracking');
       setFuncJump('');
     }
   };
@@ -788,20 +806,18 @@ export function App() {
             </span>
           </div>
 
-          {/* Function Code Quick-Launch (hidden for Requestors to keep UI clean) */}
-          {!isRequestor && (
-            <form onSubmit={handleFunctionJump} className="hidden md:flex items-center ml-3">
-              <div className="relative">
-                <Search className="w-3.5 h-3.5 text-[#64748b] absolute left-2.5 top-1/2 -translate-y-1/2" />
-                <input
-                  value={funcJump}
-                  onChange={(e) => setFuncJump(e.target.value)}
-                  placeholder="Search module (BOQ, PR, PO, RCV)..."
-                  className="w-60 pl-8 pr-2.5 py-1.5 text-xs bg-[#f8fafc] border border-[#cbd5e1] rounded-md text-[#1e293b] placeholder:text-[#94a3b8] focus:outline-none focus:border-[#1976d2]"
-                />
-              </div>
-            </form>
-          )}
+          {/* Global Search (Modules, Docs, Items) */}
+          <form onSubmit={handleFunctionJump} className="hidden md:flex items-center ml-3">
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-[#64748b] absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <input
+                value={funcJump}
+                onChange={(e) => setFuncJump(e.target.value)}
+                placeholder="Search module, PR, PO, item..."
+                className="w-60 pl-8 pr-2.5 py-1.5 text-xs bg-[#f8fafc] border border-[#cbd5e1] rounded-md text-[#1e293b] placeholder:text-[#94a3b8] focus:outline-none focus:border-[#1976d2]"
+              />
+            </div>
+          </form>
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2">
@@ -961,12 +977,30 @@ export function App() {
                   : 'WAREHOUSE'}
               </span>
             </div>
-            <nav className="flex-1 overflow-y-auto py-2.5 px-2 space-y-4">
-              {visibleNavGroups.map((group) => (
+            <nav className="flex-1 overflow-y-auto py-2.5 px-2 space-y-2.5">
+              {visibleNavGroups.map((group) => {
+                const hasActive = group.items.some((i) => i.key === activeModule);
+                const isCollapsed = !hasActive && !!collapsedGroups[group.group];
+                return (
                 <div key={group.group}>
-                  <div className="px-2 mb-1 text-[10px] font-bold uppercase tracking-wider text-[#94a3b8]">
-                    {group.group}
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setCollapsedGroups((prev) => ({
+                        ...prev,
+                        [group.group]: !prev[group.group],
+                      }))
+                    }
+                    className="w-full px-2 py-1 mb-0.5 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[#94a3b8] hover:text-[#475569] cursor-pointer"
+                  >
+                    <span>{group.group}</span>
+                    {isCollapsed ? (
+                      <ChevronRight className="w-3 h-3" />
+                    ) : (
+                      <ChevronDown className="w-3 h-3" />
+                    )}
+                  </button>
+                  {!isCollapsed && (
                   <div className="space-y-0.5">
                     {group.items.map((item) => {
                       const Icon = item.icon;
@@ -994,8 +1028,10 @@ export function App() {
                       );
                     })}
                   </div>
+                  )}
                 </div>
-              ))}
+                );
+              })}
             </nav>
           </aside>
         )}
@@ -1132,6 +1168,8 @@ export function App() {
 
           {/* Plain-English Module Quick Guide */}
           <div className="bg-[#f7f9fc] border-b border-[#dfe4ea] px-4 py-1.5 text-[11px] text-[#495057]">
+            {activeModule === 'dashboard' &&
+              'Executive overview of pending approvals, low-stock alerts, committed PO spend, and recent transactions.'}
             {activeModule === 'boq' &&
               'Step 1: Upload a CSV or enter project items manually, then click "Post to PQTO" to lock quantities for purchasing.'}
             {activeModule === 'pqto' &&
@@ -1160,6 +1198,23 @@ export function App() {
 
           {/* Active Form Canvas */}
           <main className="flex-1 p-3 sm:p-4 pb-22 md:pb-4 overflow-x-hidden">
+            {activeModule === 'dashboard' && (
+              <DashboardModule
+                activeRole={activeRole}
+                businessUnit={businessUnit}
+                prs={visiblePrs}
+                pos={visiblePos}
+                stock={stock}
+                withdrawals={visibleWithdrawals}
+                logs={logs}
+                allowedModules={allowedModules}
+                onNavigate={(mod) => {
+                  if (allowedModules.includes(mod)) setActiveModule(mod);
+                }}
+                onOpenNewRequest={() => setShowNewRequestModal(true)}
+              />
+            )}
+
             {activeModule === 'boq' && (
               <BoqModule
                 items={boqItems}
