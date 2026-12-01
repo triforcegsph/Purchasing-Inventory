@@ -119,7 +119,7 @@ const NAV_GROUPS: NavGroup[] = [
       { key: 'pr', code: 'PR', label: 'Purchase Requisition', icon: ClipboardList },
       // { key: 'rfq', code: 'RFQ', label: 'Vendors & RFQ', icon: Search },
       { key: 'po', code: 'PO', label: 'Purchase Order', icon: ShoppingCart },
-      { key: 'invoices', code: 'AP', label: 'AP Invoices (3-Way)', icon: FilePlus2 },
+      // { key: 'invoices', code: 'AP', label: 'AP Invoices (3-Way)', icon: FilePlus2 },
     ],
   },
   {
