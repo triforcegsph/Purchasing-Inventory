@@ -246,18 +246,25 @@ export function SummaryReportModal({ title, headers, rows, onClose }: SummaryRep
     URL.revokeObjectURL(url);
   };
 
+  const downloadExcel = () => {
+    const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, title.slice(0, 31) || 'Summary');
+    XLSX.writeFile(wb, `${title.toLowerCase().replace(/\s+/g, '_')}_summary.xlsx`);
+  };
+
   const handlePrint = () => {
     window.print();
   };
 
   return createPortal(
-    <div className="print-only-modal print-modal-backdrop fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
-      <div className="print-modal-container bg-white rounded-[2px] shadow-xl border border-[#8d96a0] w-full max-w-4xl max-h-[85vh] flex flex-col">
-        <div className="no-print flex items-center justify-between px-4 py-2.5 bg-[#23262b] text-white">
+    <div className="print-only-modal print-modal-backdrop fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-2 sm:p-4">
+      <div className="print-modal-container bg-white rounded-[2px] shadow-xl border border-[#8d96a0] w-full max-w-4xl max-h-[88vh] flex flex-col">
+        <div className="no-print flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2.5 bg-[#23262b] text-white">
           <div className="text-xs font-semibold uppercase tracking-wide">
-            {title} — Summary Report Extract
+            {title} — Summary Report
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               onClick={handlePrint}
               className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-slate-100 text-[#1f2328] text-[11px] font-semibold rounded-[2px] cursor-pointer"
@@ -266,10 +273,17 @@ export function SummaryReportModal({ title, headers, rows, onClose }: SummaryRep
               <Printer className="w-3 h-3 text-[#0072ed]" /> Print / PDF
             </button>
             <button
+              onClick={downloadExcel}
+              className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#137333] hover:bg-[#0f5c29] text-white text-[11px] font-semibold rounded-[2px] cursor-pointer"
+              title="Download as Excel (.xlsx)"
+            >
+              <Download className="w-3 h-3" /> Excel
+            </button>
+            <button
               onClick={downloadCsv}
               className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#0072ed] hover:bg-[#005ec4] text-white text-[11px] font-semibold rounded-[2px] cursor-pointer"
             >
-              <Download className="w-3 h-3" /> Export CSV
+              <Download className="w-3 h-3" /> CSV
             </button>
             <button
               onClick={onClose}

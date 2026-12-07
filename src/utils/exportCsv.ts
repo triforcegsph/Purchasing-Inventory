@@ -1,3 +1,5 @@
+import * as XLSX from 'xlsx';
+
 export function exportRowsToCsv(
   filename: string,
   headers: string[],
@@ -18,5 +20,18 @@ export function exportRowsToCsv(
   a.download = filename.endsWith('.csv') ? filename : `${filename}.csv`;
   a.click();
   URL.revokeObjectURL(url);
+}
+
+export function exportRowsToExcel(
+  filename: string,
+  sheetName: string,
+  headers: string[],
+  rows: (string | number | boolean | null | undefined)[][]
+) {
+  const cleanRows = rows.map((r) => r.map((cell) => (cell === null || cell === undefined ? '' : cell)));
+  const ws = XLSX.utils.aoa_to_sheet([headers, ...cleanRows]);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, sheetName.slice(0, 31) || 'Report');
+  XLSX.writeFile(wb, filename.endsWith('.xlsx') ? filename : `${filename}.xlsx`);
 }
 

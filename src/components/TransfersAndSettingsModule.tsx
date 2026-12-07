@@ -32,7 +32,7 @@ import type {
 import { StatusBadge, SummaryReportModal } from './SharedUI';
 import { ItemLink, TxnLink } from './QuickTrackContext';
 import { WithdrawalPrintModal } from './WithdrawalPrintModal';
-import { exportRowsToCsv } from '../utils/exportCsv';
+import { exportRowsToCsv, exportRowsToExcel } from '../utils/exportCsv';
 import { parseSpreadsheetFile, pickCell } from '../utils/excelUpload';
 
 interface TransfersAndSettingsProps {
@@ -969,19 +969,35 @@ export function TransfersAndSettingsModule({
                   : `${lowItems.length} item(s) below reorder threshold (${lowItems.map((l) => l.itemCode).join(', ')})`}
               </span>
             </div>
-            <button
-              type="button"
-              onClick={() =>
-                exportRowsToCsv(
-                  'warehouse-stock.csv',
-                  ['Item Code', 'Description', 'System', 'Location', 'Available', 'Reserved', 'UOM'],
-                  stock.map((s) => [s.itemCode, s.description, s.systemTag, s.assignedLocation, s.availableStock, s.reservedStock, s.uom])
-                )
-              }
-              className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-[#eef0f3] border border-[#b9c0c8] rounded-[2px] text-[11px] font-semibold cursor-pointer"
-            >
-              <Download className="w-3 h-3 text-[#137333]" /> Export Stock CSV
-            </button>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() =>
+                  exportRowsToExcel(
+                    'warehouse-stock.xlsx',
+                    'Inventory Stock',
+                    ['Item Code', 'Description', 'System', 'Location', 'Available', 'Reserved', 'UOM'],
+                    stock.map((s) => [s.itemCode, s.description, s.systemTag, s.assignedLocation, s.availableStock, s.reservedStock, s.uom])
+                  )
+                }
+                className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#137333] hover:bg-[#0f5c29] text-white rounded-[2px] text-[11px] font-semibold cursor-pointer"
+              >
+                <Download className="w-3 h-3" /> Export Stock Excel
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  exportRowsToCsv(
+                    'warehouse-stock.csv',
+                    ['Item Code', 'Description', 'System', 'Location', 'Available', 'Reserved', 'UOM'],
+                    stock.map((s) => [s.itemCode, s.description, s.systemTag, s.assignedLocation, s.availableStock, s.reservedStock, s.uom])
+                  )
+                }
+                className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-[#eef0f3] border border-[#b9c0c8] rounded-[2px] text-[11px] font-semibold cursor-pointer"
+              >
+                <Download className="w-3 h-3 text-[#137333]" /> Export Stock CSV
+              </button>
+            </div>
           </div>
         );
       })()}
@@ -1452,19 +1468,35 @@ export function TransfersAndSettingsModule({
                   : `${lowItems.length} item(s) below reorder threshold (${lowItems.map((l) => l.itemCode).join(', ')})`}
               </span>
             </div>
-            <button
-              type="button"
-              onClick={() =>
-                exportRowsToCsv(
-                  'warehouse-stock.csv',
-                  ['Item Code', 'Description', 'System', 'Location', 'Available', 'Reserved', 'UOM'],
-                  stock.map((s) => [s.itemCode, s.description, s.systemTag, s.assignedLocation, s.availableStock, s.reservedStock, s.uom])
-                )
-              }
-              className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-[#eef0f3] border border-[#b9c0c8] rounded-[2px] text-[11px] font-semibold cursor-pointer"
-            >
-              <Download className="w-3 h-3 text-[#137333]" /> Export Stock CSV
-            </button>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() =>
+                  exportRowsToExcel(
+                    'warehouse-stock.xlsx',
+                    'Inventory Stock',
+                    ['Item Code', 'Description', 'System', 'Location', 'Available', 'Reserved', 'UOM'],
+                    stock.map((s) => [s.itemCode, s.description, s.systemTag, s.assignedLocation, s.availableStock, s.reservedStock, s.uom])
+                  )
+                }
+                className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#137333] hover:bg-[#0f5c29] text-white rounded-[2px] text-[11px] font-semibold cursor-pointer"
+              >
+                <Download className="w-3 h-3" /> Export Stock Excel
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  exportRowsToCsv(
+                    'warehouse-stock.csv',
+                    ['Item Code', 'Description', 'System', 'Location', 'Available', 'Reserved', 'UOM'],
+                    stock.map((s) => [s.itemCode, s.description, s.systemTag, s.assignedLocation, s.availableStock, s.reservedStock, s.uom])
+                  )
+                }
+                className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-[#eef0f3] border border-[#b9c0c8] rounded-[2px] text-[11px] font-semibold cursor-pointer"
+              >
+                <Download className="w-3 h-3 text-[#137333]" /> Export Stock CSV
+              </button>
+            </div>
           </div>
         );
       })()}

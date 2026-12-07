@@ -3,6 +3,8 @@ import {
   ArrowRight,
   CheckCircle2,
   Clock,
+  Download,
+  FileBarChart2,
   Route,
   Search,
   Truck,
@@ -23,8 +25,10 @@ import {
   AttachmentCellButton,
   AttachmentViewerModal,
   StatusBadge,
+  SummaryReportModal,
 } from './SharedUI';
 import { TxnLink } from './QuickTrackContext';
+import { exportRowsToExcel } from '../utils/exportCsv';
 
 interface TrackingModuleProps {
   activeRole: UserRole;
@@ -62,6 +66,7 @@ export function TrackingModule({
 }: TrackingModuleProps) {
   const [stageFilter, setStageFilter] = useState<'ALL' | 'PR' | 'PO' | 'DELIVERY' | 'DONE'>('ALL');
   const [query, setQuery] = useState(initialQuery);
+  const [showSummary, setShowSummary] = useState(false);
   const [viewingAttachments, setViewingAttachments] = useState<{
     docNo: string;
     attachments: FileAttachment[];
@@ -244,6 +249,8 @@ export function TrackingModule({
       primaryPo,
       linkedReceivings,
       linkedWithdrawals,
+      totalOrderedQty,
+      totalReceivedQty,
       steps: [step1, step2, step3, step4, step5, step6],
       category,
       allFiles,
@@ -280,6 +287,30 @@ export function TrackingModule({
     DONE: chains.filter((c) => c.category === 'DONE').length,
   };
 
+  const trackingHeaders = [
+    'PR No.',
+    'Ref Doc No.',
+    'Requester',
+    'PO No.(s)',
+    'GRN No.(s)',
+    'Items',
+    'Ordered Qty',
+    'Received Qty',
+    'Status',
+  ];
+
+  const trackingRows = filteredChains.map((c) => [
+    c.pr.prNo,
+    c.pr.refDocNo,
+    c.pr.applicant,
+    c.linkedPos.map((p) => p.poNo).join(', ') || '—',
+    c.linkedReceivings.map((r) => r.grnNo).join(', ') || '—',
+    c.pr.items.map((i) => `${i.itemCode} (${i.requestedQty})`).join('; '),
+    c.totalOrderedQty,
+    c.totalReceivedQty,
+    c.primaryPo ? c.primaryPo.status : c.pr.status,
+  ]);
+
   return (
     <div className="space-y-3">
       {/* Header & Summary Strip */}
@@ -288,12 +319,35 @@ export function TrackingModule({
           <div className="flex items-center gap-2">
             <Route className="w-4 h-4 text-[#0072ed]" />
             <span className="text-xs font-bold uppercase tracking-wide text-[#1f2328]">
-              TRK — End-to-End Order &amp; Material Tracking (Start to Finish)
+              TRK — End-to-End Order &amp; Material Tracking
             </span>
           </div>
-          <span className="text-[11px] font-mono text-[#5c646d]">
-            Signed in as: <strong className="text-[#1f2328]">{activeRole}</strong>
-          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() =>
+                exportRowsToExcel(
+                  'order-tracking-report.xlsx',
+                  'Order Tracking',
+                  trackingHeaders,
+                  trackingRows
+                )
+              }
+              className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#137333] hover:bg-[#0f5c29] text-white text-[11px] font-semibold rounded-[2px] cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" /> Excel
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowSummary(true)}
+              className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-[#eef0f3] text-[#1f2328] border border-[#b9c0c8] text-[11px] font-semibold rounded-[2px] cursor-pointer"
+            >
+              <FileBarChart2 className="w-3.5 h-3.5 text-[#0072ed]" /> Summary / PDF
+            </button>
+            <span className="hidden sm:inline text-[11px] font-mono text-[#5c646d] ml-1">
+              Role: <strong className="text-[#1f2328]">{activeRole}</strong>
+            </span>
+          </div>
         </div>
 
         {/* Filter Pills + Search */}
@@ -423,8 +477,44 @@ export function TrackingModule({
                 </div>
               </div>
 
-              {/* 6-Stage Connected Dot-Line Stepper */}
-              <div className="px-4 py-4 bg-[#fafbfd] overflow-x-auto">
+              {/* Mobile Vertical Timeline (< md) */}
+              <div className="md:hidden px-3 py-3 bg-[#fafbfd] space-y-2">
+                {chain.steps.map((step, idx) => {
+                  const dotBg =
+                    step.state === 'done'
+                      ? 'bg-[#137333] border-[#137333] text-white'
+                      : step.state === 'active'
+                      ? 'bg-[#0072ed] border-[#0072ed] text-white'
+                      : step.state === 'rejected'
+                      ? 'bg-[#d5002b] border-[#d5002b] text-white'
+                      : 'bg-white border-[#b9c0c8] text-[#9aa0a6]';
+                  return (
+                    <div key={`mob-${idx}`} className="flex items-start gap-2.5">
+                      <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5 ${dotBg}`}>
+                        {step.state === 'done' ? (
+                          <CheckCircle2 className="w-3.5 h-3.5 text-white" />
+                        ) : step.state === 'active' ? (
+                          <Clock className="w-3 h-3 text-white" />
+                        ) : step.state === 'rejected' ? (
+                          <XCircle className="w-3.5 h-3.5 text-white" />
+                        ) : (
+                          <span className="text-[10px] font-bold">{idx + 1}</span>
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1 border-b border-[#e5e8ec] pb-1.5 last:border-b-0">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[10px] font-bold uppercase text-[#2d3339]">{step.label}</span>
+                          <span className="font-mono text-[11px] font-semibold text-[#1f2328]">{step.docNo}</span>
+                        </div>
+                        <div className="text-[11px] text-[#5c646d]">{step.detail}</div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Desktop 6-Stage Connected Dot-Line Stepper (md+) */}
+              <div className="hidden md:block px-4 py-4 bg-[#fafbfd] overflow-x-auto">
                 <div className="min-w-[680px] grid grid-cols-6 relative">
                   {chain.steps.map((step, idx) => {
                     const isFirst = idx === 0;
@@ -510,6 +600,15 @@ export function TrackingModule({
           ))
         )}
       </div>
+
+      {showSummary && (
+        <SummaryReportModal
+          title="Order Tracking"
+          headers={trackingHeaders}
+          rows={trackingRows}
+          onClose={() => setShowSummary(false)}
+        />
+      )}
 
       {viewingAttachments && (
         <AttachmentViewerModal
