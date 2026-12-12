@@ -7,7 +7,7 @@
 - **PQTO → edit PR**: tick PQTO lines, pick a Draft / Pending / Rejected PR on that PQTO and add them, or open the PR to change quantities, locations or remove lines. Saving a Rejected PR returns it to Draft. Over-budget lines follow the "Block PR Qty exceeding PQTO" rule.
 - **PQTO batch extract & re-upload**: **Batch Extract (Excel)** downloads every PQTO line with a `Line Key`. Edit it and **Re-upload Edited** to see a preview of changed, new and skipped rows before applying. Re-upload never deletes lines and won't drop a PQTO Qty below what is already PR-ordered.
 - **Item Master (`ITM`)**: new module with Excel/CSV upload (upsert by Item Code, preview first, blank cells keep existing values), template download, export, manual add, category filter and on-hand qty.
-- **Item Detail Report**: per-item report from Item Master showing item info, BOQ / PQTO / PR / PO / received / issued / open PO / on-hand totals, stock by location, and every transaction line. Print/PDF and Excel export. *Initial layout — to be aligned with the sample report once provided.*
+- **Item Detail Report**: per-item report from Item Master showing item info, BOQ / PQTO / PR / PO / received / issued / open PO / on-hand totals, stock by location, and every transaction line. Print/PDF and Excel export. Layout approved.
 - **Users per Site**: new `USR` tab that groups users under each site/project (a user can belong to several sites or all), with a User × Site matrix. The project selector only lists a user's sites. The older single "Business Unit" setting is still honoured.
 
 ## 2026-11-24
