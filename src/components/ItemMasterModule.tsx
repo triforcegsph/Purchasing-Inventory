@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -493,8 +494,8 @@ export function ItemDetailReportModal({
     { label: 'On Hand', value: summary.onHandQty },
   ];
 
-  return (
-    <div className="print-modal-backdrop fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+  return createPortal(
+    <div className="print-only-modal print-modal-backdrop fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
       <div className="print-modal-container bg-[#f4f6f8] rounded-[2px] shadow-2xl border border-[#8d96a0] w-full max-w-5xl max-h-[95vh] flex flex-col overflow-hidden my-auto">
         <div className="no-print flex flex-wrap items-center justify-between px-4 py-2 bg-[#23262b] text-white gap-2">
           <span className="text-xs font-bold uppercase tracking-wider">Item Detail Report • {itemCode}</span>
@@ -517,10 +518,10 @@ export function ItemDetailReportModal({
           </div>
         </div>
 
-        <div className="overflow-y-auto p-4 bg-[#cfd5dc]">
+        <div className="print-modal-body overflow-y-auto p-2 sm:p-4 bg-[#cfd5dc]">
           <div
             id="printable-po-document"
-            className="bg-white text-black p-6 sm:p-8 shadow-md border border-[#b9c0c8] mx-auto text-[11px] space-y-4"
+            className="bg-white text-black p-3 sm:p-8 shadow-md border border-[#b9c0c8] mx-auto text-[11px] space-y-4 min-w-0"
             style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}
           >
             <div className="flex items-start justify-between border-b border-black pb-2">
@@ -562,7 +563,8 @@ export function ItemDetailReportModal({
             {stockRows.length > 0 && (
               <div>
                 <div className="font-bold uppercase text-[10px] mb-1">Stock by Location</div>
-                <table className="w-full border-collapse">
+                <div className="report-table-scroll overflow-x-auto">
+                <table className="report-table w-full min-w-[420px] border-collapse">
                   <thead>
                     <tr className="border-y border-black text-left">
                       <th className="py-1 pr-2">Location</th>
@@ -582,12 +584,14 @@ export function ItemDetailReportModal({
                     ))}
                   </tbody>
                 </table>
+                </div>
               </div>
             )}
 
             <div>
               <div className="font-bold uppercase text-[10px] mb-1">Transaction Detail ({entries.length})</div>
-              <table className="w-full border-collapse">
+              <div className="report-table-scroll overflow-x-auto">
+              <table className="report-table w-full min-w-[680px] border-collapse">
                 <thead>
                   <tr className="border-y border-black text-left">
                     <th className="py-1 pr-2">Date</th>
@@ -610,8 +614,8 @@ export function ItemDetailReportModal({
                   {entries.map((e, i) => (
                     <tr key={`${e.docNo}-${i}`} className="border-b border-gray-200 align-top">
                       <td className="py-1 pr-2 whitespace-nowrap">{e.date || '—'}</td>
-                      <td className="py-1 pr-2">{DOC_LABEL[e.docType]}</td>
-                      <td className="py-1 pr-2 font-mono">{e.docNo}</td>
+                      <td className="py-1 pr-2 whitespace-nowrap">{DOC_LABEL[e.docType]}</td>
+                      <td className="py-1 pr-2 font-mono whitespace-nowrap">{e.docNo}</td>
                       <td className="py-1 pr-2">{e.reference}</td>
                       <td className="py-1 pr-2">{e.location}</td>
                       <td className="py-1 pr-2 text-right text-green-700 font-semibold">{e.direction === 1 ? e.qty : ''}</td>
@@ -625,10 +629,12 @@ export function ItemDetailReportModal({
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
