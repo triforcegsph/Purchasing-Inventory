@@ -1,5 +1,15 @@
 # Update Logs — Purchasing & Inventory System
 
+## 2026-12-12
+- **Larger description box**: item descriptions in `BOQ`, `PR` lines and **New Request** are now multi-line boxes that grow with the text (and can be dragged taller); `PQTO` and Item Master wrap long descriptions.
+- **Adjustable columns**: drag a column edge in the header to resize it in `BOQ`, `PQTO`, `PR` lines and `ITM`. Each user's widths are saved in the browser; **Reset Columns** restores the defaults.
+- **BOQ section headers** (e.g. `PLUMBING WORKS`): **Add Section Header** (with presets), plus an insert-header-above button on every row. Headers print on the BOQ PDF, carry into `PQTO` as section groupings, and are never posted to PQTO/PR. The BOQ Excel template now has a `Row Type` column (`HEADER` / `ITEM` / `WORKS` / `SPACER`); a row with only a description is also read as a header.
+- **PQTO → edit PR**: tick PQTO lines, pick a Draft / Pending / Rejected PR on that PQTO and add them, or open the PR to change quantities, locations or remove lines. Saving a Rejected PR returns it to Draft. Over-budget lines follow the "Block PR Qty exceeding PQTO" rule.
+- **PQTO batch extract & re-upload**: **Batch Extract (Excel)** downloads every PQTO line with a `Line Key`. Edit it and **Re-upload Edited** to see a preview of changed, new and skipped rows before applying. Re-upload never deletes lines and won't drop a PQTO Qty below what is already PR-ordered.
+- **Item Master (`ITM`)**: new module with Excel/CSV upload (upsert by Item Code, preview first, blank cells keep existing values), template download, export, manual add, category filter and on-hand qty.
+- **Item Detail Report**: per-item report from Item Master showing item info, BOQ / PQTO / PR / PO / received / issued / open PO / on-hand totals, stock by location, and every transaction line. Print/PDF and Excel export. *Initial layout — to be aligned with the sample report once provided.*
+- **Users per Site**: new `USR` tab that groups users under each site/project (a user can belong to several sites or all), with a User × Site matrix. The project selector only lists a user's sites. The older single "Business Unit" setting is still honoured.
+
 ## 2026-11-24
 - **SunSystems-Style User Manager (`USR`)**:
   - Upgraded [UserManagerModule.tsx](src/components/UserManagerModule.tsx) with **Users**, **User Groups** (create/edit custom security groups with module & action permissions and sync to members), and **Security Access Matrix** tabs, plus account **Active/Suspended** status, **Business Unit** assignment, **Max Pending Requests** override, and password reset.

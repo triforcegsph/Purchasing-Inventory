@@ -6,6 +6,8 @@ import {
   Columns,
   Copy,
   Download,
+  Heading,
+  RotateCcw,
   FileText,
   Layers,
   Plus,
@@ -19,6 +21,30 @@ import { ITEMIZED_FITTINGS_PRESET } from '../data/seedData';
 import { StatusBadge } from './SharedUI';
 import { BoqPrintModal } from './BoqPrintModal';
 import { parseSpreadsheetFile, pickCell } from '../utils/excelUpload';
+import { exportRowsToExcel } from '../utils/exportCsv';
+import {
+  BOQ_SECTION_PRESETS,
+  BOQ_TEMPLATE_HEADERS,
+  BOQ_TEMPLATE_SAMPLE_ROWS,
+  classifyUploadedBoqRow,
+  computeBoqSections,
+} from '../utils/boq';
+import { AutoGrowTextarea, ColumnResizer } from './ResizableColumns';
+import { useColumnWidths } from '../utils/useColumnWidths';
+
+const BOQ_COL_DEFAULTS: Record<string, number> = {
+  line: 44,
+  code: 140,
+  desc: 420,
+  boqUom: 80,
+  boqQty: 80,
+  pqtoUom: 88,
+  pqtoQty: 88,
+  loc: 170,
+  cc: 110,
+  remarks: 170,
+  action: 76,
+};
 
 interface BoqModuleProps {
   items: BoqItem[];
@@ -47,6 +73,9 @@ export function BoqModule({
   const [editingHeader, setEditingHeader] = useState(false);
   const [showPrintModal, setShowPrintModal] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [showSectionPicker, setShowSectionPicker] = useState(false);
+  const [sectionName, setSectionName] = useState(BOQ_SECTION_PRESETS[1]);
+  const cols = useColumnWidths('boq-grid', BOQ_COL_DEFAULTS);
 
   const notify = (msg: string) => {
     setToast(msg);
@@ -121,24 +150,68 @@ export function BoqModule({
       }
 
       const newItems: BoqItem[] = [];
+      let headerCount = 0;
       rows.forEach((row, i) => {
+        const rowType = pickCell(row, ['rowtype', 'type', 'linetype']);
         const itemCode = pickCell(row, ['itemcode', 'code', 'item']);
         const description = pickCell(row, ['description', 'longdescription', 'desc', 'itemdescription', 'shortheading']);
-        if (!itemCode && !description) return;
-
         const boqUomRaw = pickCell(row, ['boquom', 'boqunit', 'uom', 'baseitemunit']);
+        const boqQtyRaw = pickCell(row, ['boqqty', 'boqquantity', 'qty']);
+        const pqtoQtyRaw = pickCell(row, ['pqtoqty', 'pqtoquantity']);
+        const kind = classifyUploadedBoqRow({
+          rowType,
+          itemCode,
+          description,
+          boqQty: boqQtyRaw,
+          boqUom: boqUomRaw,
+          pqtoQty: pqtoQtyRaw,
+        });
+        if (kind === 'skip') return;
+        const base = {
+          id: `boq-xl-${Date.now()}-${i}`,
+          lineNo: items.length + newItems.length + 1,
+        };
+        if (kind === 'header') {
+          headerCount++;
+          newItems.push({
+            ...base,
+            itemCode: '',
+            description: description.toUpperCase(),
+            boqUom: '',
+            boqQty: 0,
+            pqtoUom: '',
+            pqtoQty: 0,
+            assignedLocation: '',
+            isSectionHeader: true,
+          });
+          return;
+        }
+        if (kind === 'spacer') {
+          newItems.push({
+            ...base,
+            itemCode: '',
+            description: '',
+            boqUom: '',
+            boqQty: 0,
+            pqtoUom: '',
+            pqtoQty: 0,
+            assignedLocation: '',
+            isBlankRow: true,
+          });
+          return;
+        }
+
         const boqUom = boqUomRaw || 'PC/s';
-        const boqQty = Number(pickCell(row, ['boqqty', 'boqquantity', 'qty'])) || 1;
+        const boqQty = Number(boqQtyRaw) || 1;
         const pqtoUomRaw = pickCell(row, ['pqtouom', 'pqtounit', 'pquom', 'unitofpurchase', 'baseitemunit', 'uom']);
         const pqtoUom = pqtoUomRaw || 'PC/s';
-        const pqtoQty = Number(pickCell(row, ['pqtoqty', 'pqtoquantity'])) || boqQty;
+        const pqtoQty = kind === 'works' ? 0 : Number(pqtoQtyRaw) || boqQty;
         const assignedLocation = pickCell(row, ['assignedlocation', 'defaultlocationid', 'location', 'zone', 'area']);
         const costCenter = pickCell(row, ['costcenter', 'cost', 'cc', 'commoditycode']);
         const remarks = pickCell(row, ['remarks', 'notes', 'note', 'lookupcode']);
 
         newItems.push({
-          id: `boq-xl-${Date.now()}-${i}`,
-          lineNo: items.length + newItems.length + 1,
+          ...base,
           itemCode,
           description,
           boqUom,
@@ -148,6 +221,7 @@ export function BoqModule({
           assignedLocation,
           ...(costCenter ? { costCenter } : {}),
           ...(remarks ? { remarks } : {}),
+          ...(kind === 'works' ? { isWorksRelated: true } : {}),
         });
       });
 
@@ -158,8 +232,14 @@ export function BoqModule({
       }
 
       setItems((prev) => [...prev, ...newItems]);
-      onAddLog('BOQ', 'BOQ-2026-001', 'BOQ Upload', `Imported ${newItems.length} item(s) from ${file.name}.`);
-      notify(`Imported ${newItems.length} item(s) from "${file.name}".`);
+      const lineCount = newItems.length - headerCount;
+      onAddLog(
+        'BOQ',
+        'BOQ-2026-001',
+        'BOQ Upload',
+        `Imported ${lineCount} row(s) and ${headerCount} section header(s) from ${file.name}.`
+      );
+      notify(`Imported ${lineCount} row(s) and ${headerCount} section header(s) from "${file.name}".`);
     } catch {
       notify('Could not read file. Please upload a valid .xlsx, .xls, or .csv file.');
     } finally {
@@ -185,15 +265,41 @@ export function BoqModule({
   };
 
   const handleDownloadTemplate = () => {
-    const header = 'itemCode,description,boqUom,boqQty,pqtoUom,pqtoQty,assignedLocation,costCenter,remarks';
-    const sample = 'MAT-VLV-01,"Gate Valve, Flanged PN16 - 100mm",PC/s,4,PC/s,4,Zone A - Pump Room,CC-MECH-01,Sample Item';
-    const blob = new Blob([`${header}\n${sample}\n`], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'BOQ_Import_Template.csv';
-    a.click();
-    URL.revokeObjectURL(url);
+    exportRowsToExcel('BOQ_Import_Template.xlsx', 'BOQ Template', BOQ_TEMPLATE_HEADERS, BOQ_TEMPLATE_SAMPLE_ROWS);
+  };
+
+  const makeSectionHeader = (title: string): BoqItem => ({
+    id: `boq-hdr-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+    lineNo: 0,
+    itemCode: '',
+    description: title.trim().toUpperCase(),
+    boqUom: '',
+    boqQty: 0,
+    pqtoUom: '',
+    pqtoQty: 0,
+    assignedLocation: '',
+    isSectionHeader: true,
+  });
+
+  const renumber = (list: BoqItem[]) => list.map((it, i) => ({ ...it, lineNo: i + 1 }));
+
+  const handleAddSectionHeader = () => {
+    const title = sectionName.trim();
+    if (!title) return;
+    setItems((prev) => renumber([...prev, makeSectionHeader(title)]));
+    onAddLog('BOQ', 'BOQ-2026-001', 'Section Header Added', title.toUpperCase());
+    notify(`Added section header "${title.toUpperCase()}".`);
+    setShowSectionPicker(false);
+  };
+
+  const handleInsertHeaderAbove = (id: string) => {
+    setItems((prev) => {
+      const idx = prev.findIndex((it) => it.id === id);
+      if (idx < 0) return prev;
+      const next = [...prev];
+      next.splice(idx, 0, makeSectionHeader('NEW SECTION'));
+      return renumber(next);
+    });
   };
 
   const handleAddBlankRow = () => {
@@ -242,10 +348,48 @@ export function BoqModule({
     setItems((prev) => prev.filter((it) => it.id !== id));
   };
 
-  const displayedItems =
-    arrangementMode === 'boq-order'
-      ? items
-      : [...items].sort((a, b) => (a.itemCode || 'ZZZ').localeCompare(b.itemCode || 'ZZZ'));
+  // "Sort by Item Code" sorts inside each section so section headers stay on top of their items.
+  const displayedItems = (() => {
+    if (arrangementMode === 'boq-order') return items;
+    const out: BoqItem[] = [];
+    let bucket: BoqItem[] = [];
+    const flush = () => {
+      out.push(...bucket.sort((a, b) => (a.itemCode || 'ZZZ').localeCompare(b.itemCode || 'ZZZ')));
+      bucket = [];
+    };
+    for (const it of items) {
+      if (it.isSectionHeader) {
+        flush();
+        out.push(it);
+      } else {
+        bucket.push(it);
+      }
+    }
+    flush();
+    return out;
+  })();
+  const sectionOf = computeBoqSections(items);
+
+  const colKeys = [
+    'line',
+    'code',
+    'desc',
+    'boqUom',
+    'boqQty',
+    'pqtoUom',
+    'pqtoQty',
+    'loc',
+    ...(showCostCenter ? ['cc'] : []),
+    ...(showRemarks ? ['remarks'] : []),
+    'action',
+  ];
+  const visibleColCount = colKeys.length;
+  const th = (key: string, label: React.ReactNode, extra = '') => (
+    <th className={`relative px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] ${extra}`}>
+      <div className="truncate">{label}</div>
+      <ColumnResizer onMouseDown={cols.startResize(key)} />
+    </th>
+  );
 
   return (
     <div className="space-y-3">
@@ -312,9 +456,9 @@ export function BoqModule({
               <button
                 onClick={handleDownloadTemplate}
                 className="inline-flex items-center gap-1 px-2 py-1 bg-white hover:bg-[#eef0f3] text-[#1f2328] border border-[#b9c0c8] rounded-[2px] text-[11px] font-medium cursor-pointer"
-                title="Download a sample CSV template to fill in your materials list"
+                title="Download the BOQ Excel template (supports HEADER rows such as PLUMBING WORKS)"
               >
-                <Download className="w-3 h-3 text-[#137333]" /> Download CSV Template
+                <Download className="w-3 h-3 text-[#137333]" /> Download Excel Template
               </button>
 
               <button
@@ -324,6 +468,63 @@ export function BoqModule({
               >
                 <FileText className="w-3 h-3" /> Add Material Item
               </button>
+
+              <div className="relative">
+                <button
+                  onClick={() => setShowSectionPicker((v) => !v)}
+                  className="inline-flex items-center gap-1 px-2 py-1 bg-[#fff4e5] hover:bg-[#ffe8c7] text-[#8a4b00] border border-[#f5c27a] rounded-[2px] text-[11px] font-semibold cursor-pointer"
+                  title="Add a section header row (e.g. PLUMBING WORKS) to group the items below it"
+                >
+                  <Heading className="w-3 h-3" /> Add Section Header
+                </button>
+                {showSectionPicker && (
+                  <div className="absolute left-0 top-full mt-1 z-30 w-72 bg-white border border-[#b9c0c8] rounded-[2px] shadow-lg p-2 space-y-1.5">
+                    <div className="text-[11px] font-semibold text-[#495057]">Section header (follows BOQ template)</div>
+                    <input
+                      list="boq-section-presets"
+                      value={sectionName}
+                      onChange={(e) => setSectionName(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && handleAddSectionHeader()}
+                      autoFocus
+                      placeholder="e.g. PLUMBING WORKS"
+                      className="w-full h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] uppercase"
+                    />
+                    <datalist id="boq-section-presets">
+                      {BOQ_SECTION_PRESETS.map((p) => (
+                        <option key={p} value={p} />
+                      ))}
+                    </datalist>
+                    <div className="flex flex-wrap gap-1">
+                      {BOQ_SECTION_PRESETS.slice(1, 7).map((p) => (
+                        <button
+                          key={p}
+                          type="button"
+                          onClick={() => setSectionName(p)}
+                          className="px-1.5 py-0.5 text-[10px] bg-[#f4f6f8] hover:bg-[#e5e8ec] border border-[#d5dbe2] rounded-[2px] cursor-pointer"
+                        >
+                          {p.replace(' WORKS', '')}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="flex justify-end gap-1.5 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setShowSectionPicker(false)}
+                        className="px-2 py-1 text-[11px] bg-white border border-[#b9c0c8] rounded-[2px] cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleAddSectionHeader}
+                        className="px-2 py-1 text-[11px] font-semibold bg-[#0072ed] hover:bg-[#005ec4] text-white rounded-[2px] cursor-pointer"
+                      >
+                        Add Header
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
             </>
           )}
 
@@ -382,22 +583,33 @@ export function BoqModule({
             >
               <Columns className="w-3 h-3" /> {showRemarks ? 'Hide' : 'Show'} Remarks
             </button>
+            <button
+              onClick={cols.resetWidths}
+              className="inline-flex items-center gap-1 px-2 py-1 bg-white hover:bg-[#eef0f3] border border-[#b9c0c8] text-[#1f2328] rounded-[2px] text-[11px] font-medium cursor-pointer"
+              title="Columns are adjustable — drag a column edge in the header. Click to restore default widths."
+            >
+              <RotateCcw className="w-3 h-3" /> Reset Columns
+            </button>
           </div>
         </div>
 
         {/* High-Density SunSystems Grid */}
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
+          <table
+            className="text-left border-collapse text-xs min-w-full"
+            style={{ tableLayout: 'fixed', width: cols.totalWidth(colKeys) }}
+          >
+            <colgroup>{cols.colEls(colKeys)}</colgroup>
             <thead>
               <tr className="bg-[#eef2f6] border-b border-[#cfd5dc] text-[#2d3339]">
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] w-9">#</th>
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] min-w-[130px]">Item Code</th>
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] min-w-[250px]">Item Description</th>
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] w-20">BOQ UOM</th>
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] w-20 text-right">BOQ Qty</th>
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] w-22 bg-[#e7f1ff] text-[#004a99]">PQTO UOM</th>
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] w-22 text-right bg-[#e7f1ff] text-[#004a99]">PQTO Qty</th>
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] min-w-[140px]">
+                {th('line', '#')}
+                {th('code', 'Item Code')}
+                {th('desc', 'Item Description')}
+                {th('boqUom', 'BOQ UOM')}
+                {th('boqQty', 'BOQ Qty', 'text-right')}
+                {th('pqtoUom', 'PQTO UOM', 'bg-[#e7f1ff] text-[#004a99]')}
+                {th('pqtoQty', 'PQTO Qty', 'text-right bg-[#e7f1ff] text-[#004a99]')}
+                <th className="relative px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">
                   {editingHeader ? (
                     <input
                       value={customHeaderName}
@@ -410,16 +622,17 @@ export function BoqModule({
                   ) : (
                     <button
                       onClick={() => setEditingHeader(true)}
-                      className="hover:underline text-left font-semibold cursor-pointer"
+                      className="hover:underline text-left font-semibold cursor-pointer truncate max-w-full"
                       title="Edit header"
                     >
                       {customHeaderName} ✎
                     </button>
                   )}
+                  <ColumnResizer onMouseDown={cols.startResize('loc')} />
                 </th>
-                {showCostCenter && <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] min-w-[100px]">Cost Center</th>}
-                {showRemarks && <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] min-w-[160px]">Remarks</th>}
-                <th className="px-2 py-1.5 font-semibold w-12 text-center">Action</th>
+                {showCostCenter && th('cc', 'Cost Center')}
+                {showRemarks && th('remarks', 'Remarks')}
+                <th className="px-2 py-1.5 font-semibold text-center">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#d5dbe2]">
@@ -428,7 +641,7 @@ export function BoqModule({
                   return (
                     <tr key={item.id} className="bg-[#f8f9fa]">
                       <td className="px-2.5 py-1.5 text-[#6b7280] border-r border-[#e5e8ec]">{idx + 1}</td>
-                      <td colSpan={8 + (showCostCenter ? 1 : 0) + (showRemarks ? 1 : 0)} className="px-2.5 py-1.5 text-[#6b7280] italic border-r border-[#e5e8ec]">
+                      <td colSpan={visibleColCount - 2} className="px-2.5 py-1.5 text-[#6b7280] italic border-r border-[#e5e8ec]">
                         [Blank Line Row]
                       </td>
                       <td className="px-2 py-1.5 text-center">
@@ -442,9 +655,38 @@ export function BoqModule({
                   );
                 }
 
+                if (item.isSectionHeader) {
+                  return (
+                    <tr key={item.id} className="bg-[#fff4e5] border-t-2 border-[#f5c27a]">
+                      <td className="px-2.5 py-1.5 text-[#8a4b00] font-semibold border-r border-[#f3dcb5]">{idx + 1}</td>
+                      <td colSpan={visibleColCount - 2} className="p-0 border-r border-[#f3dcb5]">
+                        <div className="flex items-center gap-2 px-2.5">
+                          <Heading className="w-3.5 h-3.5 text-[#b26a00] shrink-0" />
+                          <input
+                            readOnly={!canEdit}
+                            value={item.description}
+                            onChange={(e) => canEdit && updateItem(item.id, { description: e.target.value.toUpperCase() })}
+                            placeholder="SECTION HEADER (e.g. PLUMBING WORKS)"
+                            className="flex-1 py-1.5 bg-transparent text-xs font-bold uppercase tracking-wide text-[#8a4b00] focus:outline-none"
+                          />
+                          <span className="text-[10px] font-semibold text-[#b26a00] uppercase shrink-0">Section Header</span>
+                        </div>
+                      </td>
+                      <td className="px-2 py-1.5 text-center">
+                        {canEdit && (
+                          <button onClick={() => removeItem(item.id)} className="text-[#6b7280] hover:text-[#d5002b] cursor-pointer" title="Remove header">
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                }
+
                 return (
                   <tr
                     key={item.id}
+                    title={sectionOf[item.id] ? `Section: ${sectionOf[item.id]}` : undefined}
                     className={
                       item.isWorksRelated
                         ? 'bg-[#f4f6f8] text-[#495057]'
@@ -464,12 +706,14 @@ export function BoqModule({
                         className={`w-full px-2.5 py-1.5 bg-transparent font-mono text-xs focus:outline-none ${!canEdit ? 'cursor-default' : ''}`}
                       />
                     </td>
-                    <td className="p-0 excel-cell border-r border-[#e5e8ec]">
-                      <input
+                    <td className="p-0 excel-cell border-r border-[#e5e8ec] align-top">
+                      <AutoGrowTextarea
                         readOnly={!canEdit}
+                        minRows={2}
                         value={item.description}
-                        onChange={(e) => canEdit && updateItem(item.id, { description: e.target.value })}
-                        className={`w-full px-2.5 py-1.5 bg-transparent text-xs focus:outline-none ${!canEdit ? 'cursor-default' : ''}`}
+                        onChange={(v) => canEdit && updateItem(item.id, { description: v })}
+                        placeholder="Item description / specification"
+                        className={`px-2.5 py-1.5 bg-transparent text-xs focus:outline-none whitespace-pre-wrap break-words ${!canEdit ? 'cursor-default' : ''}`}
                       />
                     </td>
                     <td className="p-0 excel-cell border-r border-[#e5e8ec]">
@@ -543,14 +787,24 @@ export function BoqModule({
                         )}
                       </td>
                     )}
-                    <td className="px-2 py-1.5 text-center">
+                    <td className="px-2 py-1.5 text-center whitespace-nowrap">
                       {canEdit && (
-                        <button
-                          onClick={() => removeItem(item.id)}
-                          className="text-[#6b7280] hover:text-[#d5002b] cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            onClick={() => handleInsertHeaderAbove(item.id)}
+                            className="text-[#6b7280] hover:text-[#b26a00] cursor-pointer"
+                            title="Insert section header above this row"
+                          >
+                            <Heading className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => removeItem(item.id)}
+                            className="text-[#6b7280] hover:text-[#d5002b] cursor-pointer"
+                            title="Remove row"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       )}
                     </td>
                   </tr>
