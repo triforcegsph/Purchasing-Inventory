@@ -32,6 +32,8 @@ export interface UserAccount {
   groupId?: string;
   status?: 'Active' | 'Suspended';
   businessUnitAccess?: 'ALL' | 'PROJ-TWRB' | 'PROJ-CIVIL1';
+  /** Sites / projects this user is grouped under. Empty or missing = all sites. */
+  siteAccess?: string[];
   maxPendingRequests?: number;
 }
 
@@ -49,7 +51,8 @@ export type ModuleKey =
   | 'tracking'
   | 'logs'
   | 'users'
-  | 'workflow';
+  | 'workflow'
+  | 'items';
 
 export interface ProcessRouteRule {
   id: string;
@@ -97,6 +100,8 @@ export interface BoqItem {
   isWorksRelated?: boolean; // No transaction throughout workflow
   isLegacyFittingsRow?: boolean; // "Fittings of the above"
   isItemizedFitting?: boolean;
+  /** Section header row (e.g. "PLUMBING WORKS"). Display only — never posted to PQTO/PR. */
+  isSectionHeader?: boolean;
 }
 
 export interface PqtoRecord {
@@ -116,6 +121,8 @@ export interface PqtoRecord {
     pqtoQty: number;
     prOrderedQty: number;
     assignedLocation: string;
+    /** BOQ section the line belongs to (e.g. "PLUMBING WORKS"). */
+    section?: string;
   }[];
 }
 
@@ -381,3 +388,16 @@ export interface StockAdjustmentRecord {
   performedAt: string;
 }
 
+
+export interface ItemMasterRecord {
+  id: string;
+  itemCode: string;
+  description: string;
+  uom: string;
+  category: string;
+  brand?: string;
+  specification?: string;
+  unitCost?: number;
+  status: 'Active' | 'Inactive';
+  updatedAt: string;
+}

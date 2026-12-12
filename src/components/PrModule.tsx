@@ -23,6 +23,20 @@ import type {
 import { AttachmentCellButton, AttachmentUploader, AttachmentViewerModal, StatusBadge, SummaryReportModal } from './SharedUI';
 import { LiveTypeAhead } from './workflow/LiveTypeAhead';
 import { TxnLink } from './QuickTrackContext';
+import { AutoGrowTextarea, ColumnResizer } from './ResizableColumns';
+import { useColumnWidths } from '../utils/useColumnWidths';
+
+const PR_COL_DEFAULTS: Record<string, number> = {
+  code: 150,
+  desc: 380,
+  loc: 170,
+  rem: 120,
+  qty: 110,
+  uom: 70,
+  val: 170,
+  action: 60,
+};
+const PR_COL_KEYS = Object.keys(PR_COL_DEFAULTS);
 
 interface PrModuleProps {
   pqtos: PqtoRecord[];
@@ -94,6 +108,13 @@ export function PrModule({
   const [rejectError, setRejectError] = useState<string | null>(null);
 
   const activePqto = pqtos.find((p) => p.pqtoNo === selectedPqtoNo) || pqtos[0];
+  const cols = useColumnWidths('pr-lines', PR_COL_DEFAULTS);
+  const th = (key: string, label: string, extra = '') => (
+    <th className={`relative px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] ${extra}`}>
+      <div className="truncate">{label}</div>
+      <ColumnResizer onMouseDown={cols.startResize(key)} />
+    </th>
+  );
 
   const filteredPqtoLookup =
     activePqto?.items.filter(
@@ -412,17 +433,21 @@ export function PrModule({
 
         {/* Line Grid */}
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
+          <table
+            className="text-left border-collapse text-xs min-w-full"
+            style={{ tableLayout: 'fixed', width: cols.totalWidth(PR_COL_KEYS) }}
+          >
+            <colgroup>{cols.colEls(PR_COL_KEYS)}</colgroup>
             <thead>
               <tr className="bg-[#eef2f6] border-b border-[#cfd5dc] text-[#2d3339]">
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Item Code</th>
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Description</th>
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Assigned Location</th>
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] text-right">PQTO Rem. (Budget)</th>
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] text-right">Requested Qty</th>
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">UOM</th>
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Validation</th>
-                <th className="px-2 py-1.5 font-semibold text-center w-12">Action</th>
+                {th('code', 'Item Code')}
+                {th('desc', 'Description')}
+                {th('loc', 'Assigned Location')}
+                {th('rem', 'PQTO Rem. (Budget)', 'text-right')}
+                {th('qty', 'Requested Qty', 'text-right')}
+                {th('uom', 'UOM')}
+                {th('val', 'Validation')}
+                <th className="px-2 py-1.5 font-semibold text-center">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#d5dbe2]">
@@ -430,8 +455,18 @@ export function PrModule({
                 const exceeds = !it.isNewItem && it.requestedQty > it.pqtoQty;
                 return (
                   <tr key={it.id} className={exceeds ? 'bg-[#fce8e6]' : idx % 2 === 1 ? 'bg-[#fafbfd]' : 'bg-white'}>
-                    <td className="px-2.5 py-1.5 font-mono border-r border-[#e5e8ec]">{it.itemCode}</td>
-                    <td className="px-2.5 py-1.5 border-r border-[#e5e8ec]">{it.description}</td>
+                    <td className="px-2.5 py-1.5 font-mono border-r border-[#e5e8ec] align-top truncate">{it.itemCode}</td>
+                    <td className="p-0 excel-cell border-r border-[#e5e8ec] align-top">
+                      <AutoGrowTextarea
+                        minRows={2}
+                        value={it.description}
+                        readOnly={!it.isNewItem}
+                        onChange={(v) =>
+                          setDraftItems((prev) => prev.map((row) => (row.id === it.id ? { ...row, description: v } : row)))
+                        }
+                        className="px-2.5 py-1.5 bg-transparent text-xs focus:outline-none whitespace-pre-wrap break-words"
+                      />
+                    </td>
                     <td className="p-0 excel-cell border-r border-[#e5e8ec]">
                       <input
                         value={it.assignedLocation}
@@ -459,7 +494,7 @@ export function PrModule({
                             )
                           )
                         }
-                        className="w-20 ml-auto block px-2.5 py-1.5 bg-transparent text-right font-semibold text-xs focus:outline-none"
+                        className="w-full block px-2.5 py-1.5 bg-transparent text-right font-semibold text-xs focus:outline-none"
                       />
                     </td>
                     <td className="px-2.5 py-1.5 border-r border-[#e5e8ec]">{it.uom}</td>

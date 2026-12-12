@@ -55,12 +55,16 @@ The procurement and inventory lifecycle follows eight sequential stages:
 2. **Legacy Fittings Breakdown:** If a lump-sum row (`Fittings of the above`) is present, click **Replace "Fittings of the above"** to expand it into itemized fittings.
 3. **Non-Transactional Rows:** Preliminary or labor-related items marked **Works-Related (`NO TXN`)** and blank spacer rows remain in the BOQ for reference and printing, but are excluded from purchasing.
 4. **Optional PDF Export:** Click **Print BOQ (PDF)** to generate a printable BOQ specification document.
-5. **Handoff to Take-Off:** Click **Post to PQTO** to generate a new PQTO record. If SMTP notifications are enabled, an automated alert is dispatched to the configured purchasing recipient.
+5. **Section Headers:** Click **Add Section Header** (e.g. `PLUMBING WORKS`) or the header icon on a row to insert one above it. Headers group the items below them on screen, in the PDF and in PQTO, and are never purchased. In the Excel template set `Row Type` to `HEADER`.
+6. **Adjustable Columns & Descriptions:** Drag a column edge in the grid header to resize it; the description box grows with the text. **Reset Columns** restores defaults.
+7. **Handoff to Take-Off:** Click **Post to PQTO** to generate a new PQTO record. If SMTP notifications are enabled, an automated alert is dispatched to the configured purchasing recipient.
 
 ### 4.2 PQTO - Project Quantity Take-Off
 1. **Unit Conversion:** Displays BOQ quantities alongside converted take-off quantities (**PQTO Qty** and **PQTO UOM**).
 2. **Quantity Control:** Tracks **PR Ordered** against **PQTO Qty** to compute **Remaining** quantity, preventing over-ordering.
 3. **Initiating a Request:** Click **Create PR** to open a Purchase Requisition linked to the active PQTO.
+4. **Editing an Existing PR:** Tick PQTO lines, choose a Draft / Pending / Rejected PR in **Edit PR / add items**, then click **Add Selected to PR** (or **Edit PR** to change lines). Saving a Rejected PR returns it to Draft.
+5. **Batch Extract & Re-upload:** Click **Batch Extract (Excel)**, edit PQTO Qty / UOM / location / description in Excel (keep the `Line Key` column), then **Re-upload Edited**. Review the preview and click **Apply Changes**.
 
 ### 4.3 PRQ - Purchase Requisition
 1. **Line Item Selection:** Copy items from the PQTO lookup panel into the draft PR.
@@ -104,7 +108,14 @@ The procurement and inventory lifecycle follows eight sequential stages:
    - **Site-to-Site Transfer:** Logs material movement between site locations.
 5. **System Field & Validation Rules:** Toggle mandatory checks for Reference Doc No., IAAS2 Reference No., File Attachments, DR Date, and PQTO quantity limits.
 
-### 4.8 LOG - Transaction Audit Logs
+### 4.8 ITM - Item Master & Item Detail Report
+1. **Upload:** Click **Upload Item Master** (`.xlsx` / `.csv`; use **Template** for the column layout). Rows are matched by Item Code; review the preview and click **Apply Upload**.
+2. **Detail Report:** Click an Item Code or **Report** to open the Item Detail Report, then **Print / PDF** or **Excel**.
+
+### 4.9 USR - Users per Site
+- Open **User Manager → Users per Site** to group users under each site/project. Use a site card's **Add** or the User × Site matrix. Users without a site restriction can access all sites.
+
+### 4.10 LOG - Transaction Audit Logs
 - Captures every system event (`BOQ`, `PR`, `PO`, `Receiving`, `Withdrawal`, `Transfers`, `SMTP`) with timestamp, user/role, SP Name, document number, action, and comments.
 - Supports real-time filtering by document number, SP Name, user, module, or comment text.
 

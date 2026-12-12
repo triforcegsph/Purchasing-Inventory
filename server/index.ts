@@ -367,9 +367,9 @@ app.get('/api/boq', async (req, res) => {
   let items = [...(state.boqByProject[projectCode] || state.boqByProject['PROJ-TWRB'] || [])];
 
   if (filter === 'transactional') {
-    items = items.filter((i) => !i.isBlankRow && !i.isWorksRelated);
+    items = items.filter((i) => !i.isBlankRow && !i.isWorksRelated && !i.isSectionHeader);
   } else if (filter === 'non-transactional') {
-    items = items.filter((i) => i.isWorksRelated || i.isBlankRow);
+    items = items.filter((i) => i.isWorksRelated || i.isBlankRow || i.isSectionHeader);
   }
 
   if (search) {
@@ -531,7 +531,7 @@ app.post(
     const state = store.getState();
     const list = state.boqByProject[projectCode] || [];
     const transactional = list.filter(
-      (i) => !i.isBlankRow && !i.isWorksRelated && i.itemCode.trim() !== ''
+      (i) => !i.isBlankRow && !i.isWorksRelated && !i.isSectionHeader && i.itemCode.trim() !== ''
     );
     if (transactional.length === 0) {
       return res.status(400).json({ error: 'No transactional BOQ items to post to PQTO.' });
