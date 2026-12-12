@@ -121,6 +121,14 @@
     border: none !important;
   }
 
+  /* Report tables scroll sideways on phones; print them at full width. */
+  .report-table-scroll {
+    overflow: visible !important;
+  }
+  .report-table {
+    min-width: 0 !important;
+  }
+
   #printable-po-document,
   #printable-summary-document {
     box-shadow: none !important;
