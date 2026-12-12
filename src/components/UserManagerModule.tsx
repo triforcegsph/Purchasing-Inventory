@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   KeyRound,
   Layers,
+  MapPin,
   Plus,
   RotateCcw,
   Shield,
@@ -12,6 +13,8 @@ import {
   Users,
 } from 'lucide-react';
 import type { ModuleKey, UserAccount, UserGroup, UserRole } from '../types/erp';
+import { UserSitesPanel, type SiteDefinition } from './UserSitesPanel';
+import { getUserSites } from '../utils/sites';
 
 const ALL_ROLES: UserRole[] = [
   'Applicant/Requestor',
@@ -27,6 +30,7 @@ const MODULE_OPTIONS: { key: ModuleKey; code: string; label: string }[] = [
   { key: 'pqto', code: 'PQTO', label: 'Project Qty Take-Off' },
   { key: 'pr', code: 'PR', label: 'Purchase Requisition' },
   { key: 'po', code: 'PO', label: 'Purchase Order' },
+  { key: 'items', code: 'ITM', label: 'Item Master' },
   { key: 'receiving', code: 'RCV', label: 'Receiving (DR)' },
   { key: 'withdrawal', code: 'WD', label: 'Withdrawal' },
   { key: 'transfers', code: 'OTH', label: 'Transfers & Inventory' },
@@ -66,7 +70,7 @@ export const DEFAULT_USER_GROUPS: UserGroup[] = [
     code: 'GRP-PUR',
     name: 'Purchasing & Procurement',
     description: 'Manage BOQ/PQTO, generate POs from approved PRs, and add inventory items.',
-    allowedModules: ['boq', 'pqto', 'pr', 'po', 'transfers', 'tracking', 'logs'],
+    allowedModules: ['boq', 'pqto', 'pr', 'po', 'items', 'transfers', 'tracking', 'logs'],
     permissions: { canCreate: true, canApprove: false, canReject: false, canManageStock: true, canExportReports: true },
   },
   {
@@ -74,7 +78,7 @@ export const DEFAULT_USER_GROUPS: UserGroup[] = [
     code: 'GRP-WH',
     name: 'Warehouse Operations',
     description: 'Process DR Receiving, Material Withdrawals, Stock Transfers & Inventory.',
-    allowedModules: ['receiving', 'withdrawal', 'transfers', 'po', 'tracking', 'logs'],
+    allowedModules: ['items', 'receiving', 'withdrawal', 'transfers', 'po', 'tracking', 'logs'],
     permissions: { canCreate: true, canApprove: false, canReject: false, canManageStock: true, canExportReports: true },
   },
   {
@@ -82,7 +86,7 @@ export const DEFAULT_USER_GROUPS: UserGroup[] = [
     code: 'GRP-ADM',
     name: 'System Administrators',
     description: 'Full access to all modules, SMTP & Validation Rules, and User Manager.',
-    allowedModules: ['boq', 'pqto', 'pr', 'po', 'receiving', 'withdrawal', 'transfers', 'tracking', 'logs', 'users'],
+    allowedModules: ['boq', 'pqto', 'pr', 'po', 'items', 'receiving', 'withdrawal', 'transfers', 'tracking', 'logs', 'users'],
     permissions: { canCreate: true, canApprove: true, canReject: true, canManageStock: true, canExportReports: true },
   },
 ];
@@ -103,6 +107,7 @@ interface UserManagerModuleProps {
   setGroups: React.Dispatch<React.SetStateAction<UserGroup[]>>;
   roleDefaults: Record<UserRole, ModuleKey[]>;
   currentUserId?: string;
+  sites?: SiteDefinition[];
   onAddLog: (module: string, docNo: string, action: string, comments: string) => void;
 }
 
@@ -113,9 +118,10 @@ export function UserManagerModule({
   setGroups,
   roleDefaults,
   currentUserId,
+  sites = [],
   onAddLog,
 }: UserManagerModuleProps) {
-  const [activeTab, setActiveTab] = useState<'users' | 'groups' | 'matrix'>('users');
+  const [activeTab, setActiveTab] = useState<'users' | 'groups' | 'sites' | 'matrix'>('users');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -342,6 +348,7 @@ export function UserManagerModule({
           {[
             { key: 'users', label: `Users (${accounts.length})`, icon: Users },
             { key: 'groups', label: `User Groups (${groups.length})`, icon: Layers },
+            { key: 'sites', label: `Users per Site (${sites.length})`, icon: MapPin },
             { key: 'matrix', label: 'Security Access Matrix', icon: Shield },
           ].map((t) => {
             const Icon = t.icon;
@@ -548,6 +555,16 @@ export function UserManagerModule({
                           </div>
                           <div className="text-[11px] font-mono text-[#005ec4]">{acc.username}</div>
                           <div className="text-[10px] text-[#5c646d]">{acc.department}</div>
+                          <div className="mt-1 flex flex-wrap gap-0.5">
+                            {(getUserSites(acc) ?? ['All sites']).map((site) => (
+                              <span
+                                key={site}
+                                className="px-1 py-0.5 text-[9.5px] font-semibold bg-[#f4f6f8] border border-[#d5dbe2] rounded-[2px] text-[#495057]"
+                              >
+                                {site}
+                              </span>
+                            ))}
+                          </div>
                         </td>
                         <td className="px-2.5 py-2 border-r border-[#e5e8ec] align-top space-y-1.5">
                           <select
@@ -652,6 +669,10 @@ export function UserManagerModule({
             </div>
           </div>
         </>
+      )}
+
+      {activeTab === 'sites' && (
+        <UserSitesPanel accounts={accounts} setAccounts={setAccounts} sites={sites} onAddLog={onAddLog} />
       )}
 
       {/* ========================================================= */}

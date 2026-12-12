@@ -12,6 +12,7 @@ import {
   GitFork,
   History,
   LayoutDashboard,
+  Boxes,
   LogOut,
   Menu,
   PackageCheck,
@@ -29,6 +30,7 @@ import {
 import type {
   BoqItem,
   InvoiceRecord,
+  ItemMasterRecord,
   ModuleKey,
   NotificationItem,
   PoRecord,
@@ -88,6 +90,10 @@ import { VendorsRfqModule } from './components/VendorsRfqModule';
 import { InvoicesModule } from './components/InvoicesModule';
 import { DashboardModule } from './components/DashboardModule';
 import { CommandPalette } from './components/CommandPalette';
+import { computeBoqSections, isTransactionalBoqItem } from './utils/boq';
+import { ItemMasterModule } from './components/ItemMasterModule';
+import { buildInitialItemMaster } from './utils/itemMaster';
+import { canAccessSite, getUserSites } from './utils/sites';
 
 interface NavGroup {
   group: string;
@@ -125,6 +131,7 @@ const NAV_GROUPS: NavGroup[] = [
   {
     group: 'Inventory & Warehouse',
     items: [
+      { key: 'items', code: 'ITM', label: 'Item Master', icon: Boxes },
       { key: 'receiving', code: 'RCV', label: 'Receiving (DR)', icon: PackageCheck },
       { key: 'withdrawal', code: 'WD', label: 'Withdrawal', icon: PackageMinus },
       { key: 'transfers', code: 'OTH', label: 'Transfers & Rules', icon: ArrowLeftRight },
@@ -147,9 +154,9 @@ const ROLE_MODULES: Record<UserRole, ModuleKey[]> = {
   'Applicant/Requestor': ['dashboard', 'pr', 'withdrawal', 'tracking'],
   'REQ Approver': ['dashboard', 'boq', 'pqto', 'pr', 'rfq', 'po', 'tracking', 'logs'],
   'PO Approver': ['dashboard', 'boq', 'pqto', 'pr', 'rfq', 'po', 'invoices', 'tracking', 'logs'],
-  'Warehouse Manager': ['dashboard', 'receiving', 'withdrawal', 'transfers', 'po', 'tracking', 'logs'],
-  'Purchaser': ['dashboard', 'boq', 'pqto', 'pr', 'rfq', 'po', 'invoices', 'transfers', 'tracking', 'logs'],
-  'Admin': ['dashboard', 'boq', 'pqto', 'pr', 'rfq', 'po', 'receiving', 'invoices', 'withdrawal', 'transfers', 'tracking', 'logs', 'users'],
+  'Warehouse Manager': ['dashboard', 'items', 'receiving', 'withdrawal', 'transfers', 'po', 'tracking', 'logs'],
+  'Purchaser': ['dashboard', 'boq', 'pqto', 'pr', 'rfq', 'po', 'items', 'invoices', 'transfers', 'tracking', 'logs'],
+  'Admin': ['dashboard', 'boq', 'pqto', 'pr', 'rfq', 'po', 'items', 'receiving', 'invoices', 'withdrawal', 'transfers', 'tracking', 'logs', 'users'],
 };
 
 const ROLE_DEFAULT_MODULE: Record<UserRole, ModuleKey> = {
@@ -193,6 +200,8 @@ function useCachedState<T>(key: string, defaultValue: T): [T, React.Dispatch<Rea
 
   return [state, setState];
 }
+
+const INITIAL_ITEM_MASTER = buildInitialItemMaster(INITIAL_STOCK, INITIAL_BOQ_ITEMS);
 
 export function App() {
   const [rawAccounts, setAccounts] = useCachedState<UserAccount[]>('accounts', SYSTEM_ACCOUNTS);
@@ -264,6 +273,10 @@ export function App() {
   const [rfqs, setRfqs] = useCachedState<RfqRecord[]>('rfqs', INITIAL_RFQS);
   const [invoices, setInvoices] = useCachedState<InvoiceRecord[]>('invoices', INITIAL_INVOICES);
   const [adjustments, setAdjustments] = useCachedState<StockAdjustmentRecord[]>('adjustments', INITIAL_ADJUSTMENTS);
+  const [itemMaster, setItemMaster] = useCachedState<ItemMasterRecord[]>(
+    'itemMaster',
+    INITIAL_ITEM_MASTER
+  );
   const [projects, setProjects] = useCachedState<ProjectDefinition[]>('projects', DEFAULT_PROJECTS);
   const [projectWorkspaces, setProjectWorkspaces] = useCachedState<
     Record<string, { boqItems: BoqItem[]; pqtos: PqtoRecord[]; boqStatus: 'Draft' | 'Posted' }>
@@ -299,6 +312,7 @@ export function App() {
     setRfqs(INITIAL_RFQS);
     setInvoices(INITIAL_INVOICES);
     setAdjustments(INITIAL_ADJUSTMENTS);
+    setItemMaster(INITIAL_ITEM_MASTER);
     setProjects(DEFAULT_PROJECTS);
     setProjectWorkspaces({});
   };
@@ -370,7 +384,7 @@ export function App() {
         createdAt: new Date().toISOString().slice(0, 10),
         status: 'Draft',
         items: initialBoq
-          .filter((i) => !i.isBlankRow && !i.isWorksRelated && !i.isLegacyFittingsRow)
+          .filter(isTransactionalBoqItem)
           .map((i) => ({
             boqItemId: i.id,
             itemCode: i.itemCode,
@@ -408,8 +422,9 @@ export function App() {
 
   const handleLogin = (account: UserAccount) => {
     setCurrentUser(account);
-    if (account.businessUnitAccess && account.businessUnitAccess !== 'ALL') {
-      setBusinessUnit(account.businessUnitAccess);
+    const userSites = getUserSites(account);
+    if (userSites && !userSites.includes(businessUnit) && userSites[0]) {
+      setBusinessUnit(userSites[0]);
     }
     const defaultMod = ROLE_DEFAULT_MODULE[account.role];
     const grp = groups.find((g) => g.id === account.groupId);
@@ -430,12 +445,17 @@ export function App() {
   };
 
   const liveGroup = liveUser?.groupId ? groups.find((g) => g.id === liveUser.groupId) : undefined;
-  const allowedModules =
+  const baseAllowedModules =
     liveUser?.allowedModules && liveUser.allowedModules.length > 0
       ? liveUser.allowedModules
       : liveGroup?.allowedModules?.length
       ? liveGroup.allowedModules
       : ROLE_MODULES[activeRole];
+  // Admins always get the Item Master, even with access lists saved before it existed.
+  const allowedModules: ModuleKey[] =
+    activeRole === 'Admin' && !baseAllowedModules.includes('items')
+      ? [...baseAllowedModules, 'items']
+      : baseAllowedModules;
   const visibleNavGroups = NAV_GROUPS.map((g) => ({
     ...g,
     items: g.items
@@ -531,9 +551,8 @@ export function App() {
 
   const handlePostBoqToPqto = () => {
     setBoqStatus('Posted');
-    const transactionalItems = boqItems.filter(
-      (it) => !it.isBlankRow && !it.isWorksRelated && it.itemCode.trim() !== ''
-    );
+    const transactionalItems = boqItems.filter(isTransactionalBoqItem);
+    const sectionOf = computeBoqSections(boqItems);
     const newPqtoNo = `PQTO-2026-00${pqtos.length + 1}`;
     const newPqto: PqtoRecord = {
       id: `pqto-${Date.now()}`,
@@ -552,6 +571,7 @@ export function App() {
         pqtoQty: it.pqtoQty || it.boqQty,
         prOrderedQty: 0,
         assignedLocation: it.assignedLocation || 'Site-Wide',
+        ...(sectionOf[it.id] ? { section: sectionOf[it.id] } : {}),
       })),
     };
     setPqtos((prev) => [newPqto, ...prev]);
@@ -891,11 +911,7 @@ export function App() {
             >
               {projects
                 .filter(
-                  (p) =>
-                    !liveUser.businessUnitAccess ||
-                    liveUser.businessUnitAccess === 'ALL' ||
-                    liveUser.businessUnitAccess === p.code
-                )
+(p) => canAccessSite(liveUser, p.code))
                 .map((p) => (
                   <option key={p.code} value={p.code}>
                     {p.code} ({p.name})
@@ -1155,12 +1171,7 @@ export function App() {
                     className="flex-1 h-8 px-2 text-xs font-semibold bg-white border border-[#cbd5e1] rounded-md text-[#1e293b]"
                   >
                     {projects
-                      .filter(
-                        (p) =>
-                          !liveUser.businessUnitAccess ||
-                          liveUser.businessUnitAccess === 'ALL' ||
-                          liveUser.businessUnitAccess === p.code
-                      )
+                      .filter((p) => canAccessSite(liveUser, p.code))
                       .map((p) => (
                         <option key={p.code} value={p.code}>
                           {p.code} ({p.name})
@@ -1281,6 +1292,8 @@ export function App() {
                 : 'Manage inventory stock, site-to-site transfers, excess returns to warehouse, cost completion, and system rules.')}
             {activeModule === 'tracking' &&
               'Track any order from start to finish (BOQ → PQTO → PR → PO → Receiving → Site Withdrawal) with live status steps.'}
+            {activeModule === 'items' &&
+              'Item Master catalogue: upload/update items from Excel and open a detail report per item (BOQ → PR → PO → Receiving → Withdrawal).'}
             {activeModule === 'logs' &&
               'Audit trail of all actions, approvals, rejections, stock updates, and notifications across modules.'}
             {activeModule === 'users' &&
@@ -1370,6 +1383,10 @@ export function App() {
               <PqtoModule
                 pqtos={pqtos}
                 setPqtos={setPqtos}
+                prs={visiblePrs}
+                setPrs={setPrs}
+                blockExceedPqto={config.blockExceedPqto}
+                onAddLog={addLog}
                 onNavigateToPr={(pqtoNo) => {
                   if (!allowedModules.includes('pr')) return;
                   setSelectedPqtoForPr(pqtoNo);
@@ -1538,6 +1555,27 @@ export function App() {
               />
             )}
 
+            {activeModule === 'items' && (
+              <ItemMasterModule
+                items={itemMaster}
+                setItems={setItemMaster}
+                canEdit={activeRole === 'Admin' || activeRole === 'Purchaser' || activeRole === 'Warehouse Manager'}
+                businessUnit={businessUnit}
+                onAddLog={addLog}
+                sources={{
+                  boqItems,
+                  pqtos,
+                  prs: visiblePrs,
+                  pos: visiblePos,
+                  receivings,
+                  withdrawals: visibleWithdrawals,
+                  transfers,
+                  adjustments,
+                  stock,
+                }}
+              />
+            )}
+
             {activeModule === 'logs' && <LogsModule logs={logs} activeRole={activeRole} />}
 
             {activeModule === 'users' && (
@@ -1548,6 +1586,7 @@ export function App() {
                 setGroups={setGroups}
                 roleDefaults={ROLE_MODULES}
                 currentUserId={liveUser.id}
+                sites={projects}
                 onAddLog={addLog}
               />
             )}

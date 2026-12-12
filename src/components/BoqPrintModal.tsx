@@ -5,6 +5,7 @@ import {
   X,
 } from 'lucide-react';
 import type { BoqItem } from '../types/erp';
+import { isTransactionalBoqItem } from '../utils/boq';
 
 interface BoqPrintModalProps {
   items: BoqItem[];
@@ -38,7 +39,7 @@ export function BoqPrintModal({ items, boqStatus, onClose }: BoqPrintModalProps)
   const copyLabel = isCopy ? 'COPY' : 'ORIGINAL';
   const copyNumber = printCount + 1;
 
-  const transactionalItems = items.filter((i) => !i.isBlankRow && !i.isWorksRelated && i.itemCode.trim() !== '');
+  const transactionalItems = items.filter(isTransactionalBoqItem);
   const worksRelatedItems = items.filter((i) => i.isWorksRelated);
 
   const handlePrint = () => {
@@ -190,6 +191,13 @@ export function BoqPrintModal({ items, boqStatus, onClose }: BoqPrintModalProps)
 
                 <div className="divide-y divide-gray-100 py-1">
                   {items.map((it, idx) => {
+                    if (it.isSectionHeader) {
+                      return (
+                        <div key={it.id || idx} className="pt-3 pb-1 text-[11px] font-black uppercase tracking-wide border-b border-black">
+                          {it.description}
+                        </div>
+                      );
+                    }
                     if (it.isBlankRow) {
                       return (
                         <div key={it.id || idx} className="py-1 text-[10px] text-gray-400 italic">
@@ -217,7 +225,7 @@ export function BoqPrintModal({ items, boqStatus, onClose }: BoqPrintModalProps)
 
                 {/* Table Summary Line */}
                 <div className="border-t border-black pt-2 flex flex-wrap justify-between font-bold text-[11px]">
-                  <div>Total BOQ Rows: {items.length}</div>
+                  <div>Total BOQ Rows: {items.filter((i) => !i.isSectionHeader).length}</div>
                   <div className="flex gap-6">
                     <span className="text-[#005ec4]">Transactional Items for PR/PO: {transactionalItems.length}</span>
                     <span className="text-gray-500">Non-Transactional (Works): {worksRelatedItems.length}</span>

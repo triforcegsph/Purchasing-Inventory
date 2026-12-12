@@ -20,6 +20,7 @@ import type {
 } from '../types/erp';
 import { AttachmentUploader } from './SharedUI';
 import { LiveTypeAhead } from './workflow/LiveTypeAhead';
+import { AutoGrowTextarea } from './ResizableColumns';
 
 type RequestType = 'PR' | 'ISS' | 'STR';
 
@@ -635,7 +636,7 @@ export function NewRequestModal({
                   <tr className="bg-[#eef2f6] border-b border-[#cfd5dc] text-[#2d3339]">
                     <th className="px-2 py-1.5 font-semibold border-r border-[#d5dbe2] w-40">Catalog Item</th>
                     <th className="px-2 py-1.5 font-semibold border-r border-[#d5dbe2] w-32">Item Code</th>
-                    <th className="px-2 py-1.5 font-semibold border-r border-[#d5dbe2]">Description</th>
+                    <th className="px-2 py-1.5 font-semibold border-r border-[#d5dbe2] min-w-[320px]">Description</th>
                     <th className="px-2 py-1.5 font-semibold border-r border-[#d5dbe2] w-36">Location</th>
                     <th className="px-2 py-1.5 font-semibold border-r border-[#d5dbe2] w-20 text-right">Qty</th>
                     <th className="px-2 py-1.5 font-semibold border-r border-[#d5dbe2] w-20">UOM</th>
@@ -694,12 +695,13 @@ export function NewRequestModal({
                           className="w-full px-2 py-1.5 font-mono text-xs bg-transparent focus:outline-none"
                         />
                       </td>
-                      <td className="p-0 excel-cell border-r border-[#e5e8ec]">
-                        <input
+                      <td className="p-0 excel-cell border-r border-[#e5e8ec] align-top">
+                        <AutoGrowTextarea
+                          minRows={2}
                           value={r.description}
-                          onChange={(e) => updateRow(r.id, { description: e.target.value })}
+                          onChange={(v) => updateRow(r.id, { description: v })}
                           placeholder="Item description..."
-                          className="w-full px-2 py-1.5 text-xs bg-transparent focus:outline-none"
+                          className="px-2 py-1.5 text-xs bg-transparent focus:outline-none whitespace-pre-wrap break-words"
                         />
                       </td>
                       <td className="p-0 excel-cell border-r border-[#e5e8ec]">
