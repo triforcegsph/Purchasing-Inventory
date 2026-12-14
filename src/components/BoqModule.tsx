@@ -75,6 +75,7 @@ export function BoqModule({
   const canEdit = activeRole !== 'Applicant/Requestor' && activeRole !== undefined;
   const canAddBoqItems = activeRole !== undefined;
   const [arrangementMode, setArrangementMode] = useState<'boq-order' | 'master-code'>('boq-order');
+  const [showItemCode, setShowItemCode] = useState(false);
   const [showCostCenter, setShowCostCenter] = useState(true);
   const [showRemarks, setShowRemarks] = useState(true);
   const [customHeaderName, setCustomHeaderName] = useState('Assigned Location');
@@ -402,7 +403,7 @@ export function BoqModule({
 
   const colKeys = [
     'line',
-    'code',
+    ...(showItemCode ? ['code'] : []),
     'desc',
     'boqUom',
     'boqQty',
@@ -676,6 +677,13 @@ export function BoqModule({
             </div>
 
             <button
+              onClick={() => setShowItemCode((v) => !v)}
+              className="inline-flex items-center gap-1 px-2 py-1 bg-white hover:bg-[#eef0f3] border border-[#b9c0c8] text-[#1f2328] rounded-[2px] text-[11px] font-medium cursor-pointer"
+              title="Item Codes are hidden by default for New BOQ (mapped in PQTO)"
+            >
+              <Columns className="w-3 h-3" /> {showItemCode ? 'Hide' : 'Show'} Item Code
+            </button>
+            <button
               onClick={() => setShowCostCenter((v) => !v)}
               className="inline-flex items-center gap-1 px-2 py-1 bg-white hover:bg-[#eef0f3] border border-[#b9c0c8] text-[#1f2328] rounded-[2px] text-[11px] font-medium cursor-pointer"
             >
@@ -707,7 +715,7 @@ export function BoqModule({
             <thead>
               <tr className="bg-[#eef2f6] border-b border-[#cfd5dc] text-[#2d3339]">
                 {th('line', '#')}
-                {th('code', 'Item Code')}
+                {showItemCode && th('code', 'Item Code')}
                 {th('desc', 'Item Description')}
                 {th('boqUom', 'BOQ UOM')}
                 {th('boqQty', 'BOQ Qty', 'text-right')}
@@ -802,62 +810,64 @@ export function BoqModule({
                     }
                   >
                     <td className="px-2.5 py-1 text-[#6b7280] border-r border-[#e5e8ec]">{idx + 1}</td>
-                    <td className="p-0 excel-cell border-r border-[#e5e8ec] relative">
-                      <input
-                        readOnly={!canEdit}
-                        value={item.itemCode}
-                        onFocus={(e) => canEdit && !item.isWorksRelated && openCellSuggest(e.currentTarget, item.id, 'code')}
-                        onBlur={() => setTimeout(() => setActiveCellSuggest((cur) => (cur?.id === item.id && cur.field === 'code' ? null : cur)), 150)}
-                        onChange={(e) => {
-                          if (!canEdit) return;
-                          updateItem(item.id, { itemCode: e.target.value });
-                          if (!item.isWorksRelated) openCellSuggest(e.currentTarget, item.id, 'code');
-                        }}
-                        placeholder="Item code..."
-                        className={`w-full px-2.5 py-1.5 bg-transparent font-mono text-xs focus:outline-none ${!canEdit ? 'cursor-default' : ''}`}
-                      />
-                      {activeCellSuggest?.id === item.id && activeCellSuggest.field === 'code' && (() => {
-                        const q = item.itemCode.trim().toLowerCase();
-                        const matches = itemMaster
-                          .filter((m) => m.status === 'Active' && (!q || m.itemCode.toLowerCase().includes(q) || m.description.toLowerCase().includes(q)))
-                          .slice(0, 6);
-                        if (matches.length === 0) return null;
-                        return (
-                          <div
-                            style={{
-                              position: 'fixed',
-                              left: activeCellSuggest.left,
-                              top: activeCellSuggest.openUp ? undefined : activeCellSuggest.top,
-                              bottom: activeCellSuggest.openUp ? window.innerHeight - activeCellSuggest.top : undefined,
-                              width: activeCellSuggest.width,
-                            }}
-                            className="z-50 bg-white border border-[#90c2ff] shadow-xl rounded-[2px] max-h-48 overflow-y-auto"
-                          >
-                            {matches.map((m) => (
-                              <button
-                                key={m.id}
-                                type="button"
-                                onMouseDown={(e) => {
-                                  e.preventDefault();
-                                  updateItem(item.id, {
-                                    itemCode: m.itemCode,
-                                    description: m.description,
-                                    boqUom: m.uom || 'PC/s',
-                                    pqtoUom: m.uom || 'PC/s',
-                                    remarks: 'Selected from Item Master',
-                                  });
-                                  setActiveCellSuggest(null);
-                                }}
-                                className="w-full text-left px-2.5 py-1.5 hover:bg-[#e7f1ff] border-b border-[#eef2f6] last:border-b-0 cursor-pointer"
-                              >
-                                <div className="font-mono text-[11px] font-bold text-[#0072ed]">{m.itemCode} <span className="font-normal text-[#5c646d]">({m.uom})</span></div>
-                                <div className="text-[11px] text-[#1f2328] truncate">{m.description}</div>
-                              </button>
-                            ))}
-                          </div>
-                        );
-                      })()}
-                    </td>
+                    {showItemCode && (
+                      <td className="p-0 excel-cell border-r border-[#e5e8ec] relative">
+                        <input
+                          readOnly={!canEdit}
+                          value={item.itemCode}
+                          onFocus={(e) => canEdit && !item.isWorksRelated && openCellSuggest(e.currentTarget, item.id, 'code')}
+                          onBlur={() => setTimeout(() => setActiveCellSuggest((cur) => (cur?.id === item.id && cur.field === 'code' ? null : cur)), 150)}
+                          onChange={(e) => {
+                            if (!canEdit) return;
+                            updateItem(item.id, { itemCode: e.target.value });
+                            if (!item.isWorksRelated) openCellSuggest(e.currentTarget, item.id, 'code');
+                          }}
+                          placeholder="Item code..."
+                          className={`w-full px-2.5 py-1.5 bg-transparent font-mono text-xs focus:outline-none ${!canEdit ? 'cursor-default' : ''}`}
+                        />
+                        {activeCellSuggest?.id === item.id && activeCellSuggest.field === 'code' && (() => {
+                          const q = item.itemCode.trim().toLowerCase();
+                          const matches = itemMaster
+                            .filter((m) => m.status === 'Active' && (!q || m.itemCode.toLowerCase().includes(q) || m.description.toLowerCase().includes(q)))
+                            .slice(0, 6);
+                          if (matches.length === 0) return null;
+                          return (
+                            <div
+                              style={{
+                                position: 'fixed',
+                                left: activeCellSuggest.left,
+                                top: activeCellSuggest.openUp ? undefined : activeCellSuggest.top,
+                                bottom: activeCellSuggest.openUp ? window.innerHeight - activeCellSuggest.top : undefined,
+                                width: activeCellSuggest.width,
+                              }}
+                              className="z-50 bg-white border border-[#90c2ff] shadow-xl rounded-[2px] max-h-48 overflow-y-auto"
+                            >
+                              {matches.map((m) => (
+                                <button
+                                  key={m.id}
+                                  type="button"
+                                  onMouseDown={(e) => {
+                                    e.preventDefault();
+                                    updateItem(item.id, {
+                                      itemCode: m.itemCode,
+                                      description: m.description,
+                                      boqUom: m.uom || 'PC/s',
+                                      pqtoUom: m.uom || 'PC/s',
+                                      remarks: 'Selected from Item Master',
+                                    });
+                                    setActiveCellSuggest(null);
+                                  }}
+                                  className="w-full text-left px-2.5 py-1.5 hover:bg-[#e7f1ff] border-b border-[#eef2f6] last:border-b-0 cursor-pointer"
+                                >
+                                  <div className="font-mono text-[11px] font-bold text-[#0072ed]">{m.itemCode} <span className="font-normal text-[#5c646d]">({m.uom})</span></div>
+                                  <div className="text-[11px] text-[#1f2328] truncate">{m.description}</div>
+                                </button>
+                              ))}
+                            </div>
+                          );
+                        })()}
+                      </td>
+                    )}
                     <td className="p-0 excel-cell border-r border-[#e5e8ec] align-top relative">
                       <div
                         onFocus={(e) => canEdit && !item.isWorksRelated && openCellSuggest(e.currentTarget, item.id, 'desc')}
@@ -1017,6 +1027,7 @@ export function BoqModule({
         <BoqPrintModal
           items={items}
           boqStatus={boqStatus}
+          showItemCode={showItemCode}
           onClose={() => setShowPrintModal(false)}
         />
       )}

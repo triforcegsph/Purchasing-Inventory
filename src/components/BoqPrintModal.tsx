@@ -10,6 +10,7 @@ import { isTransactionalBoqItem } from '../utils/boq';
 interface BoqPrintModalProps {
   items: BoqItem[];
   boqStatus: 'Draft' | 'Posted';
+  showItemCode?: boolean;
   onClose: () => void;
 }
 
@@ -23,7 +24,7 @@ const getStoredBoqPrintCount = (): number => {
   }
 };
 
-export function BoqPrintModal({ items, boqStatus, onClose }: BoqPrintModalProps) {
+export function BoqPrintModal({ items, boqStatus, showItemCode = false, onClose }: BoqPrintModalProps) {
   const [printCount, setPrintCount] = useState<number>(() => getStoredBoqPrintCount());
   const [generatedDate] = useState(() => {
     const d = new Date();
@@ -180,8 +181,8 @@ export function BoqPrintModal({ items, boqStatus, onClose }: BoqPrintModalProps)
                 <div className="border-t border-b border-black py-1 text-[10px] font-bold">
                   <div className="grid grid-cols-12 gap-1">
                     <div className="col-span-1">Line #</div>
-                    <div className="col-span-2">Item Code</div>
-                    <div className="col-span-4">Description &amp; Specification</div>
+                    {showItemCode && <div className="col-span-2">Item Code</div>}
+                    <div className={showItemCode ? 'col-span-4' : 'col-span-6'}>Description &amp; Specification</div>
                     <div className="col-span-1 text-right">BOQ Qty</div>
                     <div className="col-span-1">BOQ UOM</div>
                     <div className="col-span-1 text-right">PQTO Qty</div>
@@ -208,8 +209,8 @@ export function BoqPrintModal({ items, boqStatus, onClose }: BoqPrintModalProps)
                     return (
                       <div key={it.id || idx} className={`py-1.5 text-[10px] grid grid-cols-12 gap-1 ${it.isWorksRelated ? 'bg-amber-50/50' : ''}`}>
                         <div className="col-span-1 font-mono text-gray-600">{it.lineNo || idx + 1}</div>
-                        <div className="col-span-2 font-mono font-semibold">{it.itemCode}</div>
-                        <div className="col-span-4">
+                        {showItemCode && <div className="col-span-2 font-mono font-semibold">{it.itemCode}</div>}
+                        <div className={showItemCode ? 'col-span-4' : 'col-span-6'}>
                           <div className="font-medium">{it.description}</div>
                           {it.remarks && <div className="text-[9px] text-gray-500 italic">• {it.remarks}</div>}
                           {it.isWorksRelated && <span className="inline-block mt-0.5 text-[9px] bg-amber-100 text-amber-800 px-1 rounded-xs font-semibold">Works-related (Excluded from PO)</span>}
