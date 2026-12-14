@@ -16,7 +16,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import type { BoqDocument, BoqItem, ItemMasterRecord } from '../types/erp';
+import type { BoqDocument, BoqItem, ItemMasterRecord, PqtoRecord, PrRecord } from '../types/erp';
 import { ITEMIZED_FITTINGS_PRESET } from '../data/seedData';
 import { StatusBadge } from './SharedUI';
 import { BoqPrintModal } from './BoqPrintModal';
@@ -44,6 +44,7 @@ const BOQ_COL_DEFAULTS: Record<string, number> = {
   loc: 170,
   cc: 110,
   remarks: 170,
+  status: 155,
   action: 76,
 };
 
@@ -56,6 +57,8 @@ interface BoqModuleProps {
   onAddLog: (module: string, docNo: string, action: string, comments: string) => void;
   activeRole?: UserRole;
   itemMaster?: ItemMasterRecord[];
+  pqtos?: PqtoRecord[];
+  prs?: PrRecord[];
   boqDocs?: BoqDocument[];
   activeBoqId?: string;
   onSelectBoqDoc?: (id: string) => void;
@@ -72,6 +75,8 @@ export function BoqModule({
   onAddLog,
   activeRole,
   itemMaster = [],
+  pqtos = [],
+  prs = [],
   boqDocs = [],
   activeBoqId,
   onSelectBoqDoc,
@@ -451,9 +456,43 @@ export function BoqModule({
     'loc',
     ...(showCostCenter ? ['cc'] : []),
     ...(showRemarks ? ['remarks'] : []),
+    'status',
     'action',
   ];
   const visibleColCount = colKeys.length;
+
+  const getBoqItemProcessStatus = (item: BoqItem) => {
+    if (item.isWorksRelated) {
+      return { label: 'Non-Transactional', badgeClass: 'bg-[#e9ecef] text-[#495057] border-[#ced4da]' };
+    }
+    const matchingPqto = pqtos.find((pq) => pq.items.some((pi) => pi.boqItemId === item.id));
+    if (!matchingPqto) {
+      return { label: 'BOQ Draft (Not in PQTO)', badgeClass: 'bg-[#f4f6f8] text-[#5c646d] border-[#cfd5dc]' };
+    }
+    const matchingPrs = prs.filter(
+      (pr) =>
+        pr.pqtoNo === matchingPqto.pqtoNo &&
+        pr.items.some((l) => l.itemCode.trim().toUpperCase() === item.itemCode.trim().toUpperCase())
+    );
+    if (matchingPrs.length === 0) {
+      return { label: `In PQTO (${matchingPqto.pqtoNo} · No PR)`, badgeClass: 'bg-[#fff4e5] text-[#8a4b00] border-[#f5c27a]' };
+    }
+    const prio: PrRecord['status'][] = ['Converted to PO', 'Approved', 'Pending Approval', 'Draft', 'Rejected'];
+    const best = prio.map((st) => matchingPrs.find((p) => p.status === st)).find(Boolean) || matchingPrs[0];
+    if (best.status === 'Converted to PO') {
+      return { label: `Done · PO (${best.prNo})`, badgeClass: 'bg-[#e6f4ea] text-[#137333] border-[#a8dab5]' };
+    }
+    if (best.status === 'Approved') {
+      return { label: `PR Approved (${best.prNo})`, badgeClass: 'bg-[#e6f4ea] text-[#137333] border-[#a8dab5]' };
+    }
+    if (best.status === 'Pending Approval') {
+      return { label: `Pending Appr (${best.prNo})`, badgeClass: 'bg-[#fef7e0] text-[#b06000] border-[#f6d48a]' };
+    }
+    if (best.status === 'Draft') {
+      return { label: `In Draft PR (${best.prNo})`, badgeClass: 'bg-[#e7f1ff] text-[#004a99] border-[#90c2ff]' };
+    }
+    return { label: `Rejected (${best.prNo})`, badgeClass: 'bg-[#fce8e6] text-[#c5221f] border-[#f5c2c0]' };
+  };
 
   const th = (key: string, label: React.ReactNode, extra = '') => (
     <th className={`relative px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] ${extra}`}>
@@ -816,6 +855,7 @@ export function BoqModule({
                 </th>
                 {showCostCenter && th('cc', 'Cost Center')}
                 {showRemarks && th('remarks', 'Remarks')}
+                {th('status', 'Process Status')}
                 <th className="px-2 py-1.5 font-semibold text-center">Action</th>
               </tr>
             </thead>
@@ -1068,6 +1108,16 @@ export function BoqModule({
                         )}
                       </td>
                     )}
+                    <td className="px-2 py-1.5 border-r border-[#e5e8ec]">
+                      {(() => {
+                        const st = getBoqItemProcessStatus(item);
+                        return (
+                          <span className={`inline-block px-1.5 py-0.5 text-[10px] font-semibold rounded-[2px] border whitespace-nowrap ${st.badgeClass}`}>
+                            {st.label}
+                          </span>
+                        );
+                      })()}
+                    </td>
                     <td className="px-2 py-1.5 text-center whitespace-nowrap">
                       {canEditRow && (
                         <div className="inline-flex items-center gap-1.5">

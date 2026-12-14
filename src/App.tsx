@@ -462,8 +462,8 @@ export function App() {
     const mods = account.allowedModules?.length
       ? account.allowedModules
       : grp?.allowedModules?.length
-      ? grp.allowedModules
-      : ROLE_MODULES[account.role];
+        ? grp.allowedModules
+        : ROLE_MODULES[account.role];
     setActiveModule(mods.includes(defaultMod) ? defaultMod : mods[0]);
     addLog('System', account.role, 'User Signed In', `${account.fullName} (${account.username}) logged in.`);
   };
@@ -480,8 +480,8 @@ export function App() {
     liveUser?.allowedModules && liveUser.allowedModules.length > 0
       ? liveUser.allowedModules
       : liveGroup?.allowedModules?.length
-      ? liveGroup.allowedModules
-      : ROLE_MODULES[activeRole];
+        ? liveGroup.allowedModules
+        : ROLE_MODULES[activeRole];
   // Admins always get the Item Master, even with access lists saved before it existed.
   const allowedModules: ModuleKey[] =
     activeRole === 'Admin' && !baseAllowedModules.includes('items')
@@ -721,7 +721,7 @@ export function App() {
             subject: `[ERP] Purchase Order Approved: ${po.poNo}`,
             text: `Purchase Order ${po.poNo} (Ref: ${po.refDocNo}, Vendor: ${po.vendor}) has been approved and is ready for Receiving.`,
           }),
-        }).catch(() => {});
+        }).catch(() => { });
       }
     }
   };
@@ -885,11 +885,11 @@ export function App() {
   ]);
   const visibleNotifications = isRequestor
     ? notifications.filter(
-        (n) =>
-          n.recipientRole === 'Applicant' &&
-          (n.message.toLowerCase().includes(normalizedUser) ||
-            Array.from(ownDocNos).some((doc) => n.message.includes(doc)))
-      )
+      (n) =>
+        n.recipientRole === 'Applicant' &&
+        (n.message.toLowerCase().includes(normalizedUser) ||
+          Array.from(ownDocNos).some((doc) => n.message.includes(doc)))
+    )
     : notifications;
   const unreadCount = visibleNotifications.filter((n) => !n.read).length;
 
@@ -919,1163 +919,1159 @@ export function App() {
         }
       }}
     >
-    <div className="min-h-screen flex flex-col bg-[#f5f7fb] text-[#1e293b]">
-      {/* Clean Light Top Masthead */}
-      <header className="bg-white text-[#1e293b] h-13 flex items-center justify-between px-4 border-b border-[#dce2ec] sticky top-0 z-40 shadow-xs">
-        <div className="flex items-center gap-3">
-          {/* Desktop sidebar toggle / Mobile drawer toggle */}
-          <button
-            onClick={() => setSidebarOpen((v) => !v)}
-            className="hidden lg:flex p-1.5 rounded-md hover:bg-[#f1f5f9] text-[#475569] cursor-pointer"
-            title="Toggle Navigation Panel"
-          >
-            <Menu className="w-4 h-4" />
-          </button>
-          <button
-            onClick={() => setMobileMenuOpen((v) => !v)}
-            className="lg:hidden p-1.5 rounded-md hover:bg-[#f1f5f9] text-[#475569] cursor-pointer"
-            title="Open Menu"
-          >
-            <Menu className="w-4 h-4" />
-          </button>
-
-          {/* Brand Title */}
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#2c3e96] shrink-0" />
-            <span className="text-xs font-bold tracking-wide uppercase text-[#1e293b] truncate">
-              <span className="sm:hidden">P&amp;I System</span>
-              <span className="hidden sm:inline">Purchasing &amp; Inventory System</span>
-            </span>
-          </div>
-
-          {/* Global Search + Command Palette Trigger */}
-          <form onSubmit={handleFunctionJump} className="hidden md:flex items-center ml-3">
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 text-[#64748b] absolute left-2.5 top-1/2 -translate-y-1/2" />
-              <input
-                value={funcJump}
-                onChange={(e) => setFuncJump(e.target.value)}
-                placeholder="Search module, PR, PO, item..."
-                className="w-64 pl-8 pr-12 py-1.5 text-xs bg-[#f8fafc] border border-[#cbd5e1] rounded-md text-[#1e293b] placeholder:text-[#94a3b8] focus:outline-none focus:border-[#1976d2]"
-              />
-              <button
-                type="button"
-                onClick={() => setShowCommandPalette(true)}
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 text-[10px] font-mono text-[#64748b] bg-white border border-[#cbd5e1] rounded hover:bg-[#f1f5f9] cursor-pointer"
-                title="Open Command Palette (Ctrl+K / Cmd+K)"
-              >
-                ⌘K
-              </button>
-            </div>
-          </form>
-        </div>
-
-        <div className="flex items-center gap-1.5 sm:gap-2">
-          {/* View All My Requests Button (Desktop/Tablet; on Mobile it's in Bottom Bar & Drawer) */}
-          <button
-            type="button"
-            onClick={() => setShowMyRequestsModal(true)}
-            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#f8fafc] hover:bg-[#eef2f6] text-[#1e293b] border border-[#cbd5e1] text-xs font-semibold rounded-md cursor-pointer"
-            title="View all submitted requests (PR, WD, PO) in one place"
-          >
-            <ClipboardList className="w-3.5 h-3.5 text-[#1976d2]" />
-            <span>My Requests ({visiblePrs.length + visibleWithdrawals.length + visiblePos.length})</span>
-          </button>
-
-          {/* Quick New Request Form Button (Desktop/Tablet; on Mobile it's the center Bottom Bar action) */}
-          <button
-            type="button"
-            onClick={() => setShowNewRequestChooser(true)}
-            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#1976d2] hover:bg-[#1565c0] text-white text-xs font-semibold rounded-md cursor-pointer shadow-xs"
-            title="Start New Request from BOQ (create PR or add to existing PR)"
-          >
-            <FilePlus2 className="w-3.5 h-3.5" />
-            <span>New Request</span>
-          </button>
-
-          {/* Project / Business Unit Selector */}
-          <div className="hidden sm:flex items-center gap-1.5 bg-[#f8fafc] px-2.5 py-1 border border-[#cbd5e1] rounded-md text-xs">
-            <span className="text-[#64748b]">Project:</span>
-            <select
-              value={businessUnit}
-              onChange={(e) => handleProjectChange(e.target.value)}
-              className="bg-transparent text-[#1e293b] font-semibold focus:outline-none cursor-pointer"
-            >
-              {projects
-                .filter(
-(p) => canAccessSite(liveUser, p.code))
-                .map((p) => (
-                  <option key={p.code} value={p.code}>
-                    {p.code} ({p.name})
-                  </option>
-                ))}
-            </select>
-            {activeRole === 'Admin' && (
-              <button
-                type="button"
-                onClick={() => {
-                  setNewProjError(null);
-                  setShowNewProjectModal(true);
-                }}
-                title="Create a new project (Admin only)"
-                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-[#eff6ff] hover:bg-[#dbeafe] text-[#1976d2] border border-[#bfdbfe] rounded text-[11px] font-semibold cursor-pointer"
-              >
-                <Plus className="w-3 h-3" /> New
-              </button>
-            )}
-          </div>
-
-          {/* Logged-In User & Sign Out */}
-          <div className="flex items-center gap-1.5 bg-[#eff6ff] px-2.5 py-1.5 border border-[#bfdbfe] rounded-md text-xs">
-            <UserCheck className="w-3.5 h-3.5 text-[#1976d2]" />
-            <span className="font-semibold text-[#1e3a8a] hidden md:inline">{liveUser.fullName}</span>
-            <span className="text-[10px] font-semibold px-1.5 py-0.2 bg-white text-[#1d4ed8] border border-[#bfdbfe] rounded">
-              {activeRole}
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white hover:bg-[#f8fafc] text-[#475569] border border-[#cbd5e1] rounded-md text-xs font-medium cursor-pointer"
-            title="Sign Out / Switch Account"
-          >
-            <LogOut className="w-3.5 h-3.5 text-[#64748b]" />
-            <span className="hidden sm:inline">Sign Out</span>
-          </button>
-
-          {/* Notifications Bell */}
-          <div className="relative">
+      <div className="min-h-screen flex flex-col bg-[#f5f7fb] text-[#1e293b]">
+        {/* Clean Light Top Masthead */}
+        <header className="bg-white text-[#1e293b] h-13 flex items-center justify-between px-4 border-b border-[#dce2ec] sticky top-0 z-40 shadow-xs">
+          <div className="flex items-center gap-3">
+            {/* Desktop sidebar toggle / Mobile drawer toggle */}
             <button
-              onClick={() => setShowNotifs((v) => !v)}
-              className="relative p-1.5 rounded-md bg-[#f8fafc] hover:bg-[#eef2f6] border border-[#cbd5e1] cursor-pointer"
-              title="Notifications"
+              onClick={() => setSidebarOpen((v) => !v)}
+              className="hidden lg:flex p-1.5 rounded-md hover:bg-[#f1f5f9] text-[#475569] cursor-pointer"
+              title="Toggle Navigation Panel"
             >
-              <Bell className="w-4 h-4 text-[#475569]" />
-              {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#d5002b] text-white text-[10px] font-bold flex items-center justify-center">
-                  {unreadCount}
-                </span>
-              )}
+              <Menu className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              className="lg:hidden p-1.5 rounded-md hover:bg-[#f1f5f9] text-[#475569] cursor-pointer"
+              title="Open Menu"
+            >
+              <Menu className="w-4 h-4" />
             </button>
 
-            {showNotifs && (
-              <div className="absolute right-0 mt-2 w-80 bg-white text-slate-900 rounded-lg shadow-xl border border-[#cfd5dc] z-50 overflow-hidden">
-                <div className="px-3.5 py-2 bg-[#f4f6f8] border-b border-[#cfd5dc] flex justify-between items-center gap-2">
-                  <span className="text-xs font-bold uppercase tracking-wide text-slate-700">
-                    Notification Center
+            {/* Brand Title */}
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#2c3e96] shrink-0" />
+              <span className="text-xs font-bold tracking-wide uppercase text-[#1e293b] truncate">
+                <span className="sm:hidden">P&amp;I System</span>
+                <span className="hidden sm:inline">Purchasing &amp; Inventory System</span>
+              </span>
+            </div>
+
+            {/* Global Search + Command Palette Trigger */}
+            <form onSubmit={handleFunctionJump} className="hidden md:flex items-center ml-3">
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-[#64748b] absolute left-2.5 top-1/2 -translate-y-1/2" />
+                <input
+                  value={funcJump}
+                  onChange={(e) => setFuncJump(e.target.value)}
+                  placeholder="Search module, PR, PO, item..."
+                  className="w-64 pl-8 pr-12 py-1.5 text-xs bg-[#f8fafc] border border-[#cbd5e1] rounded-md text-[#1e293b] placeholder:text-[#94a3b8] focus:outline-none focus:border-[#1976d2]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowCommandPalette(true)}
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 text-[10px] font-mono text-[#64748b] bg-white border border-[#cbd5e1] rounded hover:bg-[#f1f5f9] cursor-pointer"
+                  title="Open Command Palette (Ctrl+K / Cmd+K)"
+                >
+                  ⌘K
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            {/* View All My Requests Button (Desktop/Tablet; on Mobile it's in Bottom Bar & Drawer) */}
+            <button
+              type="button"
+              onClick={() => setShowMyRequestsModal(true)}
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#f8fafc] hover:bg-[#eef2f6] text-[#1e293b] border border-[#cbd5e1] text-xs font-semibold rounded-md cursor-pointer"
+              title="View all submitted requests (PR, WD, PO) in one place"
+            >
+              <ClipboardList className="w-3.5 h-3.5 text-[#1976d2]" />
+              <span>My Requests ({visiblePrs.length + visibleWithdrawals.length + visiblePos.length})</span>
+            </button>
+
+            {/* Quick New Request Form Button (Desktop/Tablet; on Mobile it's the center Bottom Bar action) */}
+            <button
+              type="button"
+              onClick={() => setShowNewRequestChooser(true)}
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#1976d2] hover:bg-[#1565c0] text-white text-xs font-semibold rounded-md cursor-pointer shadow-xs"
+              title="Start New Request from BOQ (create PR or add to existing PR)"
+            >
+              <FilePlus2 className="w-3.5 h-3.5" />
+              <span>New Request</span>
+            </button>
+
+            {/* Project / Business Unit Selector */}
+            <div className="hidden sm:flex items-center gap-1.5 bg-[#f8fafc] px-2.5 py-1 border border-[#cbd5e1] rounded-md text-xs">
+              <span className="text-[#64748b]">Project:</span>
+              <select
+                value={businessUnit}
+                onChange={(e) => handleProjectChange(e.target.value)}
+                className="bg-transparent text-[#1e293b] font-semibold focus:outline-none cursor-pointer"
+              >
+                {projects
+                  .filter(
+                    (p) => canAccessSite(liveUser, p.code))
+                  .map((p) => (
+                    <option key={p.code} value={p.code}>
+                      {p.code} ({p.name})
+                    </option>
+                  ))}
+              </select>
+              {activeRole === 'Admin' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNewProjError(null);
+                    setShowNewProjectModal(true);
+                  }}
+                  title="Create a new project (Admin only)"
+                  className="inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-[#eff6ff] hover:bg-[#dbeafe] text-[#1976d2] border border-[#bfdbfe] rounded text-[11px] font-semibold cursor-pointer"
+                >
+                  <Plus className="w-3 h-3" /> New
+                </button>
+              )}
+            </div>
+
+            {/* Logged-In User & Sign Out */}
+            <div className="flex items-center gap-1.5 bg-[#eff6ff] px-2.5 py-1.5 border border-[#bfdbfe] rounded-md text-xs">
+              <UserCheck className="w-3.5 h-3.5 text-[#1976d2]" />
+              <span className="font-semibold text-[#1e3a8a] hidden md:inline">{liveUser.fullName}</span>
+              <span className="text-[10px] font-semibold px-1.5 py-0.2 bg-white text-[#1d4ed8] border border-[#bfdbfe] rounded">
+                {activeRole}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white hover:bg-[#f8fafc] text-[#475569] border border-[#cbd5e1] rounded-md text-xs font-medium cursor-pointer"
+              title="Sign Out / Switch Account"
+            >
+              <LogOut className="w-3.5 h-3.5 text-[#64748b]" />
+              <span className="hidden sm:inline">Sign Out</span>
+            </button>
+
+            {/* Notifications Bell */}
+            <div className="relative">
+              <button
+                onClick={() => setShowNotifs((v) => !v)}
+                className="relative p-1.5 rounded-md bg-[#f8fafc] hover:bg-[#eef2f6] border border-[#cbd5e1] cursor-pointer"
+                title="Notifications"
+              >
+                <Bell className="w-4 h-4 text-[#475569]" />
+                {unreadCount > 0 && (
+                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#d5002b] text-white text-[10px] font-bold flex items-center justify-center">
+                    {unreadCount}
                   </span>
-                  <div className="flex items-center gap-2">
-                    {unreadCount > 0 && (
+                )}
+              </button>
+
+              {showNotifs && (
+                <div className="absolute right-0 mt-2 w-80 bg-white text-slate-900 rounded-lg shadow-xl border border-[#cfd5dc] z-50 overflow-hidden">
+                  <div className="px-3.5 py-2 bg-[#f4f6f8] border-b border-[#cfd5dc] flex justify-between items-center gap-2">
+                    <span className="text-xs font-bold uppercase tracking-wide text-slate-700">
+                      Notification Center
+                    </span>
+                    <div className="flex items-center gap-2">
+                      {unreadCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setNotifications((prev) => prev.map((n) => ({ ...n, read: true })))
+                          }
+                          className="text-[11px] font-semibold text-[#137333] hover:underline cursor-pointer"
+                        >
+                          Mark all read
+                        </button>
+                      )}
+                      <button
+                        onClick={() => setShowNotifs(false)}
+                        className="text-xs text-[#0072ed] hover:underline cursor-pointer"
+                      >
+                        Close
+                      </button>
+                    </div>
+                  </div>
+                  <div className="max-h-64 overflow-y-auto divide-y divide-slate-100">
+                    {visibleNotifications.length === 0 ? (
+                      <div className="p-4 text-xs text-center text-slate-500">
+                        No notifications for your account.
+                      </div>
+                    ) : (
+                      visibleNotifications.map((n) => (
+                        <div key={n.id} className="p-3 text-xs hover:bg-slate-50">
+                          <div className="flex justify-between items-center mb-0.5">
+                            <span className="font-bold text-slate-800">{n.title}</span>
+                            <span className="text-[10px] text-slate-400">{n.timestamp}</span>
+                          </div>
+                          <p className="text-slate-600">{n.message}</p>
+                          <span className="inline-block mt-1 text-[10px] font-semibold px-1.5 py-0.5 bg-blue-50 text-[#0072ed] border border-blue-200">
+                            To: {n.recipientRole}
+                          </span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </header>
+
+        {/* Main Layout: Left SunSystems Sidebar + Content Workspace */}
+        <div className="flex-1 flex relative">
+          {/* Desktop Left Navigation Rail */}
+          {sidebarOpen && (
+            <aside className="hidden lg:flex flex-col w-60 bg-white text-[#334155] border-r border-[#dce2ec] shrink-0">
+              <div className="px-3.5 py-2.5 border-b border-[#eef2f6] flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
+                  Navigation
+                </span>
+                <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 bg-[#eff6ff] text-[#1d4ed8] border border-[#bfdbfe] rounded">
+                  {activeRole === 'Applicant/Requestor'
+                    ? 'REQUESTOR'
+                    : activeRole === 'REQ Approver'
+                      ? 'REQ APPR'
+                      : activeRole === 'PO Approver'
+                        ? 'PO APPR'
+                        : activeRole === 'Purchaser'
+                          ? 'PURCHASER'
+                          : activeRole === 'Admin'
+                            ? 'ADMIN'
+                            : 'WAREHOUSE'}
+                </span>
+              </div>
+              <nav className="flex-1 overflow-y-auto py-2.5 px-2 space-y-2.5">
+                {/* Pinned Favorites */}
+                {visibleNavItems.some((it) => favoriteModules.includes(it.key)) && (
+                  <div>
+                    <div className="px-2 py-1 mb-0.5 flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-amber-600">
+                      <Star className="w-3 h-3 fill-amber-400 text-amber-500" />
+                      <span>Pinned</span>
+                    </div>
+                    <div className="space-y-0.5">
+                      {visibleNavItems
+                        .filter((it) => favoriteModules.includes(it.key))
+                        .map((item) => {
+                          const Icon = item.icon;
+                          const isActive = activeModule === item.key;
+                          return (
+                            <button
+                              key={`fav-${item.key}`}
+                              onClick={() => setActiveModule(item.key)}
+                              className={`w-full flex items-center gap-2 px-2.5 py-1.5 text-xs text-left rounded-md cursor-pointer ${isActive
+                                ? 'bg-[#eff6ff] text-[#1e3a8a] font-semibold'
+                                : 'text-[#475569] hover:bg-[#f8fafc]'
+                                }`}
+                            >
+                              <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-[#1976d2]' : 'text-[#64748b]'}`} />
+                              <span className="truncate">{item.label}</span>
+                            </button>
+                          );
+                        })}
+                    </div>
+                  </div>
+                )}
+
+                {visibleNavGroups.map((group) => {
+                  const hasActive = group.items.some((i) => i.key === activeModule);
+                  const isCollapsed = !hasActive && !!collapsedGroups[group.group];
+                  return (
+                    <div key={group.group}>
                       <button
                         type="button"
                         onClick={() =>
-                          setNotifications((prev) => prev.map((n) => ({ ...n, read: true })))
+                          setCollapsedGroups((prev) => ({
+                            ...prev,
+                            [group.group]: !prev[group.group],
+                          }))
                         }
-                        className="text-[11px] font-semibold text-[#137333] hover:underline cursor-pointer"
+                        className="w-full px-2 py-1 mb-0.5 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[#94a3b8] hover:text-[#475569] cursor-pointer"
                       >
-                        Mark all read
+                        <span>{group.group}</span>
+                        {isCollapsed ? (
+                          <ChevronRight className="w-3 h-3" />
+                        ) : (
+                          <ChevronDown className="w-3 h-3" />
+                        )}
+                      </button>
+                      {!isCollapsed && (
+                        <div className="space-y-0.5">
+                          {group.items.map((item) => {
+                            const Icon = item.icon;
+                            const isActive = activeModule === item.key;
+                            return (
+                              <div key={item.key} className="group flex items-center gap-0.5">
+                                <button
+                                  onClick={() => setActiveModule(item.key)}
+                                  className={`flex-1 min-w-0 flex items-center gap-2 px-2.5 py-2 text-xs text-left transition-colors cursor-pointer rounded-md border-l-3 ${isActive
+                                    ? 'bg-[#eff6ff] text-[#1e3a8a] border-[#1976d2] font-semibold'
+                                    : 'text-[#475569] border-transparent hover:bg-[#f8fafc] hover:text-[#1e293b]'
+                                    }`}
+                                >
+                                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#1976d2]' : 'text-[#64748b]'}`} />
+                                  <span className={`font-mono text-[10.5px] px-1.5 py-0.5 rounded border ${isActive
+                                    ? 'bg-white text-[#1976d2] border-[#bfdbfe]'
+                                    : 'bg-[#f1f5f9] text-[#475569] border-[#e2e8f0]'
+                                    }`}>
+                                    {item.code}
+                                  </span>
+                                  <span className="truncate">{item.label}</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => toggleFavoriteModule(item.key)}
+                                  title={favoriteModules.includes(item.key) ? 'Unpin module' : 'Pin module'}
+                                  className={`p-1 rounded cursor-pointer ${favoriteModules.includes(item.key)
+                                    ? 'text-amber-500 opacity-100'
+                                    : 'text-[#94a3b8] opacity-0 group-hover:opacity-100 hover:text-amber-500'
+                                    }`}
+                                >
+                                  <Star className={`w-3 h-3 ${favoriteModules.includes(item.key) ? 'fill-amber-400' : ''}`} />
+                                </button>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </nav>
+            </aside>
+          )}
+
+          {/* Mobile Navigation Drawer */}
+          {mobileMenuOpen && (
+            <div className="fixed inset-0 z-50 lg:hidden flex">
+              <div className="w-72 max-w-[85vw] bg-white text-[#334155] h-full flex flex-col shadow-2xl border-r border-[#dce2ec]">
+                <div className="px-4 py-3 bg-[#2c3e96] text-white flex items-center justify-between">
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold truncate">{liveUser.fullName}</div>
+                    <div className="text-[10px] text-blue-200">{activeRole} • {businessUnit}</div>
+                  </div>
+                  <button onClick={() => setMobileMenuOpen(false)} className="p-1 text-blue-100 hover:text-white cursor-pointer">
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                {/* Mobile Project Switcher */}
+                <div className="px-3 py-2.5 bg-[#f8fafc] border-b border-[#e2e8f0] space-y-1.5">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
+                    Active Project
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <select
+                      value={businessUnit}
+                      onChange={(e) => handleProjectChange(e.target.value)}
+                      className="flex-1 h-8 px-2 text-xs font-semibold bg-white border border-[#cbd5e1] rounded-md text-[#1e293b]"
+                    >
+                      {projects
+                        .filter((p) => canAccessSite(liveUser, p.code))
+                        .map((p) => (
+                          <option key={p.code} value={p.code}>
+                            {p.code} ({p.name})
+                          </option>
+                        ))}
+                    </select>
+                    {activeRole === 'Admin' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMobileMenuOpen(false);
+                          setNewProjError(null);
+                          setShowNewProjectModal(true);
+                        }}
+                        className="h-8 px-2.5 bg-[#eff6ff] text-[#1976d2] border border-[#bfdbfe] rounded-md text-xs font-semibold cursor-pointer"
+                      >
+                        + New
                       </button>
                     )}
-                    <button
-                      onClick={() => setShowNotifs(false)}
-                      className="text-xs text-[#0072ed] hover:underline cursor-pointer"
-                    >
-                      Close
-                    </button>
                   </div>
                 </div>
-                <div className="max-h-64 overflow-y-auto divide-y divide-slate-100">
-                  {visibleNotifications.length === 0 ? (
-                    <div className="p-4 text-xs text-center text-slate-500">
-                      No notifications for your account.
-                    </div>
-                  ) : (
-                    visibleNotifications.map((n) => (
-                    <div key={n.id} className="p-3 text-xs hover:bg-slate-50">
-                      <div className="flex justify-between items-center mb-0.5">
-                        <span className="font-bold text-slate-800">{n.title}</span>
-                        <span className="text-[10px] text-slate-400">{n.timestamp}</span>
-                      </div>
-                      <p className="text-slate-600">{n.message}</p>
-                      <span className="inline-block mt-1 text-[10px] font-semibold px-1.5 py-0.5 bg-blue-50 text-[#0072ed] border border-blue-200">
-                        To: {n.recipientRole}
-                      </span>
-                    </div>
-                    ))
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      </header>
 
-      {/* Main Layout: Left SunSystems Sidebar + Content Workspace */}
-      <div className="flex-1 flex relative">
-        {/* Desktop Left Navigation Rail */}
-        {sidebarOpen && (
-          <aside className="hidden lg:flex flex-col w-60 bg-white text-[#334155] border-r border-[#dce2ec] shrink-0">
-            <div className="px-3.5 py-2.5 border-b border-[#eef2f6] flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
-                Navigation
-              </span>
-              <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 bg-[#eff6ff] text-[#1d4ed8] border border-[#bfdbfe] rounded">
-                {activeRole === 'Applicant/Requestor'
-                  ? 'REQUESTOR'
-                  : activeRole === 'REQ Approver'
-                  ? 'REQ APPR'
-                  : activeRole === 'PO Approver'
-                  ? 'PO APPR'
-                  : activeRole === 'Purchaser'
-                  ? 'PURCHASER'
-                  : activeRole === 'Admin'
-                  ? 'ADMIN'
-                  : 'WAREHOUSE'}
-              </span>
-            </div>
-            <nav className="flex-1 overflow-y-auto py-2.5 px-2 space-y-2.5">
-              {/* Pinned Favorites */}
-              {visibleNavItems.some((it) => favoriteModules.includes(it.key)) && (
-                <div>
-                  <div className="px-2 py-1 mb-0.5 flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-amber-600">
-                    <Star className="w-3 h-3 fill-amber-400 text-amber-500" />
-                    <span>Pinned</span>
-                  </div>
-                  <div className="space-y-0.5">
-                    {visibleNavItems
-                      .filter((it) => favoriteModules.includes(it.key))
-                      .map((item) => {
+                <nav className="flex-1 overflow-y-auto py-2.5 px-2.5 space-y-4">
+                  {visibleNavGroups.map((group) => (
+                    <div key={group.group}>
+                      <div className="px-2 mb-1 text-[10px] font-bold uppercase tracking-wider text-[#94a3b8]">
+                        {group.group}
+                      </div>
+                      {group.items.map((item) => {
                         const Icon = item.icon;
                         const isActive = activeModule === item.key;
                         return (
                           <button
-                            key={`fav-${item.key}`}
-                            onClick={() => setActiveModule(item.key)}
-                            className={`w-full flex items-center gap-2 px-2.5 py-1.5 text-xs text-left rounded-md cursor-pointer ${
-                              isActive
-                                ? 'bg-[#eff6ff] text-[#1e3a8a] font-semibold'
-                                : 'text-[#475569] hover:bg-[#f8fafc]'
-                            }`}
+                            key={item.key}
+                            onClick={() => {
+                              setActiveModule(item.key);
+                              setMobileMenuOpen(false);
+                            }}
+                            className={`w-full flex items-center gap-2.5 px-2.5 py-2.5 text-xs text-left rounded-md border-l-3 ${isActive
+                              ? 'bg-[#eff6ff] text-[#1e3a8a] border-[#1976d2] font-semibold'
+                              : 'text-[#475569] border-transparent hover:bg-[#f8fafc]'
+                              }`}
                           >
-                            <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-[#1976d2]' : 'text-[#64748b]'}`} />
-                            <span className="truncate">{item.label}</span>
+                            <Icon className="w-4 h-4 shrink-0" />
+                            <span className="font-mono text-[10.5px] px-1.5 py-0.5 bg-[#f1f5f9] rounded border border-[#e2e8f0]">
+                              {item.code}
+                            </span>
+                            <span>{item.label}</span>
                           </button>
                         );
                       })}
-                  </div>
-                </div>
-              )}
+                    </div>
+                  ))}
+                </nav>
 
-              {visibleNavGroups.map((group) => {
-                const hasActive = group.items.some((i) => i.key === activeModule);
-                const isCollapsed = !hasActive && !!collapsedGroups[group.group];
-                return (
-                <div key={group.group}>
+                <div className="p-3 border-t border-[#e2e8f0] bg-[#f8fafc] flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() =>
-                      setCollapsedGroups((prev) => ({
-                        ...prev,
-                        [group.group]: !prev[group.group],
-                      }))
-                    }
-                    className="w-full px-2 py-1 mb-0.5 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[#94a3b8] hover:text-[#475569] cursor-pointer"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      handleResetDemoDb();
+                    }}
+                    className="flex-1 h-9 inline-flex items-center justify-center gap-1.5 bg-white border border-[#cbd5e1] rounded-md text-xs font-semibold text-slate-700 cursor-pointer"
                   >
-                    <span>{group.group}</span>
-                    {isCollapsed ? (
-                      <ChevronRight className="w-3 h-3" />
-                    ) : (
-                      <ChevronDown className="w-3 h-3" />
-                    )}
+                    <RotateCcw className="w-3.5 h-3.5" /> Reset Data
                   </button>
-                  {!isCollapsed && (
-                  <div className="space-y-0.5">
-                    {group.items.map((item) => {
-                      const Icon = item.icon;
-                      const isActive = activeModule === item.key;
-                      return (
-                        <div key={item.key} className="group flex items-center gap-0.5">
-                        <button
-                          onClick={() => setActiveModule(item.key)}
-                          className={`flex-1 min-w-0 flex items-center gap-2 px-2.5 py-2 text-xs text-left transition-colors cursor-pointer rounded-md border-l-3 ${
-                            isActive
-                              ? 'bg-[#eff6ff] text-[#1e3a8a] border-[#1976d2] font-semibold'
-                              : 'text-[#475569] border-transparent hover:bg-[#f8fafc] hover:text-[#1e293b]'
-                          }`}
-                        >
-                          <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#1976d2]' : 'text-[#64748b]'}`} />
-                          <span className={`font-mono text-[10.5px] px-1.5 py-0.5 rounded border ${
-                            isActive
-                              ? 'bg-white text-[#1976d2] border-[#bfdbfe]'
-                              : 'bg-[#f1f5f9] text-[#475569] border-[#e2e8f0]'
-                          }`}>
-                            {item.code}
-                          </span>
-                          <span className="truncate">{item.label}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => toggleFavoriteModule(item.key)}
-                          title={favoriteModules.includes(item.key) ? 'Unpin module' : 'Pin module'}
-                          className={`p-1 rounded cursor-pointer ${
-                            favoriteModules.includes(item.key)
-                              ? 'text-amber-500 opacity-100'
-                              : 'text-[#94a3b8] opacity-0 group-hover:opacity-100 hover:text-amber-500'
-                          }`}
-                        >
-                          <Star className={`w-3 h-3 ${favoriteModules.includes(item.key) ? 'fill-amber-400' : ''}`} />
-                        </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      handleLogout();
+                    }}
+                    className="flex-1 h-9 inline-flex items-center justify-center gap-1.5 bg-[#fce8e6] border border-[#f5c2c0] rounded-md text-xs font-semibold text-[#c5221f] cursor-pointer"
+                  >
+                    <LogOut className="w-3.5 h-3.5" /> Sign Out
+                  </button>
                 </div>
-                );
-              })}
-            </nav>
-          </aside>
-        )}
+              </div>
+              <div className="flex-1 bg-black/45 backdrop-blur-[1px]" onClick={() => setMobileMenuOpen(false)} />
+            </div>
+          )}
 
-        {/* Mobile Navigation Drawer */}
-        {mobileMenuOpen && (
-          <div className="fixed inset-0 z-50 lg:hidden flex">
-            <div className="w-72 max-w-[85vw] bg-white text-[#334155] h-full flex flex-col shadow-2xl border-r border-[#dce2ec]">
-              <div className="px-4 py-3 bg-[#2c3e96] text-white flex items-center justify-between">
-                <div className="min-w-0">
-                  <div className="text-xs font-bold truncate">{liveUser.fullName}</div>
-                  <div className="text-[10px] text-blue-200">{activeRole} • {businessUnit}</div>
+          {/* Right Workspace Area */}
+          <div className="flex-1 flex flex-col min-w-0">
+            {/* Indigo Process Context Bar */}
+            <div className="bg-[#2c3e96] text-white px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-xs text-blue-100">
+                <span className="font-semibold text-white">{businessUnit}</span>
+                <ChevronRight className="w-3.5 h-3.5 text-blue-300" />
+                <span className="font-mono font-bold text-white bg-[#3b4fa8] px-1.5 py-0.5 rounded">{activeNavItem.code}</span>
+                <span className="font-semibold text-white">{activeNavItem.label}</span>
+              </div>
+              <div className="text-[11px] text-blue-100 font-mono">
+                Period: 2026/011 • Role: {activeRole}
+              </div>
+            </div>
+
+            {/* Plain-English Module Quick Guide */}
+            <div className="bg-[#f7f9fc] border-b border-[#dfe4ea] px-4 py-1.5 text-[11px] text-[#495057]">
+              {activeModule === 'dashboard' &&
+                'Executive overview of pending approvals, low-stock alerts, committed PO spend, and recent transactions.'}
+              {activeModule === 'boq' &&
+                'Step 1: Upload a CSV or enter project items manually, then click "Post to PQTO" to lock quantities for purchasing.'}
+              {activeModule === 'pqto' &&
+                'Step 2: Review converted purchasing units and remaining project budget, then click "Create PR" to start a requisition.'}
+              {activeModule === 'pr' &&
+                'Step 3: Submit Purchase Requisitions (checked against PQTO balance). REQ Approver can Approve or Reject, then click "To PO".'}
+              {activeModule === 'po' &&
+                'Step 4: Generate Purchase Orders from approved PRs. PO Approver authorizes orders before they move to Receiving.'}
+              {activeModule === 'receiving' &&
+                'Step 5: Select an approved PO, enter the Delivery Receipt (DR) details and actual received quantities, then post to add stock.'}
+              {activeModule === 'withdrawal' &&
+                'Step 6: Search warehouse stock by system or item and process site material withdrawals (automatically checks available stock).'}
+              {activeModule === 'transfers' &&
+                (activeRole === 'Purchaser'
+                  ? 'View live warehouse inventory stock, add new inventory items, and monitor PO vs. issuance cost.'
+                  : 'Manage inventory stock, site-to-site transfers, excess returns to warehouse, cost completion, and system rules.')}
+              {activeModule === 'tracking' &&
+                'Track any order from start to finish (BOQ → PQTO → PR → PO → Receiving → Site Withdrawal) with live status steps.'}
+              {activeModule === 'items' &&
+                'Item Master catalogue: upload/update items from Excel and open a detail report per item (BOQ → PR → PO → Receiving → Withdrawal).'}
+              {activeModule === 'logs' &&
+                'Audit trail of all actions, approvals, rejections, stock updates, and notifications across modules.'}
+              {activeModule === 'users' &&
+                'Create user accounts, assign roles, and customize exactly which modules each user can access.'}
+              {activeModule === 'workflow' &&
+                'Visual phase-by-phase process designer: click any route or + to configure approval gateways, conditions, and recipients.'}
+            </div>
+
+            {/* Active Form Canvas */}
+            <main className="flex-1 p-3 sm:p-4 pb-22 md:pb-4 overflow-x-hidden">
+              {activeModule === 'dashboard' && (
+                <DashboardModule
+                  activeRole={activeRole}
+                  businessUnit={businessUnit}
+                  prs={visiblePrs}
+                  pos={visiblePos}
+                  stock={stock}
+                  withdrawals={visibleWithdrawals}
+                  adjustments={adjustments}
+                  logs={logs}
+                  recentDocs={recentDocs}
+                  allowedModules={allowedModules}
+                  onNavigate={(mod) => {
+                    if (allowedModules.includes(mod)) setActiveModule(mod);
+                  }}
+                  onOpenNewRequest={() => setShowNewRequestChooser(true)}
+                  onBulkApprovePrs={(ids) => ids.forEach(handleApprovePr)}
+                  onBulkApprovePos={(ids) => ids.forEach(handleApprovePo)}
+                  onBulkApproveWds={(ids) => ids.forEach(handleApproveWithdrawal)}
+                  onCreateDraftPrFromReorder={(stk, suggestedQty) => {
+                    const maxNum = prs.reduce((max, p) => {
+                      const m = /^REF-REQ-(\d+)$/i.exec(p.refDocNo.trim());
+                      return m ? Math.max(max, Number(m[1])) : max;
+                    }, 0);
+                    const nextRef = `REF-REQ-${String(maxNum + 1).padStart(3, '0')}`;
+                    const prNo = `PR-2026-${Math.floor(Math.random() * 800 + 200)}`;
+                    const draftPr: PrRecord = {
+                      id: `pr-reorder-${Date.now()}`,
+                      prNo,
+                      pqtoNo: pqtos[0]?.pqtoNo || 'PQTO-2026-001',
+                      refDocNo: nextRef,
+                      jobNo: pqtos[0]?.jobNo || 'JOB-2026-884',
+                      applicant: currentFullName,
+                      spName: 'SP-MECH-ALPHA',
+                      status: 'Draft',
+                      createdAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
+                      attachments: [],
+                      items: [
+                        {
+                          id: `prli-reord-${Date.now()}`,
+                          itemCode: stk.itemCode,
+                          description: stk.description,
+                          uom: stk.uom,
+                          pqtoQty: suggestedQty,
+                          requestedQty: suggestedQty,
+                          assignedLocation: stk.assignedLocation,
+                        },
+                      ],
+                    };
+                    setPrs((prev) => [draftPr, ...prev]);
+                    addLog(
+                      'PR',
+                      prNo,
+                      'Draft Created (Reorder Recommendation)',
+                      `${stk.itemCode} x ${suggestedQty} ${stk.uom} (threshold-based)`
+                    );
+                    if (allowedModules.includes('pr')) {
+                      setActiveModule('pr');
+                    }
+                  }}
+                />
+              )}
+
+              {activeModule === 'boq' && (
+                <BoqModule
+                  items={boqItems}
+                  setItems={setBoqItems}
+                  boqStatus={boqStatus}
+                  onSaveDraft={handleSaveBoqDraft}
+                  onPostToPqto={handlePostBoqToPqto}
+                  onAddLog={addLog}
+                  activeRole={activeRole}
+                  itemMaster={itemMaster}
+                  pqtos={pqtos}
+                  prs={visiblePrs}
+                  boqDocs={boqDocs}
+                  activeBoqId={activeBoqDoc.id}
+                  onSelectBoqDoc={setActiveBoqId}
+                  startedFromNewRequest={boqRequestPrompt}
+                  onDismissNewRequestPrompt={() => setBoqRequestPrompt(false)}
+                />
+              )}
+
+              {activeModule === 'pqto' && (
+                <PqtoModule
+                  pqtos={pqtos}
+                  setPqtos={setPqtos}
+                  prs={visiblePrs}
+                  setPrs={setPrs}
+                  itemMaster={itemMaster}
+                  blockExceedPqto={config.blockExceedPqto}
+                  onAddLog={addLog}
+                  onNavigateToPr={(pqtoNo) => {
+                    if (!allowedModules.includes('pr')) return;
+                    setSelectedPqtoForPr(pqtoNo);
+                    setActiveModule('pr');
+                  }}
+                  onCreatePrFromPqto={(pqto, selectedItems) => {
+                    const maxNum = prs.reduce((max, p) => {
+                      const m = /^REF-REQ-(\d+)$/i.exec(p.refDocNo.trim());
+                      return m ? Math.max(max, Number(m[1])) : max;
+                    }, 0);
+                    const refDocNo = `REF-REQ-${String(maxNum + 1).padStart(3, '0')}`;
+                    const prNo = `PR-2026-${Math.floor(Math.random() * 400 + 700)}`;
+                    const newPr: PrRecord = {
+                      id: `pr-pqto-${Date.now()}`,
+                      prNo,
+                      pqtoNo: pqto.pqtoNo,
+                      refDocNo,
+                      jobNo: pqto.jobNo,
+                      applicant: currentFullName,
+                      spName: 'SP-MECH-ALPHA',
+                      status: 'Draft',
+                      createdAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
+                      attachments: [],
+                      items: selectedItems.map((it, idx) => {
+                        const rem = Math.max(1, it.pqtoQty - it.prOrderedQty);
+                        return {
+                          id: `prli-pqto-${Date.now()}-${idx}`,
+                          itemCode: it.itemCode,
+                          description: it.description,
+                          uom: it.pqtoUom,
+                          pqtoQty: rem,
+                          requestedQty: rem,
+                          assignedLocation: it.assignedLocation,
+                        };
+                      }),
+                    };
+                    setPrs((prev) => [newPr, ...prev]);
+                    addLog(
+                      'PR',
+                      prNo,
+                      'Draft Created from PQTO',
+                      `PQTO: ${pqto.pqtoNo} | Ref: ${refDocNo} | Items: ${newPr.items.length}`,
+                      newPr.spName
+                    );
+                    if (allowedModules.includes('pr')) {
+                      setSelectedPqtoForPr(pqto.pqtoNo);
+                      setActiveModule('pr');
+                    }
+                  }}
+                />
+              )}
+
+              {activeModule === 'pr' && (
+                <PrModule
+                  pqtos={pqtos}
+                  prs={visiblePrs}
+                  setPrs={setPrs}
+                  config={config}
+                  activeRole={activeRole}
+                  requesterName={currentFullName}
+                  pendingRequestCount={pendingPrCount}
+                  maxPendingRequests={MAX_PENDING_REQUESTS}
+                  initialPqtoNo={selectedPqtoForPr}
+                  allRefDocNos={prs.map((p) => p.refDocNo.trim().toLowerCase()).filter(Boolean)}
+                  canNavigateToPo={allowedModules.includes('po')}
+                  onApprovePr={handleApprovePr}
+                  onRejectPr={handleRejectPr}
+                  onNavigateToPo={(prNo) => {
+                    if (!allowedModules.includes('po')) return;
+                    setSelectedPrForPo(prNo);
+                    setActiveModule('po');
+                  }}
+                  onAddLog={addLog}
+                />
+              )}
+
+              {activeModule === 'rfq' && (
+                <VendorsRfqModule
+                  vendors={vendors}
+                  setVendors={setVendors}
+                  rfqs={rfqs}
+                  setRfqs={setRfqs}
+                  prs={visiblePrs}
+                  onAwardToPo={(prNo) => {
+                    if (!allowedModules.includes('po')) return;
+                    setSelectedPrForPo(prNo);
+                    setActiveModule('po');
+                  }}
+                  onAddLog={addLog}
+                />
+              )}
+
+              {activeModule === 'po' && (
+                <PoModule
+                  prs={visiblePrs}
+                  pos={visiblePos}
+                  setPos={setPos}
+                  config={config}
+                  activeRole={activeRole}
+                  initialPrNo={selectedPrForPo}
+                  canNavigateToReceiving={allowedModules.includes('receiving')}
+                  onRejectPo={handleRejectPo}
+                  onApprovePo={handleApprovePo}
+                  onNavigateToReceiving={(poNo) => {
+                    if (!allowedModules.includes('receiving')) return;
+                    setSelectedPoForReceiving(poNo);
+                    setActiveModule('receiving');
+                  }}
+                  onAddLog={addLog}
+                />
+              )}
+
+              {activeModule === 'receiving' && (
+                <ReceivingModule
+                  pos={pos}
+                  receivings={receivings}
+                  stock={stock}
+                  config={config}
+                  initialPoNo={selectedPoForReceiving}
+                  onPostReceiving={handlePostReceiving}
+                />
+              )}
+
+              {activeModule === 'invoices' && (
+                <InvoicesModule
+                  invoices={invoices}
+                  setInvoices={setInvoices}
+                  pos={visiblePos}
+                  receivings={receivings}
+                  activeRole={activeRole}
+                  onAddLog={addLog}
+                />
+              )}
+
+              {activeModule === 'withdrawal' && (
+                <WithdrawalModule
+                  key={currentUser?.id || activeRole}
+                  stock={stock}
+                  withdrawals={visibleWithdrawals}
+                  config={config}
+                  activeRole={activeRole}
+                  requesterName={currentFullName}
+                  onPostWithdrawal={handlePostWithdrawal}
+                  onApproveWithdrawal={handleApproveWithdrawal}
+                  onRejectWithdrawal={handleRejectWithdrawal}
+                />
+              )}
+
+              {activeModule === 'transfers' && (
+                <TransfersAndSettingsModule
+                  stock={stock}
+                  setStock={setStock}
+                  transfers={transfers}
+                  config={config}
+                  setConfig={setConfig}
+                  onPostTransfer={handlePostTransfer}
+                  pos={pos}
+                  withdrawals={withdrawals}
+                  receivings={receivings}
+                  adjustments={adjustments}
+                  onPostAdjustment={(adj) => setAdjustments((prev) => [adj, ...prev])}
+                  smtpConfig={smtpConfig}
+                  setSmtpConfig={setSmtpConfig}
+                  onAddLog={addLog}
+                  businessUnit={businessUnit}
+                  activeRole={activeRole}
+                />
+              )}
+
+              {activeModule === 'tracking' && (
+                <TrackingModule
+                  activeRole={activeRole}
+                  pqtos={pqtos}
+                  prs={visiblePrs}
+                  pos={visiblePos}
+                  receivings={receivings}
+                  withdrawals={visibleWithdrawals}
+                  logs={logs}
+                  initialQuery={trackingQuery}
+                  allowedModules={allowedModules}
+                  onNavigate={(mod) => {
+                    if (allowedModules.includes(mod)) {
+                      setActiveModule(mod);
+                    }
+                  }}
+                />
+              )}
+
+              {activeModule === 'masterdata' && (
+                <MasterDataModule
+                  stock={stock}
+                  setStock={setStock}
+                  vendors={vendors}
+                  setVendors={setVendors}
+                  warehouses={warehouses}
+                  setWarehouses={setWarehouses}
+                  projects={projects}
+                  setProjects={setProjects}
+                  uoms={uoms}
+                  setUoms={setUoms}
+                  canEdit={
+                    activeRole === 'Admin' ||
+                    activeRole === 'Purchaser' ||
+                    activeRole === 'Warehouse Manager'
+                  }
+                  onAddLog={addLog}
+                />
+              )}
+
+              {activeModule === 'workflow' && (
+                <ProcessDesignerModule
+                  phases={processPhases}
+                  setPhases={setProcessPhases}
+                  accounts={accounts}
+                  groups={groups}
+                  boqItems={boqItems}
+                  pqtos={pqtos}
+                  prs={visiblePrs}
+                  pos={visiblePos}
+                  receivings={receivings}
+                  withdrawals={visibleWithdrawals}
+                  stock={stock}
+                  transfers={transfers}
+                  onOpenNewRequest={() => setShowNewRequestChooser(true)}
+                  onNavigate={(mod) => {
+                    if (allowedModules.includes(mod)) {
+                      setActiveModule(mod);
+                    }
+                  }}
+                  onAddLog={addLog}
+                />
+              )}
+
+              {activeModule === 'items' && (
+                <ItemMasterModule
+                  items={itemMaster}
+                  setItems={setItemMaster}
+                  canEdit={activeRole === 'Admin' || activeRole === 'Purchaser' || activeRole === 'Warehouse Manager'}
+                  businessUnit={businessUnit}
+                  onAddLog={addLog}
+                  sources={{
+                    boqItems,
+                    pqtos,
+                    prs: visiblePrs,
+                    pos: visiblePos,
+                    receivings,
+                    withdrawals: visibleWithdrawals,
+                    transfers,
+                    adjustments,
+                    stock,
+                  }}
+                />
+              )}
+
+              {activeModule === 'logs' && <LogsModule logs={logs} activeRole={activeRole} />}
+
+              {activeModule === 'users' && (
+                <UserManagerModule
+                  accounts={accounts}
+                  setAccounts={setAccounts}
+                  groups={groups}
+                  setGroups={setGroups}
+                  roleDefaults={ROLE_MODULES}
+                  currentUserId={liveUser.id}
+                  sites={projects}
+                  onAddLog={addLog}
+                />
+              )}
+            </main>
+
+            {/* Footer Status Bar (Desktop/Tablet) */}
+            <footer className="hidden md:flex bg-[#dfe3e8] border-t border-[#cfd5dc] px-4 py-1.5 text-[11px] text-slate-600 flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-3">
+                <span className="flex items-center gap-1 font-semibold text-slate-700">
+                  <Database className="w-3 h-3 text-emerald-600" />
+                  Session Storage Active (Auto-Saved)
+                </span>
+                <span className="hidden sm:inline">•</span>
+                <span className="hidden sm:inline">Business Unit: {businessUnit}</span>
+                <button
+                  type="button"
+                  onClick={handleResetDemoDb}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 bg-white hover:bg-[#f1f3f5] border border-[#b9c0c8] rounded-[2px] text-[10px] font-semibold text-slate-700 cursor-pointer"
+                  title="Clear browser session storage and restore default test data"
+                >
+                  <RotateCcw className="w-2.5 h-2.5" /> Reset Test Data
+                </button>
+              </div>
+              <div className="font-mono">
+                1 License : 1 User • Mobile Ready
+              </div>
+            </footer>
+
+            {/* Native Mobile Bottom Navigation Bar */}
+            <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#dce2ec] shadow-[0_-4px_16px_rgba(15,23,42,0.08)] mobile-bottom-nav">
+              <div className="grid grid-cols-5 items-center h-15 px-1">
+                {visibleNavItems.slice(0, 2).map((item) => {
+                  const Icon = item.icon;
+                  const isActive = activeModule === item.key;
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => setActiveModule(item.key)}
+                      className={`flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-semibold cursor-pointer ${isActive ? 'text-[#1976d2]' : 'text-[#64748b]'
+                        }`}
+                    >
+                      <Icon className="w-4.5 h-4.5" />
+                      <span className="truncate max-w-[60px]">{item.code}</span>
+                    </button>
+                  );
+                })}
+
+                {/* Center Elevated New Request Action */}
+                <div className="flex items-center justify-center">
+                  <button
+                    type="button"
+                    onClick={() => setShowNewRequestChooser(true)}
+                    className="flex flex-col items-center justify-center -mt-4 w-13 h-13 rounded-full bg-[#1976d2] hover:bg-[#1565c0] text-white shadow-lg border-4 border-[#f5f7fb] cursor-pointer"
+                    title="New Request"
+                  >
+                    <Plus className="w-5 h-5" />
+                    <span className="text-[9px] font-bold leading-none">NEW</span>
+                  </button>
                 </div>
-                <button onClick={() => setMobileMenuOpen(false)} className="p-1 text-blue-100 hover:text-white cursor-pointer">
+
+                {/* My Requests Shortcut */}
+                <button
+                  type="button"
+                  onClick={() => setShowMyRequestsModal(true)}
+                  className="relative flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-semibold text-[#64748b] cursor-pointer"
+                >
+                  <ClipboardList className="w-4.5 h-4.5" />
+                  <span>My Req</span>
+                  <span className="absolute top-0.5 right-3 px-1 min-w-[16px] h-4 rounded-full bg-[#eff6ff] text-[#1976d2] border border-[#bfdbfe] text-[9px] font-bold flex items-center justify-center">
+                    {visiblePrs.length + visibleWithdrawals.length + visiblePos.length}
+                  </span>
+                </button>
+
+                {/* More / All Modules Drawer */}
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen(true)}
+                  className="flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-semibold text-[#64748b] cursor-pointer"
+                >
+                  <Menu className="w-4.5 h-4.5" />
+                  <span>Menu</span>
+                </button>
+              </div>
+            </nav>
+          </div>
+        </div>
+        {showNewRequestChooser && (
+          <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
+            <div className="bg-white border border-[#8d96a0] rounded-[2px] shadow-xl w-full max-w-md overflow-hidden">
+              <div className="px-4 py-2.5 bg-[#23262b] text-white flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wide">Start New Request</span>
+                <button
+                  type="button"
+                  onClick={() => setShowNewRequestChooser(false)}
+                  className="p-1 text-slate-300 hover:text-white cursor-pointer"
+                >
                   <X className="w-4 h-4" />
                 </button>
               </div>
-
-              {/* Mobile Project Switcher */}
-              <div className="px-3 py-2.5 bg-[#f8fafc] border-b border-[#e2e8f0] space-y-1.5">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
-                  Active Project
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <select
-                    value={businessUnit}
-                    onChange={(e) => handleProjectChange(e.target.value)}
-                    className="flex-1 h-8 px-2 text-xs font-semibold bg-white border border-[#cbd5e1] rounded-md text-[#1e293b]"
-                  >
-                    {projects
-                      .filter((p) => canAccessSite(liveUser, p.code))
-                      .map((p) => (
-                        <option key={p.code} value={p.code}>
-                          {p.code} ({p.name})
-                        </option>
-                      ))}
-                  </select>
-                  {activeRole === 'Admin' && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMobileMenuOpen(false);
-                        setNewProjError(null);
-                        setShowNewProjectModal(true);
-                      }}
-                      className="h-8 px-2.5 bg-[#eff6ff] text-[#1976d2] border border-[#bfdbfe] rounded-md text-xs font-semibold cursor-pointer"
-                    >
-                      + New
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              <nav className="flex-1 overflow-y-auto py-2.5 px-2.5 space-y-4">
-                {visibleNavGroups.map((group) => (
-                  <div key={group.group}>
-                    <div className="px-2 mb-1 text-[10px] font-bold uppercase tracking-wider text-[#94a3b8]">
-                      {group.group}
-                    </div>
-                    {group.items.map((item) => {
-                      const Icon = item.icon;
-                      const isActive = activeModule === item.key;
-                      return (
-                        <button
-                          key={item.key}
-                          onClick={() => {
-                            setActiveModule(item.key);
-                            setMobileMenuOpen(false);
-                          }}
-                          className={`w-full flex items-center gap-2.5 px-2.5 py-2.5 text-xs text-left rounded-md border-l-3 ${
-                            isActive
-                              ? 'bg-[#eff6ff] text-[#1e3a8a] border-[#1976d2] font-semibold'
-                              : 'text-[#475569] border-transparent hover:bg-[#f8fafc]'
-                          }`}
-                        >
-                          <Icon className="w-4 h-4 shrink-0" />
-                          <span className="font-mono text-[10.5px] px-1.5 py-0.5 bg-[#f1f5f9] rounded border border-[#e2e8f0]">
-                            {item.code}
-                          </span>
-                          <span>{item.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                ))}
-              </nav>
-
-              <div className="p-3 border-t border-[#e2e8f0] bg-[#f8fafc] flex items-center gap-2">
+              <div className="p-4 space-y-2.5">
                 <button
                   type="button"
                   onClick={() => {
-                    setMobileMenuOpen(false);
-                    handleResetDemoDb();
+                    setShowNewRequestChooser(false);
+                    startNewRequestFromBoq();
                   }}
-                  className="flex-1 h-9 inline-flex items-center justify-center gap-1.5 bg-white border border-[#cbd5e1] rounded-md text-xs font-semibold text-slate-700 cursor-pointer"
+                  className="w-full text-left p-3 border border-[#90c2ff] bg-[#f4f8ff] hover:bg-[#e7f1ff] rounded-[2px] cursor-pointer transition-colors"
                 >
-                  <RotateCcw className="w-3.5 h-3.5" /> Reset Data
+                  <div className="text-xs font-bold text-[#004a99]">1. Purchase Request (BOQ → PQTO → PR)</div>
+                  <div className="text-[11px] text-[#495057] mt-0.5">
+                    Opens a fresh BOQ document (preserving old BOQs) to add items, post to PQTO, and create a PR.
+                  </div>
                 </button>
                 <button
                   type="button"
                   onClick={() => {
-                    setMobileMenuOpen(false);
-                    handleLogout();
+                    setShowNewRequestChooser(false);
+                    setShowNewRequestModal(true);
                   }}
-                  className="flex-1 h-9 inline-flex items-center justify-center gap-1.5 bg-[#fce8e6] border border-[#f5c2c0] rounded-md text-xs font-semibold text-[#c5221f] cursor-pointer"
+                  className="w-full text-left p-3 border border-[#cfd5dc] bg-white hover:bg-[#f5f7f9] rounded-[2px] cursor-pointer transition-colors"
                 >
-                  <LogOut className="w-3.5 h-3.5" /> Sign Out
+                  <div className="text-xs font-bold text-[#1f2328]">2. Material Withdrawal Request</div>
+                  <div className="text-[11px] text-[#5c646d] mt-0.5">
+                    Request stock issuance / material withdrawal directly from warehouse inventory.
+                  </div>
                 </button>
               </div>
             </div>
-            <div className="flex-1 bg-black/45 backdrop-blur-[1px]" onClick={() => setMobileMenuOpen(false)} />
           </div>
         )}
 
-        {/* Right Workspace Area */}
-        <div className="flex-1 flex flex-col min-w-0">
-          {/* Indigo Process Context Bar */}
-          <div className="bg-[#2c3e96] text-white px-4 py-2 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-xs text-blue-100">
-              <span className="font-semibold text-white">{businessUnit}</span>
-              <ChevronRight className="w-3.5 h-3.5 text-blue-300" />
-              <span className="font-mono font-bold text-white bg-[#3b4fa8] px-1.5 py-0.5 rounded">{activeNavItem.code}</span>
-              <span className="font-semibold text-white">{activeNavItem.label}</span>
-            </div>
-            <div className="text-[11px] text-blue-100 font-mono">
-              Period: 2026/011 • Role: {activeRole}
-            </div>
-          </div>
-
-          {/* Plain-English Module Quick Guide */}
-          <div className="bg-[#f7f9fc] border-b border-[#dfe4ea] px-4 py-1.5 text-[11px] text-[#495057]">
-            {activeModule === 'dashboard' &&
-              'Executive overview of pending approvals, low-stock alerts, committed PO spend, and recent transactions.'}
-            {activeModule === 'boq' &&
-              'Step 1: Upload a CSV or enter project items manually, then click "Post to PQTO" to lock quantities for purchasing.'}
-            {activeModule === 'pqto' &&
-              'Step 2: Review converted purchasing units and remaining project budget, then click "Create PR" to start a requisition.'}
-            {activeModule === 'pr' &&
-              'Step 3: Submit Purchase Requisitions (checked against PQTO balance). REQ Approver can Approve or Reject, then click "To PO".'}
-            {activeModule === 'po' &&
-              'Step 4: Generate Purchase Orders from approved PRs. PO Approver authorizes orders before they move to Receiving.'}
-            {activeModule === 'receiving' &&
-              'Step 5: Select an approved PO, enter the Delivery Receipt (DR) details and actual received quantities, then post to add stock.'}
-            {activeModule === 'withdrawal' &&
-              'Step 6: Search warehouse stock by system or item and process site material withdrawals (automatically checks available stock).'}
-            {activeModule === 'transfers' &&
-              (activeRole === 'Purchaser'
-                ? 'View live warehouse inventory stock, add new inventory items, and monitor PO vs. issuance cost.'
-                : 'Manage inventory stock, site-to-site transfers, excess returns to warehouse, cost completion, and system rules.')}
-            {activeModule === 'tracking' &&
-              'Track any order from start to finish (BOQ → PQTO → PR → PO → Receiving → Site Withdrawal) with live status steps.'}
-            {activeModule === 'items' &&
-              'Item Master catalogue: upload/update items from Excel and open a detail report per item (BOQ → PR → PO → Receiving → Withdrawal).'}
-            {activeModule === 'logs' &&
-              'Audit trail of all actions, approvals, rejections, stock updates, and notifications across modules.'}
-            {activeModule === 'users' &&
-              'Create user accounts, assign roles, and customize exactly which modules each user can access.'}
-            {activeModule === 'workflow' &&
-              'Visual phase-by-phase process designer: click any route or + to configure approval gateways, conditions, and recipients.'}
-          </div>
-
-          {/* Active Form Canvas */}
-          <main className="flex-1 p-3 sm:p-4 pb-22 md:pb-4 overflow-x-hidden">
-            {activeModule === 'dashboard' && (
-              <DashboardModule
-                activeRole={activeRole}
-                businessUnit={businessUnit}
-                prs={visiblePrs}
-                pos={visiblePos}
-                stock={stock}
-                withdrawals={visibleWithdrawals}
-                adjustments={adjustments}
-                logs={logs}
-                recentDocs={recentDocs}
-                allowedModules={allowedModules}
-                onNavigate={(mod) => {
-                  if (allowedModules.includes(mod)) setActiveModule(mod);
-                }}
-                onOpenNewRequest={() => setShowNewRequestChooser(true)}
-                onBulkApprovePrs={(ids) => ids.forEach(handleApprovePr)}
-                onBulkApprovePos={(ids) => ids.forEach(handleApprovePo)}
-                onBulkApproveWds={(ids) => ids.forEach(handleApproveWithdrawal)}
-                onCreateDraftPrFromReorder={(stk, suggestedQty) => {
-                  const maxNum = prs.reduce((max, p) => {
-                    const m = /^REF-REQ-(\d+)$/i.exec(p.refDocNo.trim());
-                    return m ? Math.max(max, Number(m[1])) : max;
-                  }, 0);
-                  const nextRef = `REF-REQ-${String(maxNum + 1).padStart(3, '0')}`;
-                  const prNo = `PR-2026-${Math.floor(Math.random() * 800 + 200)}`;
-                  const draftPr: PrRecord = {
-                    id: `pr-reorder-${Date.now()}`,
-                    prNo,
-                    pqtoNo: pqtos[0]?.pqtoNo || 'PQTO-2026-001',
-                    refDocNo: nextRef,
-                    jobNo: pqtos[0]?.jobNo || 'JOB-2026-884',
-                    applicant: currentFullName,
-                    spName: 'SP-MECH-ALPHA',
-                    status: 'Draft',
-                    createdAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
-                    attachments: [],
-                    items: [
-                      {
-                        id: `prli-reord-${Date.now()}`,
-                        itemCode: stk.itemCode,
-                        description: stk.description,
-                        uom: stk.uom,
-                        pqtoQty: suggestedQty,
-                        requestedQty: suggestedQty,
-                        assignedLocation: stk.assignedLocation,
-                      },
-                    ],
-                  };
-                  setPrs((prev) => [draftPr, ...prev]);
-                  addLog(
-                    'PR',
-                    prNo,
-                    'Draft Created (Reorder Recommendation)',
-                    `${stk.itemCode} x ${suggestedQty} ${stk.uom} (threshold-based)`
-                  );
-                  if (allowedModules.includes('pr')) {
-                    setActiveModule('pr');
-                  }
-                }}
-              />
-            )}
-
-            {activeModule === 'boq' && (
-              <BoqModule
-                items={boqItems}
-                setItems={setBoqItems}
-                boqStatus={boqStatus}
-                onSaveDraft={handleSaveBoqDraft}
-                onPostToPqto={handlePostBoqToPqto}
-                onAddLog={addLog}
-                activeRole={activeRole}
-                itemMaster={itemMaster}
-                boqDocs={boqDocs}
-                activeBoqId={activeBoqDoc.id}
-                onSelectBoqDoc={setActiveBoqId}
-                startedFromNewRequest={boqRequestPrompt}
-                onDismissNewRequestPrompt={() => setBoqRequestPrompt(false)}
-              />
-            )}
-
-            {activeModule === 'pqto' && (
-              <PqtoModule
-                pqtos={pqtos}
-                setPqtos={setPqtos}
-                prs={visiblePrs}
-                setPrs={setPrs}
-                itemMaster={itemMaster}
-                blockExceedPqto={config.blockExceedPqto}
-                onAddLog={addLog}
-                onNavigateToPr={(pqtoNo) => {
-                  if (!allowedModules.includes('pr')) return;
-                  setSelectedPqtoForPr(pqtoNo);
-                  setActiveModule('pr');
-                }}
-                onCreatePrFromPqto={(pqto, selectedItems) => {
-                  const maxNum = prs.reduce((max, p) => {
-                    const m = /^REF-REQ-(\d+)$/i.exec(p.refDocNo.trim());
-                    return m ? Math.max(max, Number(m[1])) : max;
-                  }, 0);
-                  const refDocNo = `REF-REQ-${String(maxNum + 1).padStart(3, '0')}`;
-                  const prNo = `PR-2026-${Math.floor(Math.random() * 400 + 700)}`;
-                  const newPr: PrRecord = {
-                    id: `pr-pqto-${Date.now()}`,
-                    prNo,
-                    pqtoNo: pqto.pqtoNo,
-                    refDocNo,
-                    jobNo: pqto.jobNo,
-                    applicant: currentFullName,
-                    spName: 'SP-MECH-ALPHA',
-                    status: 'Draft',
-                    createdAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
-                    attachments: [],
-                    items: selectedItems.map((it, idx) => {
-                      const rem = Math.max(1, it.pqtoQty - it.prOrderedQty);
-                      return {
-                        id: `prli-pqto-${Date.now()}-${idx}`,
-                        itemCode: it.itemCode,
-                        description: it.description,
-                        uom: it.pqtoUom,
-                        pqtoQty: rem,
-                        requestedQty: rem,
-                        assignedLocation: it.assignedLocation,
-                      };
-                    }),
-                  };
-                  setPrs((prev) => [newPr, ...prev]);
-                  addLog(
-                    'PR',
-                    prNo,
-                    'Draft Created from PQTO',
-                    `PQTO: ${pqto.pqtoNo} | Ref: ${refDocNo} | Items: ${newPr.items.length}`,
-                    newPr.spName
-                  );
-                  if (allowedModules.includes('pr')) {
-                    setSelectedPqtoForPr(pqto.pqtoNo);
-                    setActiveModule('pr');
-                  }
-                }}
-              />
-            )}
-
-            {activeModule === 'pr' && (
-              <PrModule
-                pqtos={pqtos}
-                prs={visiblePrs}
-                setPrs={setPrs}
-                config={config}
-                activeRole={activeRole}
-                requesterName={currentFullName}
-                pendingRequestCount={pendingPrCount}
-                maxPendingRequests={MAX_PENDING_REQUESTS}
-                initialPqtoNo={selectedPqtoForPr}
-                allRefDocNos={prs.map((p) => p.refDocNo.trim().toLowerCase()).filter(Boolean)}
-                canNavigateToPo={allowedModules.includes('po')}
-                onApprovePr={handleApprovePr}
-                onRejectPr={handleRejectPr}
-                onNavigateToPo={(prNo) => {
-                  if (!allowedModules.includes('po')) return;
-                  setSelectedPrForPo(prNo);
-                  setActiveModule('po');
-                }}
-                onAddLog={addLog}
-              />
-            )}
-
-            {activeModule === 'rfq' && (
-              <VendorsRfqModule
-                vendors={vendors}
-                setVendors={setVendors}
-                rfqs={rfqs}
-                setRfqs={setRfqs}
-                prs={visiblePrs}
-                onAwardToPo={(prNo) => {
-                  if (!allowedModules.includes('po')) return;
-                  setSelectedPrForPo(prNo);
-                  setActiveModule('po');
-                }}
-                onAddLog={addLog}
-              />
-            )}
-
-            {activeModule === 'po' && (
-              <PoModule
-                prs={visiblePrs}
-                pos={visiblePos}
-                setPos={setPos}
-                config={config}
-                activeRole={activeRole}
-                initialPrNo={selectedPrForPo}
-                canNavigateToReceiving={allowedModules.includes('receiving')}
-                onRejectPo={handleRejectPo}
-                onApprovePo={handleApprovePo}
-                onNavigateToReceiving={(poNo) => {
-                  if (!allowedModules.includes('receiving')) return;
-                  setSelectedPoForReceiving(poNo);
-                  setActiveModule('receiving');
-                }}
-                onAddLog={addLog}
-              />
-            )}
-
-            {activeModule === 'receiving' && (
-              <ReceivingModule
-                pos={pos}
-                receivings={receivings}
-                stock={stock}
-                config={config}
-                initialPoNo={selectedPoForReceiving}
-                onPostReceiving={handlePostReceiving}
-              />
-            )}
-
-            {activeModule === 'invoices' && (
-              <InvoicesModule
-                invoices={invoices}
-                setInvoices={setInvoices}
-                pos={visiblePos}
-                receivings={receivings}
-                activeRole={activeRole}
-                onAddLog={addLog}
-              />
-            )}
-
-            {activeModule === 'withdrawal' && (
-              <WithdrawalModule
-                key={currentUser?.id || activeRole}
-                stock={stock}
-                withdrawals={visibleWithdrawals}
-                config={config}
-                activeRole={activeRole}
-                requesterName={currentFullName}
-                onPostWithdrawal={handlePostWithdrawal}
-                onApproveWithdrawal={handleApproveWithdrawal}
-                onRejectWithdrawal={handleRejectWithdrawal}
-              />
-            )}
-
-            {activeModule === 'transfers' && (
-              <TransfersAndSettingsModule
-                stock={stock}
-                setStock={setStock}
-                transfers={transfers}
-                config={config}
-                setConfig={setConfig}
-                onPostTransfer={handlePostTransfer}
-                pos={pos}
-                withdrawals={withdrawals}
-                receivings={receivings}
-                adjustments={adjustments}
-                onPostAdjustment={(adj) => setAdjustments((prev) => [adj, ...prev])}
-                smtpConfig={smtpConfig}
-                setSmtpConfig={setSmtpConfig}
-                onAddLog={addLog}
-                businessUnit={businessUnit}
-                activeRole={activeRole}
-              />
-            )}
-
-            {activeModule === 'tracking' && (
-              <TrackingModule
-                activeRole={activeRole}
-                pqtos={pqtos}
-                prs={visiblePrs}
-                pos={visiblePos}
-                receivings={receivings}
-                withdrawals={visibleWithdrawals}
-                logs={logs}
-                initialQuery={trackingQuery}
-                allowedModules={allowedModules}
-                onNavigate={(mod) => {
-                  if (allowedModules.includes(mod)) {
-                    setActiveModule(mod);
-                  }
-                }}
-              />
-            )}
-
-            {activeModule === 'masterdata' && (
-              <MasterDataModule
-                stock={stock}
-                setStock={setStock}
-                vendors={vendors}
-                setVendors={setVendors}
-                warehouses={warehouses}
-                setWarehouses={setWarehouses}
-                projects={projects}
-                setProjects={setProjects}
-                uoms={uoms}
-                setUoms={setUoms}
-                canEdit={
-                  activeRole === 'Admin' ||
-                  activeRole === 'Purchaser' ||
-                  activeRole === 'Warehouse Manager'
-                }
-                onAddLog={addLog}
-              />
-            )}
-
-            {activeModule === 'workflow' && (
-              <ProcessDesignerModule
-                phases={processPhases}
-                setPhases={setProcessPhases}
-                accounts={accounts}
-                groups={groups}
-                boqItems={boqItems}
-                pqtos={pqtos}
-                prs={visiblePrs}
-                pos={visiblePos}
-                receivings={receivings}
-                withdrawals={visibleWithdrawals}
-                stock={stock}
-                transfers={transfers}
-                onOpenNewRequest={() => setShowNewRequestChooser(true)}
-                onNavigate={(mod) => {
-                  if (allowedModules.includes(mod)) {
-                    setActiveModule(mod);
-                  }
-                }}
-                onAddLog={addLog}
-              />
-            )}
-
-            {activeModule === 'items' && (
-              <ItemMasterModule
-                items={itemMaster}
-                setItems={setItemMaster}
-                canEdit={activeRole === 'Admin' || activeRole === 'Purchaser' || activeRole === 'Warehouse Manager'}
-                businessUnit={businessUnit}
-                onAddLog={addLog}
-                sources={{
-                  boqItems,
-                  pqtos,
-                  prs: visiblePrs,
-                  pos: visiblePos,
-                  receivings,
-                  withdrawals: visibleWithdrawals,
-                  transfers,
-                  adjustments,
-                  stock,
-                }}
-              />
-            )}
-
-            {activeModule === 'logs' && <LogsModule logs={logs} activeRole={activeRole} />}
-
-            {activeModule === 'users' && (
-              <UserManagerModule
-                accounts={accounts}
-                setAccounts={setAccounts}
-                groups={groups}
-                setGroups={setGroups}
-                roleDefaults={ROLE_MODULES}
-                currentUserId={liveUser.id}
-                sites={projects}
-                onAddLog={addLog}
-              />
-            )}
-          </main>
-
-          {/* Footer Status Bar (Desktop/Tablet) */}
-          <footer className="hidden md:flex bg-[#dfe3e8] border-t border-[#cfd5dc] px-4 py-1.5 text-[11px] text-slate-600 flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-3">
-              <span className="flex items-center gap-1 font-semibold text-slate-700">
-                <Database className="w-3 h-3 text-emerald-600" />
-                Session Storage Active (Auto-Saved)
-              </span>
-              <span className="hidden sm:inline">•</span>
-              <span className="hidden sm:inline">Business Unit: {businessUnit}</span>
-              <button
-                type="button"
-                onClick={handleResetDemoDb}
-                className="inline-flex items-center gap-1 px-2 py-0.5 bg-white hover:bg-[#f1f3f5] border border-[#b9c0c8] rounded-[2px] text-[10px] font-semibold text-slate-700 cursor-pointer"
-                title="Clear browser session storage and restore default test data"
-              >
-                <RotateCcw className="w-2.5 h-2.5" /> Reset Test Data
-              </button>
-            </div>
-            <div className="font-mono">
-              1 License : 1 User • Mobile Ready
-            </div>
-          </footer>
-
-          {/* Native Mobile Bottom Navigation Bar */}
-          <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#dce2ec] shadow-[0_-4px_16px_rgba(15,23,42,0.08)] mobile-bottom-nav">
-            <div className="grid grid-cols-5 items-center h-15 px-1">
-              {visibleNavItems.slice(0, 2).map((item) => {
-                const Icon = item.icon;
-                const isActive = activeModule === item.key;
-                return (
-                  <button
-                    key={item.key}
-                    type="button"
-                    onClick={() => setActiveModule(item.key)}
-                    className={`flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-semibold cursor-pointer ${
-                      isActive ? 'text-[#1976d2]' : 'text-[#64748b]'
-                    }`}
-                  >
-                    <Icon className="w-4.5 h-4.5" />
-                    <span className="truncate max-w-[60px]">{item.code}</span>
-                  </button>
-                );
-              })}
-
-              {/* Center Elevated New Request Action */}
-              <div className="flex items-center justify-center">
-                <button
-                  type="button"
-                  onClick={() => setShowNewRequestChooser(true)}
-                  className="flex flex-col items-center justify-center -mt-4 w-13 h-13 rounded-full bg-[#1976d2] hover:bg-[#1565c0] text-white shadow-lg border-4 border-[#f5f7fb] cursor-pointer"
-                  title="New Request"
-                >
-                  <Plus className="w-5 h-5" />
-                  <span className="text-[9px] font-bold leading-none">NEW</span>
-                </button>
-              </div>
-
-              {/* My Requests Shortcut */}
-              <button
-                type="button"
-                onClick={() => setShowMyRequestsModal(true)}
-                className="relative flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-semibold text-[#64748b] cursor-pointer"
-              >
-                <ClipboardList className="w-4.5 h-4.5" />
-                <span>My Req</span>
-                <span className="absolute top-0.5 right-3 px-1 min-w-[16px] h-4 rounded-full bg-[#eff6ff] text-[#1976d2] border border-[#bfdbfe] text-[9px] font-bold flex items-center justify-center">
-                  {visiblePrs.length + visibleWithdrawals.length + visiblePos.length}
-                </span>
-              </button>
-
-              {/* More / All Modules Drawer */}
-              <button
-                type="button"
-                onClick={() => setMobileMenuOpen(true)}
-                className="flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-semibold text-[#64748b] cursor-pointer"
-              >
-                <Menu className="w-4.5 h-4.5" />
-                <span>Menu</span>
-              </button>
-            </div>
-          </nav>
-        </div>
-      </div>
-      {showNewRequestChooser && (
-        <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
-          <div className="bg-white border border-[#8d96a0] rounded-[2px] shadow-xl w-full max-w-md overflow-hidden">
-            <div className="px-4 py-2.5 bg-[#23262b] text-white flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wide">Start New Request</span>
-              <button
-                type="button"
-                onClick={() => setShowNewRequestChooser(false)}
-                className="p-1 text-slate-300 hover:text-white cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="p-4 space-y-2.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowNewRequestChooser(false);
-                  startNewRequestFromBoq();
-                }}
-                className="w-full text-left p-3 border border-[#90c2ff] bg-[#f4f8ff] hover:bg-[#e7f1ff] rounded-[2px] cursor-pointer transition-colors"
-              >
-                <div className="text-xs font-bold text-[#004a99]">1. Purchase Request (BOQ → PQTO → PR)</div>
-                <div className="text-[11px] text-[#495057] mt-0.5">
-                  Opens a fresh BOQ document (preserving old BOQs) to add items, post to PQTO, and create a PR.
-                </div>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowNewRequestChooser(false);
-                  setShowNewRequestModal(true);
-                }}
-                className="w-full text-left p-3 border border-[#cfd5dc] bg-white hover:bg-[#f5f7f9] rounded-[2px] cursor-pointer transition-colors"
-              >
-                <div className="text-xs font-bold text-[#1f2328]">2. Material Withdrawal Request</div>
-                <div className="text-[11px] text-[#5c646d] mt-0.5">
-                  Request stock issuance / material withdrawal directly from warehouse inventory.
-                </div>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {showNewRequestModal && (
-        <NewRequestModal
-          key={currentUser?.id || activeRole}
-          activeRole={activeRole}
-          initialType="ISS"
-          requesterName={currentFullName}
-          pendingRequestCount={pendingPrCount}
-          maxPendingRequests={MAX_PENDING_REQUESTS}
-          nextRefDocNo={(() => {
-            const maxNum = prs.reduce((max, p) => {
-              const m = /^REF-REQ-(\d+)$/i.exec(p.refDocNo.trim());
-              return m ? Math.max(max, Number(m[1])) : max;
-            }, 0);
-            return `REF-REQ-${String(maxNum + 1).padStart(3, '0')}`;
-          })()}
-          existingRefDocNos={prs.map((p) => p.refDocNo.trim().toLowerCase()).filter(Boolean)}
-          businessUnit={businessUnit}
-          pqtos={pqtos}
-          stock={stock}
-          config={config}
-          onSubmitPr={(newPr) => {
-            setPrs((prev) => [newPr, ...prev]);
-            addLog(
-              'PR',
-              newPr.prNo,
-              newPr.status === 'Draft' ? 'Saved as Draft' : 'Submitted via New Request Form',
-              `Ref: ${newPr.refDocNo} | Items: ${newPr.items.length}`,
-              newPr.spName
-            );
-            if (newPr.status === 'Pending Approval') {
-              pushNotification(
-                'Approver',
-                'New PR Submitted',
-                `${newPr.prNo} from ${newPr.applicant} requires your approval.`
+        {showNewRequestModal && (
+          <NewRequestModal
+            key={currentUser?.id || activeRole}
+            activeRole={activeRole}
+            initialType="ISS"
+            requesterName={currentFullName}
+            pendingRequestCount={pendingPrCount}
+            maxPendingRequests={MAX_PENDING_REQUESTS}
+            nextRefDocNo={(() => {
+              const maxNum = prs.reduce((max, p) => {
+                const m = /^REF-REQ-(\d+)$/i.exec(p.refDocNo.trim());
+                return m ? Math.max(max, Number(m[1])) : max;
+              }, 0);
+              return `REF-REQ-${String(maxNum + 1).padStart(3, '0')}`;
+            })()}
+            existingRefDocNos={prs.map((p) => p.refDocNo.trim().toLowerCase()).filter(Boolean)}
+            businessUnit={businessUnit}
+            pqtos={pqtos}
+            stock={stock}
+            config={config}
+            onSubmitPr={(newPr) => {
+              setPrs((prev) => [newPr, ...prev]);
+              addLog(
+                'PR',
+                newPr.prNo,
+                newPr.status === 'Draft' ? 'Saved as Draft' : 'Submitted via New Request Form',
+                `Ref: ${newPr.refDocNo} | Items: ${newPr.items.length}`,
+                newPr.spName
               );
-            }
-            if (ROLE_MODULES[activeRole].includes('pr')) {
-              setActiveModule('pr');
-            }
-          }}
-          onSubmitWithdrawal={(newWd) => {
-            handlePostWithdrawal(newWd);
-            if (ROLE_MODULES[activeRole].includes('withdrawal')) {
-              setActiveModule('withdrawal');
-            }
-          }}
-          onSubmitTransfer={(newTr) => {
-            handlePostTransfer(newTr);
-            if (ROLE_MODULES[activeRole].includes('transfers')) {
-              setActiveModule('transfers');
-            }
-          }}
-          onClose={() => setShowNewRequestModal(false)}
-        />
-      )}
+              if (newPr.status === 'Pending Approval') {
+                pushNotification(
+                  'Approver',
+                  'New PR Submitted',
+                  `${newPr.prNo} from ${newPr.applicant} requires your approval.`
+                );
+              }
+              if (ROLE_MODULES[activeRole].includes('pr')) {
+                setActiveModule('pr');
+              }
+            }}
+            onSubmitWithdrawal={(newWd) => {
+              handlePostWithdrawal(newWd);
+              if (ROLE_MODULES[activeRole].includes('withdrawal')) {
+                setActiveModule('withdrawal');
+              }
+            }}
+            onSubmitTransfer={(newTr) => {
+              handlePostTransfer(newTr);
+              if (ROLE_MODULES[activeRole].includes('transfers')) {
+                setActiveModule('transfers');
+              }
+            }}
+            onClose={() => setShowNewRequestModal(false)}
+          />
+        )}
 
-      {showMyRequestsModal && (
-        <MyRequestsModal
-          activeRole={activeRole}
-          prs={visiblePrs}
-          pos={visiblePos}
-          withdrawals={visibleWithdrawals}
-          onNavigate={(mod) => {
-            if (allowedModules.includes(mod)) {
-              setActiveModule(mod);
-            }
-          }}
-          onOpenNewRequest={() => setShowNewRequestChooser(true)}
-          onClose={() => setShowMyRequestsModal(false)}
-        />
-      )}
+        {showMyRequestsModal && (
+          <MyRequestsModal
+            activeRole={activeRole}
+            prs={visiblePrs}
+            pos={visiblePos}
+            withdrawals={visibleWithdrawals}
+            onNavigate={(mod) => {
+              if (allowedModules.includes(mod)) {
+                setActiveModule(mod);
+              }
+            }}
+            onOpenNewRequest={() => setShowNewRequestChooser(true)}
+            onClose={() => setShowMyRequestsModal(false)}
+          />
+        )}
 
-      {showNewProjectModal && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-900/45 flex items-center justify-center p-4"
-          onClick={() => setShowNewProjectModal(false)}
-        >
+        {showNewProjectModal && (
           <div
-            className="bg-white border border-[#cfd5dc] rounded-[4px] shadow-xl w-full max-w-md overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-50 bg-slate-900/45 flex items-center justify-center p-4"
+            onClick={() => setShowNewProjectModal(false)}
           >
-            <div className="px-4 py-2.5 bg-[#f4f6f8] border-b border-[#cfd5dc] flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wide text-[#1f2328]">
-                Create New Project (Admin)
-              </span>
-              <button
-                type="button"
-                onClick={() => setShowNewProjectModal(false)}
-                className="p-1 text-[#5c646d] hover:text-[#1f2328] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="p-4 space-y-3 text-xs">
-              {newProjError && (
-                <div className="px-2.5 py-1.5 bg-[#fce8e6] border border-[#f5c2c0] text-[#c5221f] rounded-[2px] font-medium">
-                  {newProjError}
-                </div>
-              )}
-              <div>
-                <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">
-                  Project Code <span className="text-[#d5002b]">*</span>
-                </label>
-                <input
-                  value={newProjCode}
-                  onChange={(e) => setNewProjCode(e.target.value)}
-                  placeholder="e.g. PROJ-BLDG3"
-                  className="w-full h-8 px-2.5 border border-[#b9c0c8] rounded-[2px] font-mono uppercase"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">
-                  Project Name <span className="text-[#d5002b]">*</span>
-                </label>
-                <input
-                  value={newProjName}
-                  onChange={(e) => setNewProjName(e.target.value)}
-                  placeholder="e.g. Tower C - MEPF"
-                  className="w-full h-8 px-2.5 border border-[#b9c0c8] rounded-[2px]"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">
-                  Default Job / Project No. <span className="text-[#d5002b]">*</span>
-                </label>
-                <input
-                  value={newProjJobNo}
-                  onChange={(e) => setNewProjJobNo(e.target.value)}
-                  placeholder="e.g. JOB-2026-901"
-                  className="w-full h-8 px-2.5 border border-[#b9c0c8] rounded-[2px] font-mono uppercase"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">
-                  Initial BOQ Setup
-                </label>
-                <select
-                  value={newProjTemplate}
-                  onChange={(e) => setNewProjTemplate(e.target.value as 'blank' | 'sample')}
-                  className="w-full h-8 px-2 border border-[#b9c0c8] rounded-[2px] bg-white"
-                >
-                  <option value="blank">Blank BOQ (Start from Scratch / Upload Excel)</option>
-                  <option value="sample">Copy Sample BOQ Items</option>
-                </select>
-              </div>
-              <div className="flex justify-end gap-2 pt-2 border-t border-[#e5e8ec]">
+            <div
+              className="bg-white border border-[#cfd5dc] rounded-[4px] shadow-xl w-full max-w-md overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="px-4 py-2.5 bg-[#f4f6f8] border-b border-[#cfd5dc] flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wide text-[#1f2328]">
+                  Create New Project (Admin)
+                </span>
                 <button
                   type="button"
                   onClick={() => setShowNewProjectModal(false)}
-                  className="px-3 py-1.5 bg-white hover:bg-[#eef0f3] border border-[#b9c0c8] rounded-[2px] font-semibold text-[#1f2328] cursor-pointer"
+                  className="p-1 text-[#5c646d] hover:text-[#1f2328] cursor-pointer"
                 >
-                  Cancel
+                  <X className="w-4 h-4" />
                 </button>
-                <button
-                  type="button"
-                  onClick={handleCreateProject}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#0072ed] hover:bg-[#005ec4] text-white rounded-[2px] font-semibold cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" /> Create Project
-                </button>
+              </div>
+              <div className="p-4 space-y-3 text-xs">
+                {newProjError && (
+                  <div className="px-2.5 py-1.5 bg-[#fce8e6] border border-[#f5c2c0] text-[#c5221f] rounded-[2px] font-medium">
+                    {newProjError}
+                  </div>
+                )}
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">
+                    Project Code <span className="text-[#d5002b]">*</span>
+                  </label>
+                  <input
+                    value={newProjCode}
+                    onChange={(e) => setNewProjCode(e.target.value)}
+                    placeholder="e.g. PROJ-BLDG3"
+                    className="w-full h-8 px-2.5 border border-[#b9c0c8] rounded-[2px] font-mono uppercase"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">
+                    Project Name <span className="text-[#d5002b]">*</span>
+                  </label>
+                  <input
+                    value={newProjName}
+                    onChange={(e) => setNewProjName(e.target.value)}
+                    placeholder="e.g. Tower C - MEPF"
+                    className="w-full h-8 px-2.5 border border-[#b9c0c8] rounded-[2px]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">
+                    Default Job / Project No. <span className="text-[#d5002b]">*</span>
+                  </label>
+                  <input
+                    value={newProjJobNo}
+                    onChange={(e) => setNewProjJobNo(e.target.value)}
+                    placeholder="e.g. JOB-2026-901"
+                    className="w-full h-8 px-2.5 border border-[#b9c0c8] rounded-[2px] font-mono uppercase"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">
+                    Initial BOQ Setup
+                  </label>
+                  <select
+                    value={newProjTemplate}
+                    onChange={(e) => setNewProjTemplate(e.target.value as 'blank' | 'sample')}
+                    className="w-full h-8 px-2 border border-[#b9c0c8] rounded-[2px] bg-white"
+                  >
+                    <option value="blank">Blank BOQ (Start from Scratch / Upload Excel)</option>
+                    <option value="sample">Copy Sample BOQ Items</option>
+                  </select>
+                </div>
+                <div className="flex justify-end gap-2 pt-2 border-t border-[#e5e8ec]">
+                  <button
+                    type="button"
+                    onClick={() => setShowNewProjectModal(false)}
+                    className="px-3 py-1.5 bg-white hover:bg-[#eef0f3] border border-[#b9c0c8] rounded-[2px] font-semibold text-[#1f2328] cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCreateProject}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#0072ed] hover:bg-[#005ec4] text-white rounded-[2px] font-semibold cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Create Project
+                  </button>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      )}
-      <CommandPalette
-        isOpen={showCommandPalette}
-        onClose={() => setShowCommandPalette(false)}
-        navItems={visibleNavItems}
-        favorites={favoriteModules}
-        recentDocs={recentDocs}
-        prs={visiblePrs}
-        pos={visiblePos}
-        receivings={receivings}
-        withdrawals={visibleWithdrawals}
-        stock={stock}
-        onNavigate={(mod) => {
-          if (allowedModules.includes(mod)) setActiveModule(mod);
-        }}
-        onOpenNewRequest={() => {
+        )}
+        <CommandPalette
+          isOpen={showCommandPalette}
+          onClose={() => setShowCommandPalette(false)}
+          navItems={visibleNavItems}
+          favorites={favoriteModules}
+          recentDocs={recentDocs}
+          prs={visiblePrs}
+          pos={visiblePos}
+          receivings={receivings}
+          withdrawals={visibleWithdrawals}
+          stock={stock}
+          onNavigate={(mod) => {
+            if (allowedModules.includes(mod)) setActiveModule(mod);
+          }}
+          onOpenNewRequest={() => {
             setBoqRequestPrompt(true);
             setActiveModule('boq');
           }}
-        onTrackDoc={(docNo) => {
-          recordRecentDoc(docNo);
-          if (allowedModules.includes('tracking')) {
-            setTrackingQuery(docNo);
-            setActiveModule('tracking');
-          }
-        }}
-      />
-    </div>
+          onTrackDoc={(docNo) => {
+            recordRecentDoc(docNo);
+            if (allowedModules.includes('tracking')) {
+              setTrackingQuery(docNo);
+              setActiveModule('tracking');
+            }
+          }}
+        />
+      </div>
     </QuickTrackProvider>
   );
 }

@@ -53,6 +53,7 @@ const PQTO_COL_DEFAULTS: Record<string, number> = {
   qty: 96,
   ordered: 96,
   rem: 110,
+  status: 175,
 };
 const PQTO_COL_KEYS = Object.keys(PQTO_COL_DEFAULTS);
 
@@ -127,6 +128,51 @@ export function PqtoModule({
   const selectedPqtoItems = activePqto
     ? activePqto.items.filter((it) => selectedLines.includes(it.boqItemId))
     : [];
+
+  const getLinePrStatus = (it: PqtoRecord['items'][number]) => {
+    if (!activePqto) return { kind: 'none' as const, label: 'No PR yet', badgeClass: 'bg-[#fff4e5] text-[#8a4b00] border-[#f5c27a]' };
+    const matchingPrs = prs.filter(
+      (p) =>
+        p.pqtoNo === activePqto.pqtoNo &&
+        p.items.some((l) => l.itemCode.trim().toUpperCase() === it.itemCode.trim().toUpperCase())
+    );
+    if (matchingPrs.length === 0) {
+      return {
+        kind: 'none' as const,
+        label: 'Left Behind (No PR)',
+        badgeClass: 'bg-[#fff4e5] text-[#8a4b00] border-[#f5c27a]',
+      };
+    }
+    const prio: PrRecord['status'][] = ['Converted to PO', 'Approved', 'Pending Approval', 'Draft', 'Rejected'];
+    const best =
+      prio.map((st) => matchingPrs.find((p) => p.status === st)).find(Boolean) || matchingPrs[0];
+    if (best.status === 'Converted to PO') {
+      return { kind: 'done' as const, label: `Done · PO (${best.prNo})`, badgeClass: 'bg-[#e6f4ea] text-[#137333] border-[#a8dab5]' };
+    }
+    if (best.status === 'Approved') {
+      return { kind: 'done' as const, label: `Approved (${best.prNo})`, badgeClass: 'bg-[#e6f4ea] text-[#137333] border-[#a8dab5]' };
+    }
+    if (best.status === 'Pending Approval') {
+      return { kind: 'pending' as const, label: `Pending Appr (${best.prNo})`, badgeClass: 'bg-[#fef7e0] text-[#b06000] border-[#f6d48a]' };
+    }
+    if (best.status === 'Draft') {
+      return { kind: 'pending' as const, label: `Draft PR (${best.prNo})`, badgeClass: 'bg-[#e7f1ff] text-[#004a99] border-[#90c2ff]' };
+    }
+    return { kind: 'rejected' as const, label: `Rejected (${best.prNo})`, badgeClass: 'bg-[#fce8e6] text-[#c5221f] border-[#f5c2c0]' };
+  };
+
+  const statusCounts = filteredItems.reduce(
+    (acc, it) => {
+      const st = getLinePrStatus(it);
+      acc[st.kind] += 1;
+      return acc;
+    },
+    { done: 0, pending: 0, rejected: 0, none: 0 }
+  );
+  const needsActionLines = filteredItems.filter((it) => {
+    const k = getLinePrStatus(it).kind;
+    return k === 'none' || k === 'rejected';
+  });
 
   const handleAddPqtoItem = (e: React.FormEvent) => {
     e.preventDefault();
@@ -486,6 +532,40 @@ export function PqtoModule({
           </div>
         )}
 
+        {/* Per-item Process Status Summary Strip */}
+        {activePqto && filteredItems.length > 0 && (
+          <div className="px-3 py-1.5 bg-[#fafbfd] border-b border-[#cfd5dc] flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-semibold text-[#1f2328]">Item Status:</span>
+              <span className="px-1.5 py-0.5 rounded-[2px] border bg-[#e6f4ea] text-[#137333] border-[#a8dab5] font-semibold">
+                {statusCounts.done} Approved / Done
+              </span>
+              <span className="px-1.5 py-0.5 rounded-[2px] border bg-[#e7f1ff] text-[#004a99] border-[#90c2ff] font-semibold">
+                {statusCounts.pending} In PR (Draft/Pending)
+              </span>
+              {statusCounts.rejected > 0 && (
+                <span className="px-1.5 py-0.5 rounded-[2px] border bg-[#fce8e6] text-[#c5221f] border-[#f5c2c0] font-semibold">
+                  {statusCounts.rejected} Not Approved (Rejected)
+                </span>
+              )}
+              {statusCounts.none > 0 && (
+                <span className="px-1.5 py-0.5 rounded-[2px] border bg-[#fff4e5] text-[#8a4b00] border-[#f5c27a] font-semibold">
+                  {statusCounts.none} Left Behind (No PR)
+                </span>
+              )}
+            </div>
+            {needsActionLines.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setSelectedLines(needsActionLines.map((it) => it.boqItemId))}
+                className="px-2 py-0.5 bg-[#fff4e5] hover:bg-[#ffe8c7] text-[#8a4b00] border border-[#f5c27a] rounded-[2px] font-semibold cursor-pointer"
+              >
+                Select Left-Behind / Rejected ({needsActionLines.length})
+              </button>
+            )}
+          </div>
+        )}
+
         {/* Data Grid */}
         <div className="overflow-x-auto">
           <table
@@ -511,7 +591,8 @@ export function PqtoModule({
                 {th('uom', 'PQTO UOM', 'bg-[#e7f1ff] text-[#004a99]')}
                 {th('qty', 'PQTO Qty', 'bg-[#e7f1ff] text-[#004a99] text-right')}
                 {th('ordered', 'PR Ordered', 'text-right')}
-                <th className="px-2.5 py-1.5 font-semibold text-right">Remaining</th>
+                {th('rem', 'Remaining', 'text-right')}
+                <th className="px-2.5 py-1.5 font-semibold">PR / Process Status</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#d5dbe2]">
@@ -565,10 +646,20 @@ export function PqtoModule({
                       <td className="px-2.5 py-1.5 text-right text-[#495057] border-r border-[#e5e8ec] align-top">
                         {it.prOrderedQty}
                       </td>
-                      <td className="px-2.5 py-1.5 text-right font-bold align-top">
+                      <td className="px-2.5 py-1.5 text-right font-bold border-r border-[#e5e8ec] align-top">
                         <span className={remaining > 0 ? 'text-[#137333]' : 'text-[#9aa0a6]'}>
                           {remaining} {it.pqtoUom}
                         </span>
+                      </td>
+                      <td className="px-2 py-1.5 align-top">
+                        {(() => {
+                          const st = getLinePrStatus(it);
+                          return (
+                            <span className={`inline-block px-1.5 py-0.5 text-[10px] font-semibold rounded-[2px] border whitespace-nowrap ${st.badgeClass}`}>
+                              {st.label}
+                            </span>
+                          );
+                        })()}
                       </td>
                     </tr>
                   </React.Fragment>
