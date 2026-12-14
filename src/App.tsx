@@ -36,6 +36,7 @@ import type {
   PoRecord,
   PqtoRecord,
   ProcessPhaseConfig,
+  ProjectDefinition,
   PrRecord,
   ReceivingRecord,
   RequiredFieldConfig,
@@ -44,10 +45,12 @@ import type {
   StockAdjustmentRecord,
   StockTransferRecord,
   TransactionLog,
+  UomMasterRecord,
   UserAccount,
   UserGroup,
   UserRole,
   VendorRecord,
+  WarehouseRecord,
   WarehouseStock,
   WithdrawalRecord,
 } from './types/erp';
@@ -68,7 +71,9 @@ import {
   INITIAL_SMTP_CONFIG,
   INITIAL_STOCK,
   INITIAL_TRANSFERS,
+  INITIAL_UOMS,
   INITIAL_VENDORS,
+  INITIAL_WAREHOUSES,
   INITIAL_WITHDRAWALS,
 } from './data/seedData';
 import { BoqModule } from './components/BoqModule';
@@ -94,6 +99,8 @@ import { computeBoqSections, isTransactionalBoqItem } from './utils/boq';
 import { ItemMasterModule } from './components/ItemMasterModule';
 import { buildInitialItemMaster } from './utils/itemMaster';
 import { canAccessSite, getUserSites } from './utils/sites';
+import { MasterDataModule } from './components/MasterDataModule';
+import { pickCell } from './utils/excelUpload';
 
 interface NavGroup {
   group: string;
@@ -141,6 +148,7 @@ const NAV_GROUPS: NavGroup[] = [
     group: 'Tracking & Audit',
     items: [
       { key: 'tracking', code: 'TRK', label: 'End-to-End Tracking', icon: Route },
+      { key: 'masterdata', code: 'MDR', label: 'Master Data', icon: Database },
       { key: 'workflow', code: 'WFL', label: 'Process Designer', icon: GitFork },
       { key: 'logs', code: 'LOG', label: 'Transaction Logs', icon: History },
       { key: 'users', code: 'USR', label: 'User Manager', icon: Users },
@@ -151,12 +159,12 @@ const NAV_GROUPS: NavGroup[] = [
 const ALL_NAV_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
 
 const ROLE_MODULES: Record<UserRole, ModuleKey[]> = {
-  'Applicant/Requestor': ['dashboard', 'pr', 'withdrawal', 'tracking'],
-  'REQ Approver': ['dashboard', 'boq', 'pqto', 'pr', 'rfq', 'po', 'tracking', 'logs'],
-  'PO Approver': ['dashboard', 'boq', 'pqto', 'pr', 'rfq', 'po', 'invoices', 'tracking', 'logs'],
-  'Warehouse Manager': ['dashboard', 'items', 'receiving', 'withdrawal', 'transfers', 'po', 'tracking', 'logs'],
-  'Purchaser': ['dashboard', 'boq', 'pqto', 'pr', 'rfq', 'po', 'items', 'invoices', 'transfers', 'tracking', 'logs'],
-  'Admin': ['dashboard', 'boq', 'pqto', 'pr', 'rfq', 'po', 'items', 'receiving', 'invoices', 'withdrawal', 'transfers', 'tracking', 'logs', 'users'],
+  'Applicant/Requestor': ['dashboard', 'boq', 'pr', 'withdrawal', 'tracking'],
+  'REQ Approver': ['dashboard', 'boq', 'pqto', 'pr', 'rfq', 'po', 'masterdata', 'tracking', 'logs'],
+  'PO Approver': ['dashboard', 'boq', 'pqto', 'pr', 'rfq', 'po', 'invoices', 'masterdata', 'tracking', 'logs'],
+  'Warehouse Manager': ['dashboard', 'boq', 'items', 'receiving', 'withdrawal', 'transfers', 'po', 'masterdata', 'tracking', 'logs'],
+  'Purchaser': ['dashboard', 'boq', 'pqto', 'pr', 'rfq', 'po', 'items', 'invoices', 'transfers', 'masterdata', 'tracking', 'logs'],
+  'Admin': ['dashboard', 'boq', 'pqto', 'pr', 'rfq', 'po', 'items', 'receiving', 'invoices', 'withdrawal', 'transfers', 'masterdata', 'tracking', 'logs', 'users'],
 };
 
 const ROLE_DEFAULT_MODULE: Record<UserRole, ModuleKey> = {
@@ -167,12 +175,6 @@ const ROLE_DEFAULT_MODULE: Record<UserRole, ModuleKey> = {
   'Purchaser': 'po',
   'Admin': 'transfers',
 };
-
-interface ProjectDefinition {
-  code: string;
-  name: string;
-  jobNo: string;
-}
 
 const DEFAULT_PROJECTS: ProjectDefinition[] = [
   { code: 'PROJ-TWRB', name: 'Tower B', jobNo: 'JOB-2026-884' },
@@ -278,6 +280,8 @@ export function App() {
     INITIAL_ITEM_MASTER
   );
   const [projects, setProjects] = useCachedState<ProjectDefinition[]>('projects', DEFAULT_PROJECTS);
+  const [warehouses, setWarehouses] = useCachedState<WarehouseRecord[]>('warehouses', INITIAL_WAREHOUSES);
+  const [uoms, setUoms] = useCachedState<UomMasterRecord[]>('uoms', INITIAL_UOMS);
   const [projectWorkspaces, setProjectWorkspaces] = useCachedState<
     Record<string, { boqItems: BoqItem[]; pqtos: PqtoRecord[]; boqStatus: 'Draft' | 'Posted' }>
   >('projectWorkspaces', {});
@@ -314,6 +318,8 @@ export function App() {
     setAdjustments(INITIAL_ADJUSTMENTS);
     setItemMaster(INITIAL_ITEM_MASTER);
     setProjects(DEFAULT_PROJECTS);
+    setWarehouses(INITIAL_WAREHOUSES);
+    setUoms(INITIAL_UOMS);
     setProjectWorkspaces({});
   };
 
@@ -322,6 +328,7 @@ export function App() {
   const [selectedPrForPo, setSelectedPrForPo] = useState<string | undefined>(undefined);
   const [selectedPoForReceiving, setSelectedPoForReceiving] = useState<string | undefined>(undefined);
   const [showNewRequestModal, setShowNewRequestModal] = useState(false);
+  const [boqRequestPrompt, setBoqRequestPrompt] = useState(false);
   const [showMyRequestsModal, setShowMyRequestsModal] = useState(false);
   const [showNewProjectModal, setShowNewProjectModal] = useState(false);
   const [newProjCode, setNewProjCode] = useState('');
@@ -893,9 +900,12 @@ export function App() {
           {/* Quick New Request Form Button (Desktop/Tablet; on Mobile it's the center Bottom Bar action) */}
           <button
             type="button"
-            onClick={() => setShowNewRequestModal(true)}
+            onClick={() => {
+              setBoqRequestPrompt(true);
+              setActiveModule('boq');
+            }}
             className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#1976d2] hover:bg-[#1565c0] text-white text-xs font-semibold rounded-md cursor-pointer shadow-xs"
-            title="Open New Request Form (Purchase Requisition or Material Withdrawal)"
+            title="Start New Request from BOQ (create PR or add to existing PR)"
           >
             <FilePlus2 className="w-3.5 h-3.5" />
             <span>New Request</span>
@@ -1319,7 +1329,10 @@ export function App() {
                 onNavigate={(mod) => {
                   if (allowedModules.includes(mod)) setActiveModule(mod);
                 }}
-                onOpenNewRequest={() => setShowNewRequestModal(true)}
+                onOpenNewRequest={() => {
+                  setBoqRequestPrompt(true);
+                  setActiveModule('boq');
+                }}
                 onBulkApprovePrs={(ids) => ids.forEach(handleApprovePr)}
                 onBulkApprovePos={(ids) => ids.forEach(handleApprovePo)}
                 onBulkApproveWds={(ids) => ids.forEach(handleApproveWithdrawal)}
@@ -1376,6 +1389,198 @@ export function App() {
                 onPostToPqto={handlePostBoqToPqto}
                 onAddLog={addLog}
                 activeRole={activeRole}
+                prs={visiblePrs}
+                startedFromNewRequest={boqRequestPrompt}
+                onDismissNewRequestPrompt={() => setBoqRequestPrompt(false)}
+                onCreatePrFromBoq={(selectedItems, submitImmediately) => {
+                  const maxNum = prs.reduce((max, p) => {
+                    const m = /^REF-REQ-(\d+)$/i.exec(p.refDocNo.trim());
+                    return m ? Math.max(max, Number(m[1])) : max;
+                  }, 0);
+                  const nextRef = `REF-REQ-${String(maxNum + 1).padStart(3, '0')}`;
+                  const prNo = `PR-2026-${Math.floor(Math.random() * 400 + 700)}`;
+                  const newPr: PrRecord = {
+                    id: `pr-boq-${Date.now()}`,
+                    prNo,
+                    pqtoNo: pqtos[0]?.pqtoNo || 'PQTO-2026-001',
+                    refDocNo: nextRef,
+                    jobNo: projects.find((p) => p.code === businessUnit)?.jobNo || 'JOB-2026-884',
+                    applicant: currentFullName,
+                    spName: 'SP-MECH-ALPHA',
+                    status: submitImmediately ? 'Pending Approval' : 'Draft',
+                    createdAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
+                    attachments: [],
+                    items: selectedItems.map((it, idx) => {
+                      const qty = it.pqtoQty > 0 ? it.pqtoQty : Math.max(1, it.boqQty);
+                      return {
+                        id: `prli-boq-${Date.now()}-${idx}`,
+                        itemCode: it.itemCode,
+                        description: it.description,
+                        uom: it.pqtoUom || it.boqUom || 'PC/s',
+                        pqtoQty: qty,
+                        requestedQty: qty,
+                        assignedLocation: it.assignedLocation || 'Site Central Laydown Yard',
+                      };
+                    }),
+                  };
+                  setPrs((prev) => [newPr, ...prev]);
+                  addLog(
+                    'PR',
+                    prNo,
+                    submitImmediately ? 'Submitted from BOQ' : 'Draft Created from BOQ',
+                    `Ref: ${nextRef} | Items: ${newPr.items.length}`,
+                    newPr.spName
+                  );
+                  if (submitImmediately) {
+                    pushNotification(
+                      'Approver',
+                      'New PR Submitted from BOQ',
+                      `${prNo} (${nextRef}) from ${currentFullName} requires approval.`
+                    );
+                  }
+                  setBoqRequestPrompt(false);
+                  if (allowedModules.includes('pr')) {
+                    setActiveModule('pr');
+                  }
+                }}
+                onAddItemsToPrFromBoq={(targetPrId, selectedItems) => {
+                  const target = prs.find((p) => p.id === targetPrId);
+                  if (!target) return;
+                  setPrs((prev) =>
+                    prev.map((p) => {
+                      if (p.id !== targetPrId) return p;
+                      const nextItems = [...p.items];
+                      selectedItems.forEach((it, idx) => {
+                        const qty = it.pqtoQty > 0 ? it.pqtoQty : Math.max(1, it.boqQty);
+                        const existing = nextItems.find(
+                          (l) =>
+                            l.itemCode.toLowerCase() === it.itemCode.toLowerCase() &&
+                            l.assignedLocation.toLowerCase() === (it.assignedLocation || '').toLowerCase()
+                        );
+                        if (existing) {
+                          existing.requestedQty += qty;
+                          existing.pqtoQty = Math.max(existing.pqtoQty, existing.requestedQty);
+                        } else {
+                          nextItems.push({
+                            id: `prli-boq-${Date.now()}-${idx}`,
+                            itemCode: it.itemCode,
+                            description: it.description,
+                            uom: it.pqtoUom || it.boqUom || 'PC/s',
+                            pqtoQty: qty,
+                            requestedQty: qty,
+                            assignedLocation: it.assignedLocation || 'Site Central Laydown Yard',
+                          });
+                        }
+                      });
+                      return { ...p, items: nextItems };
+                    })
+                  );
+                  addLog(
+                    'PR',
+                    target.prNo,
+                    'Added BOQ Items to PR',
+                    `Appended ${selectedItems.length} BOQ item(s) to ${target.prNo} (${target.refDocNo})`
+                  );
+                }}
+                onReuploadPrExcelFromBoq={(rows, fallbackPrId) => {
+                  const firstPrNo = rows.map((r) => pickCell(r, ['prno', 'pr'])).find(Boolean) || '';
+                  const firstRef = rows.map((r) => pickCell(r, ['refdocno', 'refdoc', 'reference', 'prref'])).find(Boolean) || '';
+                  const matchedPr =
+                    prs.find(
+                      (p) =>
+                        (firstPrNo && p.prNo.toLowerCase() === firstPrNo.toLowerCase()) ||
+                        (firstRef && p.refDocNo.toLowerCase() === firstRef.toLowerCase())
+                    ) || (fallbackPrId ? prs.find((p) => p.id === fallbackPrId) : undefined);
+
+                  const parsedItems = rows
+                    .map((r, idx) => {
+                      const itemCode = pickCell(r, ['itemcode', 'code', 'item']).toUpperCase();
+                      const description = pickCell(r, ['description', 'desc', 'itemdescription']);
+                      if (!itemCode || !description) return null;
+                      const uom = pickCell(r, ['boquom', 'uom', 'pqtouom']) || 'PC/s';
+                      const qtyRaw = Number(pickCell(r, ['requestedqty', 'qty', 'pqtoqty', 'boqqty']) || 1);
+                      const qty = Number.isFinite(qtyRaw) && qtyRaw > 0 ? qtyRaw : 1;
+                      const assignedLocation =
+                        pickCell(r, ['assignedlocation', 'location']) || 'Site Central Laydown Yard';
+                      return {
+                        id: `prli-xls-${Date.now()}-${idx}`,
+                        itemCode,
+                        description,
+                        uom,
+                        pqtoQty: qty,
+                        requestedQty: qty,
+                        assignedLocation,
+                      };
+                    })
+                    .filter((x): x is NonNullable<typeof x> => x !== null);
+
+                  if (parsedItems.length === 0) {
+                    return 'No valid item rows found in uploaded Excel (requires Item Code & Description).';
+                  }
+
+                  if (matchedPr) {
+                    setPrs((prev) =>
+                      prev.map((p) => {
+                        if (p.id !== matchedPr.id) return p;
+                        const merged = [...p.items];
+                        parsedItems.forEach((ni) => {
+                          const existingIdx = merged.findIndex(
+                            (e) =>
+                              e.itemCode.toLowerCase() === ni.itemCode.toLowerCase() &&
+                              e.assignedLocation.toLowerCase() === ni.assignedLocation.toLowerCase()
+                          );
+                          if (existingIdx >= 0) {
+                            merged[existingIdx] = {
+                              ...merged[existingIdx],
+                              description: ni.description,
+                              uom: ni.uom,
+                              requestedQty: ni.requestedQty,
+                              pqtoQty: Math.max(merged[existingIdx].pqtoQty, ni.requestedQty),
+                            };
+                          } else {
+                            merged.push(ni);
+                          }
+                        });
+                        return { ...p, items: merged };
+                      })
+                    );
+                    addLog(
+                      'PR',
+                      matchedPr.prNo,
+                      'Re-uploaded PR Excel (Same PR Ref)',
+                      `Updated/added ${parsedItems.length} item(s) under ${matchedPr.prNo} (${matchedPr.refDocNo})`
+                    );
+                    return `Updated ${matchedPr.prNo} (${matchedPr.refDocNo}) with ${parsedItems.length} item(s) from Excel.`;
+                  }
+
+                  const prNo = firstPrNo || `PR-2026-${Math.floor(Math.random() * 400 + 700)}`;
+                  const maxNum = prs.reduce((max, p) => {
+                    const m = /^REF-REQ-(\d+)$/i.exec(p.refDocNo.trim());
+                    return m ? Math.max(max, Number(m[1])) : max;
+                  }, 0);
+                  const refDocNo = firstRef || `REF-REQ-${String(maxNum + 1).padStart(3, '0')}`;
+                  const created: PrRecord = {
+                    id: `pr-xls-${Date.now()}`,
+                    prNo,
+                    pqtoNo: pqtos[0]?.pqtoNo || 'PQTO-2026-001',
+                    refDocNo,
+                    jobNo: projects.find((p) => p.code === businessUnit)?.jobNo || 'JOB-2026-884',
+                    applicant: currentFullName,
+                    spName: 'SP-MECH-ALPHA',
+                    status: 'Draft',
+                    createdAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
+                    attachments: [],
+                    items: parsedItems,
+                  };
+                  setPrs((prev) => [created, ...prev]);
+                  addLog(
+                    'PR',
+                    prNo,
+                    'Created PR from Excel Re-upload',
+                    `Ref: ${refDocNo} | Items: ${parsedItems.length}`
+                  );
+                  return `Created Draft ${prNo} (${refDocNo}) with ${parsedItems.length} item(s) from Excel.`;
+                }}
               />
             )}
 
@@ -1531,6 +1736,27 @@ export function App() {
               />
             )}
 
+            {activeModule === 'masterdata' && (
+              <MasterDataModule
+                stock={stock}
+                setStock={setStock}
+                vendors={vendors}
+                setVendors={setVendors}
+                warehouses={warehouses}
+                setWarehouses={setWarehouses}
+                projects={projects}
+                setProjects={setProjects}
+                uoms={uoms}
+                setUoms={setUoms}
+                canEdit={
+                  activeRole === 'Admin' ||
+                  activeRole === 'Purchaser' ||
+                  activeRole === 'Warehouse Manager'
+                }
+                onAddLog={addLog}
+              />
+            )}
+
             {activeModule === 'workflow' && (
               <ProcessDesignerModule
                 phases={processPhases}
@@ -1545,7 +1771,10 @@ export function App() {
                 withdrawals={visibleWithdrawals}
                 stock={stock}
                 transfers={transfers}
-                onOpenNewRequest={() => setShowNewRequestModal(true)}
+                onOpenNewRequest={() => {
+                  setBoqRequestPrompt(true);
+                  setActiveModule('boq');
+                }}
                 onNavigate={(mod) => {
                   if (allowedModules.includes(mod)) {
                     setActiveModule(mod);
@@ -1640,7 +1869,10 @@ export function App() {
               <div className="flex items-center justify-center">
                 <button
                   type="button"
-                  onClick={() => setShowNewRequestModal(true)}
+                  onClick={() => {
+                    setBoqRequestPrompt(true);
+                    setActiveModule('boq');
+                  }}
                   className="flex flex-col items-center justify-center -mt-4 w-13 h-13 rounded-full bg-[#1976d2] hover:bg-[#1565c0] text-white shadow-lg border-4 border-[#f5f7fb] cursor-pointer"
                   title="New Request"
                 >
@@ -1741,7 +1973,10 @@ export function App() {
               setActiveModule(mod);
             }
           }}
-          onOpenNewRequest={() => setShowNewRequestModal(true)}
+          onOpenNewRequest={() => {
+            setBoqRequestPrompt(true);
+            setActiveModule('boq');
+          }}
           onClose={() => setShowMyRequestsModal(false)}
         />
       )}
@@ -1853,7 +2088,10 @@ export function App() {
         onNavigate={(mod) => {
           if (allowedModules.includes(mod)) setActiveModule(mod);
         }}
-        onOpenNewRequest={() => setShowNewRequestModal(true)}
+        onOpenNewRequest={() => {
+            setBoqRequestPrompt(true);
+            setActiveModule('boq');
+          }}
         onTrackDoc={(docNo) => {
           recordRecentDoc(docNo);
           if (allowedModules.includes('tracking')) {

@@ -3,6 +3,7 @@ import type { UserRole } from '../types/erp';
 import {
   ArrowRight,
   CheckCircle2,
+  ClipboardList,
   Columns,
   Copy,
   Download,
@@ -16,7 +17,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import type { BoqItem } from '../types/erp';
+import type { BoqItem, PrRecord } from '../types/erp';
 import { ITEMIZED_FITTINGS_PRESET } from '../data/seedData';
 import { StatusBadge } from './SharedUI';
 import { BoqPrintModal } from './BoqPrintModal';
@@ -33,6 +34,7 @@ import { AutoGrowTextarea, ColumnResizer } from './ResizableColumns';
 import { useColumnWidths } from '../utils/useColumnWidths';
 
 const BOQ_COL_DEFAULTS: Record<string, number> = {
+  select: 36,
   line: 44,
   code: 140,
   desc: 420,
@@ -54,6 +56,12 @@ interface BoqModuleProps {
   onPostToPqto: () => void;
   onAddLog: (module: string, docNo: string, action: string, comments: string) => void;
   activeRole?: UserRole;
+  prs?: PrRecord[];
+  onCreatePrFromBoq?: (selectedItems: BoqItem[], submitImmediately: boolean) => void;
+  onAddItemsToPrFromBoq?: (targetPrId: string, selectedItems: BoqItem[]) => void;
+  onReuploadPrExcelFromBoq?: (rows: Record<string, string>[], fallbackPrId?: string) => string;
+  startedFromNewRequest?: boolean;
+  onDismissNewRequestPrompt?: () => void;
 }
 
 export function BoqModule({
@@ -64,6 +72,12 @@ export function BoqModule({
   onPostToPqto,
   onAddLog,
   activeRole,
+  prs = [],
+  onCreatePrFromBoq,
+  onAddItemsToPrFromBoq,
+  onReuploadPrExcelFromBoq,
+  startedFromNewRequest,
+  onDismissNewRequestPrompt,
 }: BoqModuleProps) {
   const canEdit = activeRole !== 'Applicant/Requestor' && activeRole !== undefined;
   const [arrangementMode, setArrangementMode] = useState<'boq-order' | 'master-code'>('boq-order');
@@ -75,6 +89,8 @@ export function BoqModule({
   const [toast, setToast] = useState<string | null>(null);
   const [showSectionPicker, setShowSectionPicker] = useState(false);
   const [sectionName, setSectionName] = useState(BOQ_SECTION_PRESETS[1]);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [targetPrId, setTargetPrId] = useState<string>('');
   const cols = useColumnWidths('boq-grid', BOQ_COL_DEFAULTS);
 
   const notify = (msg: string) => {
@@ -371,6 +387,7 @@ export function BoqModule({
   const sectionOf = computeBoqSections(items);
 
   const colKeys = [
+    'select',
     'line',
     'code',
     'desc',
@@ -384,6 +401,80 @@ export function BoqModule({
     'action',
   ];
   const visibleColCount = colKeys.length;
+  const selectableItems = displayedItems.filter(
+    (it) => !it.isBlankRow && !it.isSectionHeader && !it.isWorksRelated && !it.isLegacyFittingsRow && it.itemCode.trim() !== ''
+  );
+  const selectedItems = selectableItems.filter((it) => selectedIds.includes(it.id));
+  const allSelectableChecked =
+    selectableItems.length > 0 && selectableItems.every((it) => selectedIds.includes(it.id));
+  const editablePrs = prs.filter((p) => p.status === 'Draft' || p.status === 'Pending Approval' || p.status === 'Rejected');
+  const activeTargetPr = editablePrs.find((p) => p.id === targetPrId) || editablePrs[0];
+
+  const handleToggleSelectAll = () => {
+    if (allSelectableChecked) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(selectableItems.map((it) => it.id));
+    }
+  };
+
+  const handleToggleRow = (id: string) => {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const handleExtractPrExcel = () => {
+    const sourceItems = selectedItems.length > 0 ? selectedItems : selectableItems;
+    const prNo = activeTargetPr?.prNo || '';
+    const refDocNo = activeTargetPr?.refDocNo || '';
+    const headers = [
+      'PR No.',
+      'Ref Doc No.',
+      'Item Code',
+      'Description',
+      'BOQ UOM',
+      'Requested Qty',
+      'Assigned Location',
+      'Cost Center',
+      'Remarks',
+    ];
+    const rows = sourceItems.map((it) => [
+      prNo,
+      refDocNo,
+      it.itemCode,
+      it.description,
+      it.pqtoUom || it.boqUom || 'PC/s',
+      it.pqtoQty > 0 ? it.pqtoQty : it.boqQty,
+      it.assignedLocation || 'Site Central Laydown Yard',
+      it.costCenter || '',
+      it.remarks || '',
+    ]);
+    const fileLabel = prNo ? `${prNo}-boq-extract.xlsx` : 'boq-pr-extract.xlsx';
+    exportRowsToExcel(fileLabel, 'PR Items', headers, rows);
+    notify(
+      prNo
+        ? `Extracted ${rows.length} item(s) to ${fileLabel} with PR Ref ${prNo} (${refDocNo}).`
+        : `Extracted ${rows.length} BOQ item(s) to ${fileLabel}. Fill PR No./Ref Doc No. or select a PR when re-uploading.`
+    );
+  };
+
+  const handleReuploadPrExcel = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !onReuploadPrExcelFromBoq) return;
+    try {
+      const { rows } = await parseSpreadsheetFile(file);
+      if (rows.length === 0) {
+        notify('Uploaded Excel file is empty.');
+        e.target.value = '';
+        return;
+      }
+      const msg = onReuploadPrExcelFromBoq(rows, activeTargetPr?.id);
+      notify(msg);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Failed to parse PR Excel file.');
+    }
+    e.target.value = '';
+  };
+
   const th = (key: string, label: React.ReactNode, extra = '') => (
     <th className={`relative px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] ${extra}`}>
       <div className="truncate">{label}</div>
@@ -397,6 +488,112 @@ export function BoqModule({
         <div className="bg-[#e6f4ea] border border-[#a8dab5] text-[#137333] px-3 py-1.5 rounded-[2px] text-xs font-medium flex items-center gap-2">
           <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
           {toast}
+        </div>
+      )}
+
+      {startedFromNewRequest && (
+        <div className="bg-[#e7f1ff] border border-[#90c2ff] text-[#004a99] px-3 py-2 rounded-[2px] text-xs flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span className="font-bold">New Request (Started from BOQ):</span> Select BOQ items below to create a new Purchase Requisition, add items to an existing PR, or extract/re-upload Excel using the same PR reference.
+          </div>
+          {onDismissNewRequestPrompt && (
+            <button
+              type="button"
+              onClick={onDismissNewRequestPrompt}
+              className="px-2 py-0.5 text-[11px] font-semibold bg-white border border-[#90c2ff] rounded-[2px] cursor-pointer hover:bg-[#f0f7ff]"
+            >
+              Dismiss
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* BOQ -> PR Direct Request & Excel Re-upload Bar */}
+      {(onCreatePrFromBoq || onAddItemsToPrFromBoq || onReuploadPrExcelFromBoq) && (
+        <div className="bg-[#f8fafc] border border-[#cfd5dc] rounded-[2px] px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase text-[#1f2328] mr-1">
+              <ClipboardList className="w-3.5 h-3.5 text-[#0072ed]" />
+              BOQ → PR Request ({selectedItems.length} selected)
+            </span>
+            {onCreatePrFromBoq && (
+              <>
+                <button
+                  type="button"
+                  disabled={selectedItems.length === 0}
+                  onClick={() => {
+                    onCreatePrFromBoq(selectedItems, false);
+                    setSelectedIds([]);
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-[#eef0f3] disabled:opacity-45 text-[#1f2328] border border-[#b9c0c8] text-[11px] font-semibold rounded-[2px] cursor-pointer disabled:cursor-not-allowed"
+                >
+                  <Plus className="w-3 h-3 text-[#0072ed]" /> New Draft PR
+                </button>
+                <button
+                  type="button"
+                  disabled={selectedItems.length === 0}
+                  onClick={() => {
+                    onCreatePrFromBoq(selectedItems, true);
+                    setSelectedIds([]);
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#0072ed] hover:bg-[#005ec4] disabled:opacity-45 text-white text-[11px] font-semibold rounded-[2px] cursor-pointer disabled:cursor-not-allowed"
+                >
+                  <ArrowRight className="w-3 h-3" /> Submit New PR
+                </button>
+              </>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {editablePrs.length > 0 && onAddItemsToPrFromBoq && (
+              <>
+                <select
+                  value={activeTargetPr?.id || ''}
+                  onChange={(e) => setTargetPrId(e.target.value)}
+                  className="h-7 px-2 text-[11px] border border-[#b9c0c8] rounded-[2px] bg-white max-w-[210px]"
+                  title="Target PR for adding items or Excel extract/re-upload"
+                >
+                  {editablePrs.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.prNo} ({p.refDocNo}) — {p.status}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  disabled={selectedItems.length === 0 || !activeTargetPr}
+                  onClick={() => {
+                    if (!activeTargetPr) return;
+                    onAddItemsToPrFromBoq(activeTargetPr.id, selectedItems);
+                    notify(`Added ${selectedItems.length} BOQ item(s) to ${activeTargetPr.prNo} (${activeTargetPr.refDocNo}).`);
+                    setSelectedIds([]);
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#e7f1ff] hover:bg-[#d0e6ff] disabled:opacity-45 text-[#004a99] border border-[#90c2ff] text-[11px] font-semibold rounded-[2px] cursor-pointer disabled:cursor-not-allowed"
+                >
+                  <Plus className="w-3 h-3" /> Add to Same PR
+                </button>
+              </>
+            )}
+
+            <button
+              type="button"
+              onClick={handleExtractPrExcel}
+              className="inline-flex items-center gap-1 px-2 py-1 bg-white hover:bg-[#eef0f3] text-[#137333] border border-[#b9c0c8] text-[11px] font-semibold rounded-[2px] cursor-pointer"
+              title="Extract BOQ items (with PR No. & Ref Doc No.) to Excel"
+            >
+              <Download className="w-3 h-3" /> Extract PR Excel
+            </button>
+
+            {onReuploadPrExcelFromBoq && (
+              <label
+                className="inline-flex items-center gap-1 px-2 py-1 bg-[#137333] hover:bg-[#0f5c29] text-white text-[11px] font-semibold rounded-[2px] cursor-pointer"
+                title="Re-upload edited Excel using the same PR No. / Ref Doc No."
+              >
+                <Upload className="w-3 h-3" /> Re-upload PR Excel
+                <input type="file" accept=".xlsx,.xls,.csv" onChange={handleReuploadPrExcel} className="hidden" />
+              </label>
+            )}
+          </div>
         </div>
       )}
 
@@ -602,6 +799,15 @@ export function BoqModule({
             <colgroup>{cols.colEls(colKeys)}</colgroup>
             <thead>
               <tr className="bg-[#eef2f6] border-b border-[#cfd5dc] text-[#2d3339]">
+                <th className="px-2 py-1.5 border-r border-[#d5dbe2] text-center">
+                  <input
+                    type="checkbox"
+                    checked={allSelectableChecked}
+                    onChange={handleToggleSelectAll}
+                    title="Select all BOQ items for PR"
+                    className="cursor-pointer"
+                  />
+                </th>
                 {th('line', '#')}
                 {th('code', 'Item Code')}
                 {th('desc', 'Item Description')}
@@ -640,8 +846,9 @@ export function BoqModule({
                 if (item.isBlankRow) {
                   return (
                     <tr key={item.id} className="bg-[#f8f9fa]">
+                      <td className="border-r border-[#e5e8ec]" />
                       <td className="px-2.5 py-1.5 text-[#6b7280] border-r border-[#e5e8ec]">{idx + 1}</td>
-                      <td colSpan={visibleColCount - 2} className="px-2.5 py-1.5 text-[#6b7280] italic border-r border-[#e5e8ec]">
+                      <td colSpan={visibleColCount - 3} className="px-2.5 py-1.5 text-[#6b7280] italic border-r border-[#e5e8ec]">
                         [Blank Line Row]
                       </td>
                       <td className="px-2 py-1.5 text-center">
@@ -658,8 +865,9 @@ export function BoqModule({
                 if (item.isSectionHeader) {
                   return (
                     <tr key={item.id} className="bg-[#fff4e5] border-t-2 border-[#f5c27a]">
+                      <td className="border-r border-[#f3dcb5]" />
                       <td className="px-2.5 py-1.5 text-[#8a4b00] font-semibold border-r border-[#f3dcb5]">{idx + 1}</td>
-                      <td colSpan={visibleColCount - 2} className="p-0 border-r border-[#f3dcb5]">
+                      <td colSpan={visibleColCount - 3} className="p-0 border-r border-[#f3dcb5]">
                         <div className="flex items-center gap-2 px-2.5">
                           <Heading className="w-3.5 h-3.5 text-[#b26a00] shrink-0" />
                           <input
@@ -697,6 +905,16 @@ export function BoqModule({
                         : 'bg-white'
                     }
                   >
+                    <td className="px-2 py-1 border-r border-[#e5e8ec] text-center">
+                      {!item.isWorksRelated && !item.isLegacyFittingsRow && item.itemCode.trim() !== '' && (
+                        <input
+                          type="checkbox"
+                          checked={selectedIds.includes(item.id)}
+                          onChange={() => handleToggleRow(item.id)}
+                          className="cursor-pointer"
+                        />
+                      )}
+                    </td>
                     <td className="px-2.5 py-1 text-[#6b7280] border-r border-[#e5e8ec]">{idx + 1}</td>
                     <td className="p-0 excel-cell border-r border-[#e5e8ec]">
                       <input

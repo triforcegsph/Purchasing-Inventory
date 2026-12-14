@@ -52,7 +52,8 @@ export type ModuleKey =
   | 'logs'
   | 'users'
   | 'workflow'
-  | 'items';
+  | 'items'
+  | 'masterdata';
 
 export interface ProcessRouteRule {
   id: string;
@@ -388,7 +389,6 @@ export interface StockAdjustmentRecord {
   performedAt: string;
 }
 
-
 export interface ItemMasterRecord {
   id: string;
   itemCode: string;
@@ -400,4 +400,32 @@ export interface ItemMasterRecord {
   unitCost?: number;
   status: 'Active' | 'Inactive';
   updatedAt: string;
+}
+
+export interface ProjectDefinition {
+  code: string;
+  name: string;
+  jobNo: string;
+  costCenter?: string;
+  manager?: string;
+  status?: 'Active' | 'Completed' | 'On Hold';
+}
+
+export interface WarehouseRecord {
+  id: string;
+  code: string;
+  name: string;
+  type: 'Main Warehouse' | 'Site Laydown' | 'Project Sub-Store' | 'Staging Area';
+  projectCode?: string;
+  manager: string;
+  capacityNote?: string;
+  status: 'Active' | 'Inactive';
+}
+
+export interface UomMasterRecord {
+  id: string;
+  code: string;
+  name: string;
+  category: 'Count' | 'Length' | 'Weight' | 'Volume' | 'Package';
+  status: 'Active' | 'Inactive';
 }

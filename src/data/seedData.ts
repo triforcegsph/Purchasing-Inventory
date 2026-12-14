@@ -12,7 +12,9 @@ import type {
   StockAdjustmentRecord,
   StockTransferRecord,
   TransactionLog,
+  UomMasterRecord,
   VendorRecord,
+  WarehouseRecord,
   WarehouseStock,
   WithdrawalRecord,
 } from '../types/erp';
@@ -781,5 +783,70 @@ export const INITIAL_ADJUSTMENTS: StockAdjustmentRecord[] = [
     performedBy: 'Warehouse Manager',
     performedAt: '2026-11-21 08:00',
   },
+];
+
+export const INITIAL_WAREHOUSES: WarehouseRecord[] = [
+  {
+    id: 'wh-1',
+    code: 'WH-MAIN-YARD',
+    name: 'Site Central Laydown Yard',
+    type: 'Site Laydown',
+    projectCode: 'PROJ-TWRB',
+    manager: 'Engr. Marco Villanueva',
+    capacityNote: 'Open yard — rebar, structural steel, pipes',
+    status: 'Active',
+  },
+  {
+    id: 'wh-2',
+    code: 'WH-B2-PUMP',
+    name: 'Bldg B - B2 Pump Room',
+    type: 'Project Sub-Store',
+    projectCode: 'PROJ-TWRB',
+    manager: 'Lester Soriano',
+    capacityNote: 'Mechanical piping & valve staging',
+    status: 'Active',
+  },
+  {
+    id: 'wh-3',
+    code: 'WH-12F-RISER',
+    name: 'Bldg B - 12F Riser Shaft',
+    type: 'Staging Area',
+    projectCode: 'PROJ-TWRB',
+    manager: 'Lester Soriano',
+    capacityNote: 'Vertical riser installation buffer',
+    status: 'Active',
+  },
+  {
+    id: 'wh-4',
+    code: 'WH-ZONE-A',
+    name: 'Zone A - Pump Room',
+    type: 'Project Sub-Store',
+    projectCode: 'PROJ-TWRB',
+    manager: 'Lester Soriano',
+    capacityNote: 'BOQ Zone A mechanical allocation',
+    status: 'Active',
+  },
+  {
+    id: 'wh-5',
+    code: 'WH-CIVIL-01',
+    name: 'Civil Site Compound',
+    type: 'Main Warehouse',
+    projectCode: 'PROJ-CIVIL1',
+    manager: 'Engr. Marco Villanueva',
+    capacityNote: 'Site infrastructure & cement/aggregates',
+    status: 'Active',
+  },
+];
+
+export const INITIAL_UOMS: UomMasterRecord[] = [
+  { id: 'uom-1', code: 'PC/s', name: 'Pieces', category: 'Count', status: 'Active' },
+  { id: 'uom-2', code: 'SET', name: 'Set / Assembly', category: 'Count', status: 'Active' },
+  { id: 'uom-3', code: 'LENGTH', name: 'Standard Pipe/Bar Length', category: 'Length', status: 'Active' },
+  { id: 'uom-4', code: 'M', name: 'Meters', category: 'Length', status: 'Active' },
+  { id: 'uom-5', code: 'KG', name: 'Kilograms', category: 'Weight', status: 'Active' },
+  { id: 'uom-6', code: 'BAG', name: 'Bags (40kg/50kg)', category: 'Package', status: 'Active' },
+  { id: 'uom-7', code: 'BOX', name: 'Boxes / Cartons', category: 'Package', status: 'Active' },
+  { id: 'uom-8', code: 'ROLL', name: 'Rolls / Coils', category: 'Package', status: 'Active' },
+  { id: 'uom-9', code: 'LOT', name: 'Lump Sum / Lot', category: 'Count', status: 'Active' },
 ];
 

@@ -35,6 +35,7 @@ const MODULE_OPTIONS: { key: ModuleKey; code: string; label: string }[] = [
   { key: 'withdrawal', code: 'WD', label: 'Withdrawal' },
   { key: 'transfers', code: 'OTH', label: 'Transfers & Inventory' },
   { key: 'tracking', code: 'TRK', label: 'End-to-End Tracking' },
+  { key: 'masterdata', code: 'MDR', label: 'Master Data Repository' },
   { key: 'workflow', code: 'WFL', label: 'Process Designer' },
   { key: 'logs', code: 'LOG', label: 'Transaction Logs' },
   { key: 'users', code: 'USR', label: 'User Manager' },
@@ -70,7 +71,7 @@ export const DEFAULT_USER_GROUPS: UserGroup[] = [
     code: 'GRP-PUR',
     name: 'Purchasing & Procurement',
     description: 'Manage BOQ/PQTO, generate POs from approved PRs, and add inventory items.',
-    allowedModules: ['boq', 'pqto', 'pr', 'po', 'items', 'transfers', 'tracking', 'logs'],
+    allowedModules: ['boq', 'pqto', 'pr', 'po', 'items', 'transfers', 'masterdata', 'tracking', 'logs'],
     permissions: { canCreate: true, canApprove: false, canReject: false, canManageStock: true, canExportReports: true },
   },
   {
@@ -78,7 +79,7 @@ export const DEFAULT_USER_GROUPS: UserGroup[] = [
     code: 'GRP-WH',
     name: 'Warehouse Operations',
     description: 'Process DR Receiving, Material Withdrawals, Stock Transfers & Inventory.',
-    allowedModules: ['items', 'receiving', 'withdrawal', 'transfers', 'po', 'tracking', 'logs'],
+    allowedModules: ['items', 'receiving', 'withdrawal', 'transfers', 'masterdata', 'po', 'tracking', 'logs'],
     permissions: { canCreate: true, canApprove: false, canReject: false, canManageStock: true, canExportReports: true },
   },
   {
@@ -86,7 +87,7 @@ export const DEFAULT_USER_GROUPS: UserGroup[] = [
     code: 'GRP-ADM',
     name: 'System Administrators',
     description: 'Full access to all modules, SMTP & Validation Rules, and User Manager.',
-    allowedModules: ['boq', 'pqto', 'pr', 'po', 'items', 'receiving', 'withdrawal', 'transfers', 'tracking', 'logs', 'users'],
+    allowedModules: ['boq', 'pqto', 'pr', 'po', 'items', 'receiving', 'withdrawal', 'transfers', 'masterdata', 'tracking', 'logs', 'users'],
     permissions: { canCreate: true, canApprove: true, canReject: true, canManageStock: true, canExportReports: true },
   },
 ];
