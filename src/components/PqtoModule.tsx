@@ -7,16 +7,18 @@ import {
   FilePen,
   Heading,
   Link2,
+  Plus,
   RotateCcw,
   Search,
   Upload,
   X,
 } from 'lucide-react';
-import type { PqtoRecord, PrLineItem, PrRecord } from '../types/erp';
+import type { ItemMasterRecord, PqtoRecord, PrLineItem, PrRecord } from '../types/erp';
 import { StatusBadge } from './SharedUI';
 import { ItemLink } from './QuickTrackContext';
 import { ColumnResizer } from './ResizableColumns';
 import { useColumnWidths } from '../utils/useColumnWidths';
+import { LiveTypeAhead, type TypeAheadOption } from './workflow/LiveTypeAhead';
 import { PqtoEditPrModal } from './PqtoEditPrModal';
 import { PR_EDITABLE_STATUSES } from '../utils/prEdit';
 import { exportRowsToExcel } from '../utils/exportCsv';
@@ -34,8 +36,10 @@ interface PqtoModuleProps {
   setPqtos: React.Dispatch<React.SetStateAction<PqtoRecord[]>>;
   prs?: PrRecord[];
   setPrs?: React.Dispatch<React.SetStateAction<PrRecord[]>>;
+  itemMaster?: ItemMasterRecord[];
   blockExceedPqto?: boolean;
   onNavigateToPr: (pqtoNo: string) => void;
+  onCreatePrFromPqto?: (pqto: PqtoRecord, selectedItems: PqtoRecord['items']) => void;
   onAddLog?: (module: string, docNo: string, action: string, comments: string) => void;
 }
 
@@ -57,8 +61,10 @@ export function PqtoModule({
   setPqtos,
   prs = [],
   setPrs,
+  itemMaster = [],
   blockExceedPqto = false,
   onNavigateToPr,
+  onCreatePrFromPqto,
   onAddLog,
 }: PqtoModuleProps) {
   const [selectedPqtoId, setSelectedPqtoId] = useState<string>(pqtos[0]?.id || '');
@@ -68,6 +74,15 @@ export function PqtoModule({
   const [editingPrId, setEditingPrId] = useState<string | null>(null);
   const [uploadPreview, setUploadPreview] = useState<{ fileName: string; preview: PqtoUploadPreview } | null>(null);
   const [toast, setToast] = useState<{ kind: 'ok' | 'err'; msg: string } | null>(null);
+  const [showAddItem, setShowAddItem] = useState(false);
+  const [selectedMasterId, setSelectedMasterId] = useState('');
+  const [newCode, setNewCode] = useState('');
+  const [newDesc, setNewDesc] = useState('');
+  const [newUom, setNewUom] = useState('PC/s');
+  const [newQty, setNewQty] = useState('1');
+  const [newLoc, setNewLoc] = useState('Site Central Laydown Yard');
+  const [newSection, setNewSection] = useState('');
+  const activeMasterItems = itemMaster.filter((i) => i.status === 'Active');
   const cols = useColumnWidths('pqto-grid', PQTO_COL_DEFAULTS);
 
   const activePqto = pqtos.find((p) => p.id === selectedPqtoId) || pqtos[0];
@@ -109,6 +124,45 @@ export function PqtoModule({
     }) || [];
 
   const allVisibleSelected = filteredItems.length > 0 && filteredItems.every((it) => selectedLines.includes(it.boqItemId));
+  const selectedPqtoItems = activePqto
+    ? activePqto.items.filter((it) => selectedLines.includes(it.boqItemId))
+    : [];
+
+  const handleAddPqtoItem = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activePqto) return;
+    const itemCode = newCode.trim().toUpperCase();
+    const description = newDesc.trim();
+    const qty = Math.max(0, Number(newQty) || 0);
+    if (!itemCode || !description) return;
+    const newLine: PqtoRecord['items'][number] = {
+      boqItemId: `pqto-add-${Date.now()}`,
+      itemCode,
+      description,
+      boqUom: newUom,
+      boqQty: qty,
+      pqtoUom: newUom,
+      pqtoQty: qty,
+      prOrderedQty: 0,
+      assignedLocation: newLoc.trim() || 'Site Central Laydown Yard',
+      section: newSection.trim() || undefined,
+    };
+    setPqtos((prev) =>
+      prev.map((p) => (p.id === activePqto.id ? { ...p, items: [...p.items, newLine] } : p))
+    );
+    onAddLog?.(
+      'PQTO',
+      activePqto.pqtoNo,
+      'Item Added in PQTO',
+      `Added ${itemCode} (${description}) · ${qty} ${newUom}`
+    );
+    setSelectedMasterId('');
+    setNewCode('');
+    setNewDesc('');
+    setNewQty('1');
+    setShowAddItem(false);
+    notify('ok', `Added ${itemCode} to ${activePqto.pqtoNo}.`);
+  };
   const toggleLine = (id: string) =>
     setSelectedLines((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   const toggleAllVisible = () =>
@@ -225,6 +279,13 @@ export function PqtoModule({
           {activePqto && (
             <div className="flex flex-wrap items-center gap-1.5">
               <button
+                type="button"
+                onClick={() => setShowAddItem((v) => !v)}
+                className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#e7f1ff] hover:bg-[#d0e6ff] text-[#004a99] text-xs font-semibold rounded-[2px] border border-[#90c2ff] cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" /> Add Item
+              </button>
+              <button
                 onClick={handleExtract}
                 className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-[#eef0f3] text-[#1f2328] text-xs font-semibold rounded-[2px] border border-[#b9c0c8] cursor-pointer"
                 title="Download all PQTO lines to Excel for batch editing"
@@ -294,6 +355,90 @@ export function PqtoModule({
           </div>
         </div>
 
+        {/* Add Item to PQTO Form */}
+        {showAddItem && activePqto && (
+          <form
+            onSubmit={handleAddPqtoItem}
+            className="px-3 py-2.5 bg-[#f4f8ff] border-b border-[#cfd5dc] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2"
+          >
+            <div className="lg:col-span-2">
+              <LiveTypeAhead
+                value={selectedMasterId}
+                onChange={(val) => {
+                  setSelectedMasterId(val);
+                  const found = activeMasterItems.find(
+                    (m) => m.id === val || m.itemCode.toLowerCase() === val.trim().toLowerCase()
+                  );
+                  if (found) {
+                    setNewCode(found.itemCode);
+                    setNewDesc(found.description);
+                    setNewUom(found.uom || 'PC/s');
+                  } else if (val.trim()) {
+                    setNewCode(val.trim().toUpperCase());
+                  }
+                }}
+                onSelectOption={(opt) => {
+                  const found = activeMasterItems.find((m) => m.id === opt.value);
+                  if (found) {
+                    setSelectedMasterId(`${found.itemCode} — ${found.description}`);
+                    setNewCode(found.itemCode);
+                    setNewDesc(found.description);
+                    setNewUom(found.uom || 'PC/s');
+                  }
+                }}
+                allowManual
+                placeholder="Type item code or description..."
+                emptyMessage="No Item Master match — enter description to add custom"
+                options={activeMasterItems.map(
+                  (m): TypeAheadOption => ({
+                    value: m.id,
+                    label: `${m.itemCode} — ${m.description}`,
+                    sublabel: `UOM: ${m.uom}${m.category ? ` · ${m.category}` : ''}`,
+                    category: m.category || 'Item Master',
+                    keywords: [m.itemCode, m.description, m.uom, m.brand || ''],
+                  })
+                )}
+                inputClassName="h-7 text-xs bg-white"
+              />
+            </div>
+            <input
+              required
+              placeholder="Description (auto-filled or custom)"
+              value={newDesc}
+              onChange={(e) => setNewDesc(e.target.value)}
+              className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white"
+            />
+            <input
+              type="number"
+              min={0}
+              placeholder="PQTO Qty"
+              value={newQty}
+              onChange={(e) => setNewQty(e.target.value)}
+              className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white text-right"
+            />
+            <input
+              placeholder="Location"
+              value={newLoc}
+              onChange={(e) => setNewLoc(e.target.value)}
+              className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white"
+            />
+            <div className="flex gap-1.5 lg:col-span-2">
+              <input
+                placeholder="Section (opt)"
+                value={newSection}
+                onChange={(e) => setNewSection(e.target.value)}
+                className="flex-1 min-w-0 h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white"
+              />
+              <button
+                type="submit"
+                className="px-2.5 h-7 bg-[#137333] text-white text-xs font-semibold rounded-[2px] cursor-pointer"
+              >
+                Add
+              </button>
+            </div>
+          </form>
+        )}
+
         {/* Edit PR bar */}
         {setPrs && activePqto && (
           <div className="px-3 py-2 bg-[#f4f8ff] border-b border-[#cfd5dc] flex flex-wrap items-center gap-2 text-[11px]">
@@ -320,6 +465,19 @@ export function PqtoModule({
             >
               {selectedLines.length > 0 ? `Add ${selectedLines.length} Selected to PR` : 'Edit PR'}
             </button>
+            {onCreatePrFromPqto && (
+              <button
+                type="button"
+                disabled={selectedPqtoItems.length === 0}
+                onClick={() => {
+                  onCreatePrFromPqto(activePqto, selectedPqtoItems);
+                  setSelectedLines([]);
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#137333] hover:bg-[#0f5c29] disabled:bg-[#a3c2ad] text-white font-semibold rounded-[2px] cursor-pointer disabled:cursor-not-allowed"
+              >
+                <Plus className="w-3 h-3" /> New PR from Selected ({selectedPqtoItems.length})
+              </button>
+            )}
             <span className="text-[#5c646d]">
               Tick lines below, choose a PR, then add — or open the PR to edit lines directly.
             </span>

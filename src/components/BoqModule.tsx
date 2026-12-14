@@ -17,7 +17,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import type { BoqItem, PrRecord } from '../types/erp';
+import type { BoqItem, ItemMasterRecord, PrRecord } from '../types/erp';
 import { ITEMIZED_FITTINGS_PRESET } from '../data/seedData';
 import { StatusBadge } from './SharedUI';
 import { BoqPrintModal } from './BoqPrintModal';
@@ -32,6 +32,7 @@ import {
 } from '../utils/boq';
 import { AutoGrowTextarea, ColumnResizer } from './ResizableColumns';
 import { useColumnWidths } from '../utils/useColumnWidths';
+import { LiveTypeAhead, type TypeAheadOption } from './workflow/LiveTypeAhead';
 
 const BOQ_COL_DEFAULTS: Record<string, number> = {
   select: 36,
@@ -57,6 +58,7 @@ interface BoqModuleProps {
   onAddLog: (module: string, docNo: string, action: string, comments: string) => void;
   activeRole?: UserRole;
   prs?: PrRecord[];
+  itemMaster?: ItemMasterRecord[];
   onCreatePrFromBoq?: (selectedItems: BoqItem[], submitImmediately: boolean) => void;
   onAddItemsToPrFromBoq?: (targetPrId: string, selectedItems: BoqItem[]) => void;
   onReuploadPrExcelFromBoq?: (rows: Record<string, string>[], fallbackPrId?: string) => string;
@@ -73,6 +75,7 @@ export function BoqModule({
   onAddLog,
   activeRole,
   prs = [],
+  itemMaster = [],
   onCreatePrFromBoq,
   onAddItemsToPrFromBoq,
   onReuploadPrExcelFromBoq,
@@ -80,6 +83,7 @@ export function BoqModule({
   onDismissNewRequestPrompt,
 }: BoqModuleProps) {
   const canEdit = activeRole !== 'Applicant/Requestor' && activeRole !== undefined;
+  const canAddBoqItems = activeRole !== undefined;
   const [arrangementMode, setArrangementMode] = useState<'boq-order' | 'master-code'>('boq-order');
   const [showCostCenter, setShowCostCenter] = useState(true);
   const [showRemarks, setShowRemarks] = useState(true);
@@ -91,6 +95,8 @@ export function BoqModule({
   const [sectionName, setSectionName] = useState(BOQ_SECTION_PRESETS[1]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [targetPrId, setTargetPrId] = useState<string>('');
+  const [masterPickerQuery, setMasterPickerQuery] = useState('');
+  const [activeCellSuggest, setActiveCellSuggest] = useState<{ id: string; field: 'code' | 'desc' } | null>(null);
   const cols = useColumnWidths('boq-grid', BOQ_COL_DEFAULTS);
 
   const notify = (msg: string) => {
@@ -494,7 +500,7 @@ export function BoqModule({
       {startedFromNewRequest && (
         <div className="bg-[#e7f1ff] border border-[#90c2ff] text-[#004a99] px-3 py-2 rounded-[2px] text-xs flex flex-wrap items-center justify-between gap-2">
           <div>
-            <span className="font-bold">New Request (Started from BOQ):</span> Select BOQ items below to create a new Purchase Requisition, add items to an existing PR, or extract/re-upload Excel using the same PR reference.
+            <span className="font-bold">New Request (BOQ → PQTO → PR):</span> Add or review BOQ items below, then click <span className="font-semibold">Post to PQTO</span> to proceed to PQTO and create/add to a PR.
           </div>
           {onDismissNewRequestPrompt && (
             <button
@@ -615,14 +621,16 @@ export function BoqModule({
             >
               <Printer className="w-3.5 h-3.5" /> Print BOQ (PDF)
             </button>
-            {canEdit && (
+            {(canEdit || canAddBoqItems) && (
               <>
-                <button
-                  onClick={onSaveDraft}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-[#eef0f3] text-[#1f2328] text-xs font-semibold rounded-[2px] border border-[#b9c0c8] cursor-pointer"
-                >
-                  <Save className="w-3.5 h-3.5 text-[#5c646d]" /> Save as Draft
-                </button>
+                {canEdit && (
+                  <button
+                    onClick={onSaveDraft}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-[#eef0f3] text-[#1f2328] text-xs font-semibold rounded-[2px] border border-[#b9c0c8] cursor-pointer"
+                  >
+                    <Save className="w-3.5 h-3.5 text-[#5c646d]" /> Save as Draft
+                  </button>
+                )}
                 <button
                   onClick={onPostToPqto}
                   className="inline-flex items-center gap-1 px-3 py-1 bg-[#0072ed] hover:bg-[#005ec4] text-white text-xs font-semibold rounded-[2px] cursor-pointer"
@@ -636,6 +644,60 @@ export function BoqModule({
 
         {/* Secondary Toolbar */}
         <div className="px-3 py-2 bg-[#fafbfd] border-b border-[#cfd5dc] flex flex-wrap items-center gap-1.5">
+          {canAddBoqItems && itemMaster.length > 0 && (
+            <div className="w-64">
+              <LiveTypeAhead
+                value={masterPickerQuery}
+                onChange={setMasterPickerQuery}
+                placeholder="Type item code/desc to add..."
+                emptyMessage="No matching Item Master SKU"
+                options={itemMaster
+                  .filter((m) => m.status === 'Active')
+                  .map(
+                    (m): TypeAheadOption => ({
+                      value: m.id,
+                      label: `${m.itemCode} — ${m.description}`,
+                      sublabel: `UOM: ${m.uom}${m.category ? ` · ${m.category}` : ''}`,
+                      category: m.category || 'Item Master',
+                      keywords: [m.itemCode, m.description, m.uom, m.brand || ''],
+                    })
+                  )}
+                onSelectOption={(opt) => {
+                  const picked = itemMaster.find((m) => m.id === opt.value);
+                  if (!picked) return;
+                  setItems((prev) => [
+                    ...prev,
+                    {
+                      id: `boq-itm-${Date.now()}`,
+                      lineNo: prev.length + 1,
+                      itemCode: picked.itemCode,
+                      description: picked.description,
+                      boqUom: picked.uom || 'PC/s',
+                      boqQty: 1,
+                      pqtoUom: picked.uom || 'PC/s',
+                      pqtoQty: 1,
+                      assignedLocation: 'Site Central Laydown Yard',
+                      costCenter: 'CC-MECH-01',
+                      remarks: 'Selected from Item Master',
+                    },
+                  ]);
+                  onAddLog('BOQ', 'BOQ-2026-001', 'Item Added from Item Master', `${picked.itemCode} — ${picked.description}`);
+                  notify(`Added ${picked.itemCode} from Item Master to BOQ.`);
+                  setMasterPickerQuery('');
+                }}
+                inputClassName="h-7 text-[11px] bg-[#e7f1ff] border-[#b3d1ff] text-[#004a99] placeholder:text-[#4b7bb5]"
+              />
+            </div>
+          )}
+          {!canEdit && canAddBoqItems && (
+            <button
+              onClick={handleAddMaterialRow}
+              className="inline-flex items-center gap-1 px-2 py-1 bg-[#e7f1ff] hover:bg-[#d0e6ff] text-[#004a99] border border-[#b3d1ff] rounded-[2px] text-[11px] font-semibold cursor-pointer"
+              title="Add a new material item to BOQ"
+            >
+              <FileText className="w-3 h-3" /> Add Material Item
+            </button>
+          )}
           {canEdit && (
             <>
               <button
@@ -916,23 +978,95 @@ export function BoqModule({
                       )}
                     </td>
                     <td className="px-2.5 py-1 text-[#6b7280] border-r border-[#e5e8ec]">{idx + 1}</td>
-                    <td className="p-0 excel-cell border-r border-[#e5e8ec]">
+                    <td className="p-0 excel-cell border-r border-[#e5e8ec] relative">
                       <input
                         readOnly={!canEdit}
                         value={item.itemCode}
+                        onFocus={() => canEdit && !item.isWorksRelated && setActiveCellSuggest({ id: item.id, field: 'code' })}
+                        onBlur={() => setTimeout(() => setActiveCellSuggest((cur) => (cur?.id === item.id && cur.field === 'code' ? null : cur)), 150)}
                         onChange={(e) => canEdit && updateItem(item.id, { itemCode: e.target.value })}
+                        placeholder="Item code..."
                         className={`w-full px-2.5 py-1.5 bg-transparent font-mono text-xs focus:outline-none ${!canEdit ? 'cursor-default' : ''}`}
                       />
+                      {activeCellSuggest?.id === item.id && activeCellSuggest.field === 'code' && (() => {
+                        const q = item.itemCode.trim().toLowerCase();
+                        const matches = itemMaster
+                          .filter((m) => m.status === 'Active' && (!q || m.itemCode.toLowerCase().includes(q) || m.description.toLowerCase().includes(q)))
+                          .slice(0, 6);
+                        if (matches.length === 0) return null;
+                        return (
+                          <div className="absolute left-0 top-full z-40 w-80 bg-white border border-[#90c2ff] shadow-lg rounded-[2px] max-h-48 overflow-y-auto">
+                            {matches.map((m) => (
+                              <button
+                                key={m.id}
+                                type="button"
+                                onMouseDown={(e) => {
+                                  e.preventDefault();
+                                  updateItem(item.id, {
+                                    itemCode: m.itemCode,
+                                    description: m.description,
+                                    boqUom: m.uom || 'PC/s',
+                                    pqtoUom: m.uom || 'PC/s',
+                                    remarks: 'Selected from Item Master',
+                                  });
+                                  setActiveCellSuggest(null);
+                                }}
+                                className="w-full text-left px-2.5 py-1.5 hover:bg-[#e7f1ff] border-b border-[#eef2f6] last:border-b-0 cursor-pointer"
+                              >
+                                <div className="font-mono text-[11px] font-bold text-[#0072ed]">{m.itemCode} <span className="font-normal text-[#5c646d]">({m.uom})</span></div>
+                                <div className="text-[11px] text-[#1f2328] truncate">{m.description}</div>
+                              </button>
+                            ))}
+                          </div>
+                        );
+                      })()}
                     </td>
-                    <td className="p-0 excel-cell border-r border-[#e5e8ec] align-top">
-                      <AutoGrowTextarea
-                        readOnly={!canEdit}
-                        minRows={2}
-                        value={item.description}
-                        onChange={(v) => canEdit && updateItem(item.id, { description: v })}
-                        placeholder="Item description / specification"
-                        className={`px-2.5 py-1.5 bg-transparent text-xs focus:outline-none whitespace-pre-wrap break-words ${!canEdit ? 'cursor-default' : ''}`}
-                      />
+                    <td className="p-0 excel-cell border-r border-[#e5e8ec] align-top relative">
+                      <div
+                        onFocus={() => canEdit && !item.isWorksRelated && setActiveCellSuggest({ id: item.id, field: 'desc' })}
+                        onBlur={() => setTimeout(() => setActiveCellSuggest((cur) => (cur?.id === item.id && cur.field === 'desc' ? null : cur)), 150)}
+                      >
+                        <AutoGrowTextarea
+                          readOnly={!canEdit}
+                          minRows={2}
+                          value={item.description}
+                          onChange={(v) => canEdit && updateItem(item.id, { description: v })}
+                          placeholder="Item description / specification"
+                          className={`px-2.5 py-1.5 bg-transparent text-xs focus:outline-none whitespace-pre-wrap break-words ${!canEdit ? 'cursor-default' : ''}`}
+                        />
+                      </div>
+                      {activeCellSuggest?.id === item.id && activeCellSuggest.field === 'desc' && (() => {
+                        const q = item.description.trim().toLowerCase();
+                        const matches = itemMaster
+                          .filter((m) => m.status === 'Active' && (!q || m.description.toLowerCase().includes(q) || m.itemCode.toLowerCase().includes(q)))
+                          .slice(0, 6);
+                        if (matches.length === 0) return null;
+                        return (
+                          <div className="absolute left-0 top-full z-40 w-96 bg-white border border-[#90c2ff] shadow-lg rounded-[2px] max-h-48 overflow-y-auto">
+                            {matches.map((m) => (
+                              <button
+                                key={m.id}
+                                type="button"
+                                onMouseDown={(e) => {
+                                  e.preventDefault();
+                                  updateItem(item.id, {
+                                    itemCode: m.itemCode,
+                                    description: m.description,
+                                    boqUom: m.uom || 'PC/s',
+                                    pqtoUom: m.uom || 'PC/s',
+                                    remarks: 'Selected from Item Master',
+                                  });
+                                  setActiveCellSuggest(null);
+                                }}
+                                className="w-full text-left px-2.5 py-1.5 hover:bg-[#e7f1ff] border-b border-[#eef2f6] last:border-b-0 cursor-pointer"
+                              >
+                                <div className="font-mono text-[11px] font-bold text-[#0072ed]">{m.itemCode} <span className="font-normal text-[#5c646d]">({m.uom})</span></div>
+                                <div className="text-[11px] text-[#1f2328] truncate">{m.description}</div>
+                              </button>
+                            ))}
+                          </div>
+                        );
+                      })()}
                     </td>
                     <td className="p-0 excel-cell border-r border-[#e5e8ec]">
                       <select

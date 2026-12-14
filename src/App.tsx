@@ -159,10 +159,10 @@ const NAV_GROUPS: NavGroup[] = [
 const ALL_NAV_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
 
 const ROLE_MODULES: Record<UserRole, ModuleKey[]> = {
-  'Applicant/Requestor': ['dashboard', 'boq', 'pr', 'withdrawal', 'tracking'],
+  'Applicant/Requestor': ['dashboard', 'boq', 'pqto', 'pr', 'withdrawal', 'tracking'],
   'REQ Approver': ['dashboard', 'boq', 'pqto', 'pr', 'rfq', 'po', 'masterdata', 'tracking', 'logs'],
   'PO Approver': ['dashboard', 'boq', 'pqto', 'pr', 'rfq', 'po', 'invoices', 'masterdata', 'tracking', 'logs'],
-  'Warehouse Manager': ['dashboard', 'boq', 'items', 'receiving', 'withdrawal', 'transfers', 'po', 'masterdata', 'tracking', 'logs'],
+  'Warehouse Manager': ['dashboard', 'boq', 'pqto', 'items', 'receiving', 'withdrawal', 'transfers', 'po', 'masterdata', 'tracking', 'logs'],
   'Purchaser': ['dashboard', 'boq', 'pqto', 'pr', 'rfq', 'po', 'items', 'invoices', 'transfers', 'masterdata', 'tracking', 'logs'],
   'Admin': ['dashboard', 'boq', 'pqto', 'pr', 'rfq', 'po', 'items', 'receiving', 'invoices', 'withdrawal', 'transfers', 'masterdata', 'tracking', 'logs', 'users'],
 };
@@ -1390,6 +1390,7 @@ export function App() {
                 onAddLog={addLog}
                 activeRole={activeRole}
                 prs={visiblePrs}
+                itemMaster={itemMaster}
                 startedFromNewRequest={boqRequestPrompt}
                 onDismissNewRequestPrompt={() => setBoqRequestPrompt(false)}
                 onCreatePrFromBoq={(selectedItems, submitImmediately) => {
@@ -1590,12 +1591,57 @@ export function App() {
                 setPqtos={setPqtos}
                 prs={visiblePrs}
                 setPrs={setPrs}
+                itemMaster={itemMaster}
                 blockExceedPqto={config.blockExceedPqto}
                 onAddLog={addLog}
                 onNavigateToPr={(pqtoNo) => {
                   if (!allowedModules.includes('pr')) return;
                   setSelectedPqtoForPr(pqtoNo);
                   setActiveModule('pr');
+                }}
+                onCreatePrFromPqto={(pqto, selectedItems) => {
+                  const maxNum = prs.reduce((max, p) => {
+                    const m = /^REF-REQ-(\d+)$/i.exec(p.refDocNo.trim());
+                    return m ? Math.max(max, Number(m[1])) : max;
+                  }, 0);
+                  const refDocNo = `REF-REQ-${String(maxNum + 1).padStart(3, '0')}`;
+                  const prNo = `PR-2026-${Math.floor(Math.random() * 400 + 700)}`;
+                  const newPr: PrRecord = {
+                    id: `pr-pqto-${Date.now()}`,
+                    prNo,
+                    pqtoNo: pqto.pqtoNo,
+                    refDocNo,
+                    jobNo: pqto.jobNo,
+                    applicant: currentFullName,
+                    spName: 'SP-MECH-ALPHA',
+                    status: 'Draft',
+                    createdAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
+                    attachments: [],
+                    items: selectedItems.map((it, idx) => {
+                      const rem = Math.max(1, it.pqtoQty - it.prOrderedQty);
+                      return {
+                        id: `prli-pqto-${Date.now()}-${idx}`,
+                        itemCode: it.itemCode,
+                        description: it.description,
+                        uom: it.pqtoUom,
+                        pqtoQty: rem,
+                        requestedQty: rem,
+                        assignedLocation: it.assignedLocation,
+                      };
+                    }),
+                  };
+                  setPrs((prev) => [newPr, ...prev]);
+                  addLog(
+                    'PR',
+                    prNo,
+                    'Draft Created from PQTO',
+                    `PQTO: ${pqto.pqtoNo} | Ref: ${refDocNo} | Items: ${newPr.items.length}`,
+                    newPr.spName
+                  );
+                  if (allowedModules.includes('pr')) {
+                    setSelectedPqtoForPr(pqto.pqtoNo);
+                    setActiveModule('pr');
+                  }
                 }}
               />
             )}
