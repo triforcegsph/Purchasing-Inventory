@@ -550,6 +550,13 @@ export function App() {
     ]);
   };
 
+  const startNewRequestFromBoq = () => {
+    setBoqItems([]);
+    setBoqStatus('Draft');
+    setBoqRequestPrompt(true);
+    setActiveModule('boq');
+  };
+
   const handleSaveBoqDraft = () => {
     setBoqStatus('Draft');
     addLog('BOQ', 'BOQ-2026-001', 'Saved as Draft', `${boqItems.length} rows saved in BOQ draft.`);
@@ -942,10 +949,7 @@ export function App() {
           {/* Quick New Request Form Button (Desktop/Tablet; on Mobile it's the center Bottom Bar action) */}
           <button
             type="button"
-            onClick={() => {
-              setBoqRequestPrompt(true);
-              setActiveModule('boq');
-            }}
+            onClick={startNewRequestFromBoq}
             className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#1976d2] hover:bg-[#1565c0] text-white text-xs font-semibold rounded-md cursor-pointer shadow-xs"
             title="Start New Request from BOQ (create PR or add to existing PR)"
           >
@@ -1371,10 +1375,7 @@ export function App() {
                 onNavigate={(mod) => {
                   if (allowedModules.includes(mod)) setActiveModule(mod);
                 }}
-                onOpenNewRequest={() => {
-                  setBoqRequestPrompt(true);
-                  setActiveModule('boq');
-                }}
+                onOpenNewRequest={startNewRequestFromBoq}
                 onBulkApprovePrs={(ids) => ids.forEach(handleApprovePr)}
                 onBulkApprovePos={(ids) => ids.forEach(handleApprovePo)}
                 onBulkApproveWds={(ids) => ids.forEach(handleApproveWithdrawal)}
@@ -1669,10 +1670,7 @@ export function App() {
                 withdrawals={visibleWithdrawals}
                 stock={stock}
                 transfers={transfers}
-                onOpenNewRequest={() => {
-                  setBoqRequestPrompt(true);
-                  setActiveModule('boq');
-                }}
+                onOpenNewRequest={startNewRequestFromBoq}
                 onNavigate={(mod) => {
                   if (allowedModules.includes(mod)) {
                     setActiveModule(mod);
@@ -1767,10 +1765,7 @@ export function App() {
               <div className="flex items-center justify-center">
                 <button
                   type="button"
-                  onClick={() => {
-                    setBoqRequestPrompt(true);
-                    setActiveModule('boq');
-                  }}
+                  onClick={startNewRequestFromBoq}
                   className="flex flex-col items-center justify-center -mt-4 w-13 h-13 rounded-full bg-[#1976d2] hover:bg-[#1565c0] text-white shadow-lg border-4 border-[#f5f7fb] cursor-pointer"
                   title="New Request"
                 >
@@ -1871,10 +1866,7 @@ export function App() {
               setActiveModule(mod);
             }
           }}
-          onOpenNewRequest={() => {
-            setBoqRequestPrompt(true);
-            setActiveModule('boq');
-          }}
+          onOpenNewRequest={startNewRequestFromBoq}
           onClose={() => setShowMyRequestsModal(false)}
         />
       )}

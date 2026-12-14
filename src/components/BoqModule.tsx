@@ -74,6 +74,11 @@ export function BoqModule({
 }: BoqModuleProps) {
   const canEdit = activeRole !== 'Applicant/Requestor' && activeRole !== undefined;
   const canAddBoqItems = activeRole !== undefined;
+  const isOwnDraftRow = (id: string) =>
+    id.startsWith('boq-mat-') ||
+    id.startsWith('boq-itm-') ||
+    id.startsWith('boq-works-') ||
+    id.startsWith('boq-blank-');
   const [arrangementMode, setArrangementMode] = useState<'boq-order' | 'master-code'>('boq-order');
   const [showItemCode, setShowItemCode] = useState(false);
   const [showCostCenter, setShowCostCenter] = useState(true);
@@ -656,6 +661,25 @@ export function BoqModule({
             <Plus className="w-3 h-3" /> Non-Transactional Item
           </button>
 
+          {canAddBoqItems && items.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                if (canEdit) {
+                  setItems([]);
+                  notify('Cleared BOQ items.');
+                } else {
+                  setItems((prev) => prev.filter((it) => !isOwnDraftRow(it.id)));
+                  notify('Cleared your added BOQ draft items.');
+                }
+              }}
+              className="inline-flex items-center gap-1 px-2 py-1 bg-white hover:bg-[#fce8e6] text-[#c5221f] border border-[#f5c2c7] rounded-[2px] text-[11px] font-medium cursor-pointer"
+              title="Clear BOQ items to start fresh"
+            >
+              <Trash2 className="w-3 h-3" /> Clear BOQ
+            </button>
+          )}
+
           <div className="ml-auto flex flex-wrap items-center gap-1.5">
             <div className="flex items-center border border-[#b9c0c8] rounded-[2px] overflow-hidden text-[11px]">
               <button
@@ -757,7 +781,7 @@ export function BoqModule({
                         [Blank Line Row]
                       </td>
                       <td className="px-2 py-1.5 text-center">
-                        {canEdit && (
+                        {(canEdit || isOwnDraftRow(item.id)) && (
                           <button onClick={() => removeItem(item.id)} className="text-[#6b7280] hover:text-[#d5002b] cursor-pointer">
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -795,6 +819,7 @@ export function BoqModule({
                   );
                 }
 
+                const canEditRow = canEdit || isOwnDraftRow(item.id);
                 return (
                   <tr
                     key={item.id}
@@ -813,17 +838,17 @@ export function BoqModule({
                     {showItemCode && (
                       <td className="p-0 excel-cell border-r border-[#e5e8ec] relative">
                         <input
-                          readOnly={!canEdit}
+                          readOnly={!canEditRow}
                           value={item.itemCode}
-                          onFocus={(e) => canEdit && !item.isWorksRelated && openCellSuggest(e.currentTarget, item.id, 'code')}
+                          onFocus={(e) => canEditRow && !item.isWorksRelated && openCellSuggest(e.currentTarget, item.id, 'code')}
                           onBlur={() => setTimeout(() => setActiveCellSuggest((cur) => (cur?.id === item.id && cur.field === 'code' ? null : cur)), 150)}
                           onChange={(e) => {
-                            if (!canEdit) return;
+                            if (!canEditRow) return;
                             updateItem(item.id, { itemCode: e.target.value });
                             if (!item.isWorksRelated) openCellSuggest(e.currentTarget, item.id, 'code');
                           }}
                           placeholder="Item code..."
-                          className={`w-full px-2.5 py-1.5 bg-transparent font-mono text-xs focus:outline-none ${!canEdit ? 'cursor-default' : ''}`}
+                          className={`w-full px-2.5 py-1.5 bg-transparent font-mono text-xs focus:outline-none ${!canEditRow ? 'cursor-default' : ''}`}
                         />
                         {activeCellSuggest?.id === item.id && activeCellSuggest.field === 'code' && (() => {
                           const q = item.itemCode.trim().toLowerCase();
@@ -870,16 +895,16 @@ export function BoqModule({
                     )}
                     <td className="p-0 excel-cell border-r border-[#e5e8ec] align-top relative">
                       <div
-                        onFocus={(e) => canEdit && !item.isWorksRelated && openCellSuggest(e.currentTarget, item.id, 'desc')}
+                        onFocus={(e) => canEditRow && !item.isWorksRelated && openCellSuggest(e.currentTarget, item.id, 'desc')}
                         onBlur={() => setTimeout(() => setActiveCellSuggest((cur) => (cur?.id === item.id && cur.field === 'desc' ? null : cur)), 150)}
                       >
                         <AutoGrowTextarea
-                          readOnly={!canEdit}
+                          readOnly={!canEditRow}
                           minRows={2}
                           value={item.description}
-                          onChange={(v) => canEdit && updateItem(item.id, { description: v })}
+                          onChange={(v) => canEditRow && updateItem(item.id, { description: v })}
                           placeholder="Item description / specification"
-                          className={`px-2.5 py-1.5 bg-transparent text-xs focus:outline-none whitespace-pre-wrap break-words ${!canEdit ? 'cursor-default' : ''}`}
+                          className={`px-2.5 py-1.5 bg-transparent text-xs focus:outline-none whitespace-pre-wrap break-words ${!canEditRow ? 'cursor-default' : ''}`}
                         />
                       </div>
                       {activeCellSuggest?.id === item.id && activeCellSuggest.field === 'desc' && (() => {
@@ -926,7 +951,7 @@ export function BoqModule({
                     </td>
                     <td className="p-0 excel-cell border-r border-[#e5e8ec]">
                       <select
-                        disabled={!canEdit}
+                        disabled={!canEditRow}
                         value={item.boqUom}
                         onChange={(e) => updateItem(item.id, { boqUom: e.target.value })}
                         className="w-full px-1.5 py-1.5 bg-transparent text-xs focus:outline-none disabled:cursor-default disabled:appearance-none"
@@ -939,15 +964,15 @@ export function BoqModule({
                     <td className="p-0 excel-cell border-r border-[#e5e8ec]">
                       <input
                         type="number"
-                        readOnly={!canEdit}
+                        readOnly={!canEditRow}
                         value={item.boqQty}
-                        onChange={(e) => canEdit && updateItem(item.id, { boqQty: Number(e.target.value) })}
-                        className={`w-full px-2.5 py-1.5 bg-transparent text-right text-xs focus:outline-none ${!canEdit ? 'cursor-default' : ''}`}
+                        onChange={(e) => canEditRow && updateItem(item.id, { boqQty: Number(e.target.value) })}
+                        className={`w-full px-2.5 py-1.5 bg-transparent text-right text-xs focus:outline-none ${!canEditRow ? 'cursor-default' : ''}`}
                       />
                     </td>
                     <td className="p-0 excel-cell border-r border-[#e5e8ec] bg-[#f4f8ff]">
                       <select
-                        disabled={!canEdit}
+                        disabled={!canEditRow}
                         value={item.pqtoUom}
                         onChange={(e) => updateItem(item.id, { pqtoUom: e.target.value })}
                         className="w-full px-1.5 py-1.5 bg-transparent text-xs font-medium text-[#004a99] focus:outline-none disabled:cursor-default disabled:appearance-none"
@@ -960,7 +985,7 @@ export function BoqModule({
                     <td className="p-0 excel-cell border-r border-[#e5e8ec] bg-[#f4f8ff]">
                       <input
                         type="number"
-                        disabled={!canEdit || item.isWorksRelated}
+                        disabled={!canEditRow || item.isWorksRelated}
                         value={item.pqtoQty}
                         onChange={(e) => updateItem(item.id, { pqtoQty: Number(e.target.value) })}
                         className="w-full px-2.5 py-1.5 bg-transparent text-right text-xs font-semibold text-[#004a99] focus:outline-none disabled:text-slate-400 disabled:cursor-default"
@@ -968,19 +993,19 @@ export function BoqModule({
                     </td>
                     <td className="p-0 excel-cell border-r border-[#e5e8ec]">
                       <input
-                        readOnly={!canEdit}
+                        readOnly={!canEditRow}
                         value={item.assignedLocation}
-                        onChange={(e) => canEdit && updateItem(item.id, { assignedLocation: e.target.value })}
-                        className={`w-full px-2.5 py-1.5 bg-transparent text-xs focus:outline-none ${!canEdit ? 'cursor-default' : ''}`}
+                        onChange={(e) => canEditRow && updateItem(item.id, { assignedLocation: e.target.value })}
+                        className={`w-full px-2.5 py-1.5 bg-transparent text-xs focus:outline-none ${!canEditRow ? 'cursor-default' : ''}`}
                       />
                     </td>
                     {showCostCenter && (
                       <td className="p-0 excel-cell border-r border-[#e5e8ec]">
                         <input
-                          readOnly={!canEdit}
+                          readOnly={!canEditRow}
                           value={item.costCenter || ''}
-                          onChange={(e) => canEdit && updateItem(item.id, { costCenter: e.target.value })}
-                          className={`w-full px-2.5 py-1.5 bg-transparent text-xs focus:outline-none ${!canEdit ? 'cursor-default' : ''}`}
+                          onChange={(e) => canEditRow && updateItem(item.id, { costCenter: e.target.value })}
+                          className={`w-full px-2.5 py-1.5 bg-transparent text-xs focus:outline-none ${!canEditRow ? 'cursor-default' : ''}`}
                         />
                       </td>
                     )}
@@ -996,15 +1021,17 @@ export function BoqModule({
                       </td>
                     )}
                     <td className="px-2 py-1.5 text-center whitespace-nowrap">
-                      {canEdit && (
+                      {canEditRow && (
                         <div className="inline-flex items-center gap-1.5">
-                          <button
-                            onClick={() => handleInsertHeaderAbove(item.id)}
-                            className="text-[#6b7280] hover:text-[#b26a00] cursor-pointer"
-                            title="Insert section header above this row"
-                          >
-                            <Heading className="w-3.5 h-3.5" />
-                          </button>
+                          {canEdit && (
+                            <button
+                              onClick={() => handleInsertHeaderAbove(item.id)}
+                              className="text-[#6b7280] hover:text-[#b26a00] cursor-pointer"
+                              title="Insert section header above this row"
+                            >
+                              <Heading className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                           <button
                             onClick={() => removeItem(item.id)}
                             className="text-[#6b7280] hover:text-[#d5002b] cursor-pointer"
@@ -1018,6 +1045,13 @@ export function BoqModule({
                   </tr>
                 );
               })}
+              {displayedItems.length === 0 && (
+                <tr>
+                  <td colSpan={visibleColCount} className="px-3 py-8 text-center text-xs text-[#5c646d]">
+                    No BOQ items yet — type in the Item Master search box or click <span className="font-semibold">Add Material Item</span> above to start your new request.
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
