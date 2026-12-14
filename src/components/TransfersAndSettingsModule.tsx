@@ -109,6 +109,7 @@ export function TransfersAndSettingsModule({
     isPurchaser || isWarehouse ? 'stock' : 'overview'
   );
   const [showStockSummary, setShowStockSummary] = useState(false);
+  const [showAvailabilityReport, setShowAvailabilityReport] = useState(false);
   const [showTransferSummary, setShowTransferSummary] = useState(false);
 
   // Stock Transfer state
@@ -790,6 +791,14 @@ export function TransfersAndSettingsModule({
             >
               <FileBarChart2 className="w-3 h-3" /> Summary Report
             </button>
+            <button
+              type="button"
+              onClick={() => setShowAvailabilityReport(true)}
+              className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#e7f1ff] hover:bg-[#d0e6ff] text-[#004a99] border border-[#90c2ff] rounded-[2px] text-[11px] font-semibold cursor-pointer"
+              title="Availability Stock & Drop-Off Location Report (PDF & Excel)"
+            >
+              <FileBarChart2 className="w-3 h-3" /> Availability &amp; Drop-Off Report
+            </button>
             {canManageInventory && (
               <>
                 <button
@@ -883,7 +892,17 @@ export function TransfersAndSettingsModule({
                   onChange={(e) => setNewItemTag(e.target.value)}
                   className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white"
                 >
-                  {Array.from(new Set(['MECH', 'ELEC', 'CIVIL', 'PLBG', ...stock.map((s) => s.systemTag)])).map((t) => (
+                  {Array.from(
+                    new Set([
+                      'MECH',
+                      'ELEC',
+                      'CIVIL',
+                      'PLBG',
+                      'Fire Protection System',
+                      'Fire Protection IWS System',
+                      ...stock.map((s) => s.systemTag),
+                    ])
+                  ).map((t) => (
                     <option key={t}>{t}</option>
                   ))}
                 </select>
@@ -1692,6 +1711,59 @@ export function TransfersAndSettingsModule({
             s.uom,
           ])}
           onClose={() => setShowStockSummary(false)}
+        />
+      )}
+
+      {showAvailabilityReport && (
+        <SummaryReportModal
+          title="Availability Stock & Drop-Off Location Report"
+          headers={[
+            'Item Code',
+            'Description',
+            'System',
+            'Drop-Off / Storage Location',
+            'UOM',
+            'On-Hand',
+            'Reserved',
+            'Net Available',
+            'Incoming (Open PO)',
+            'Reorder Point',
+            'Status',
+          ]}
+          rows={filteredStock.map((s) => {
+            const netAvail = Math.max(0, s.availableStock - s.reservedStock);
+            const incomingPo = pos
+              .filter((p) => p.status === 'Approved' || p.status === 'Partially Received')
+              .reduce(
+                (sum, p) =>
+                  sum +
+                  p.items
+                    .filter((i) => i.itemCode.toUpperCase() === s.itemCode.toUpperCase())
+                    .reduce((isum, i) => isum + Math.max(0, i.poQty - i.receivedQty), 0),
+                0
+              );
+            const reorder = s.reorderPoint ?? 10;
+            const status =
+              s.availableStock <= 0
+                ? 'Out of Stock'
+                : s.availableStock <= reorder
+                ? 'Low Stock'
+                : 'In Stock';
+            return [
+              s.itemCode,
+              s.description,
+              s.systemTag,
+              s.assignedLocation,
+              s.uom,
+              s.availableStock,
+              s.reservedStock,
+              netAvail,
+              incomingPo,
+              reorder,
+              status,
+            ];
+          })}
+          onClose={() => setShowAvailabilityReport(false)}
         />
       )}
 

@@ -384,6 +384,34 @@ export function BoqModule({
     setItems((prev) => prev.filter((it) => it.id !== id));
   };
 
+  const handleBreakDownLot = (item: BoqItem) => {
+    setItems((prev) => {
+      const idx = prev.findIndex((it) => it.id === item.id);
+      if (idx < 0) return prev;
+      const next = [...prev];
+      const baseCode = item.itemCode || 'MAT-LOT';
+      next.splice(idx, 1, {
+        ...item,
+        isWorksRelated: true,
+        remarks: `Lot Header (${item.boqQty} lot broken down below)`,
+      }, {
+        id: `boq-itm-lot1-${Date.now()}`,
+        lineNo: idx + 2,
+        itemCode: `${baseCode}-A`,
+        description: `${item.description} — Component 1`,
+        boqUom: 'PC/s',
+        boqQty: Math.max(1, item.pqtoQty || 1),
+        pqtoUom: 'PC/s',
+        pqtoQty: Math.max(1, item.pqtoQty || 1),
+        assignedLocation: item.assignedLocation,
+        costCenter: item.costCenter,
+        remarks: 'Lot breakdown item',
+      });
+      return renumber(next);
+    });
+    notify(`Broke down lot "${item.description || item.itemCode}" into itemized PC/s row.`);
+  };
+
   // "Sort by Item Code" sorts inside each section so section headers stay on top of their items.
   const displayedItems = (() => {
     if (arrangementMode === 'boq-order') return items;
@@ -1023,6 +1051,15 @@ export function BoqModule({
                     <td className="px-2 py-1.5 text-center whitespace-nowrap">
                       {canEditRow && (
                         <div className="inline-flex items-center gap-1.5">
+                          {item.boqUom === 'lot' && !item.isWorksRelated && (
+                            <button
+                              onClick={() => handleBreakDownLot(item)}
+                              className="px-1 py-0.5 text-[10px] font-semibold bg-[#fff8e1] hover:bg-[#ffecb3] text-[#8d6e00] border border-[#ffe082] rounded-[2px] cursor-pointer"
+                              title="Break down lot into itemized PC/s rows"
+                            >
+                              Split Lot
+                            </button>
+                          )}
                           {canEdit && (
                             <button
                               onClick={() => handleInsertHeaderAbove(item.id)}
