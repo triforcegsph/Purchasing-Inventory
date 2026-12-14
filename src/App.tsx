@@ -592,14 +592,41 @@ export function App() {
       pushNotification(
         'Applicant',
         'SMTP Alert: BOQ Posted to PQTO/PR',
-        `Automated notification sent via ${smtpConfig.host} to ${smtpConfig.recipientBoqToPr} for ${newPqtoNo}.`
+        `Notification queued via ${smtpConfig.host} to ${smtpConfig.recipientBoqToPr} for ${newPqtoNo}.`
       );
-      addLog(
-        'SMTP',
-        newPqtoNo,
-        'Email Dispatched (BOQ -> PR)',
-        `Sent notification to ${smtpConfig.recipientBoqToPr} via ${smtpConfig.host}:${smtpConfig.port} (${smtpConfig.encryption}).`
-      );
+      const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:4000';
+      fetch(`${apiBase}/api/smtp/send`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          host: smtpConfig.host,
+          port: smtpConfig.port,
+          encryption: smtpConfig.encryption,
+          username: smtpConfig.username,
+          to: smtpConfig.recipientBoqToPr,
+          subject: `[ERP] BOQ Posted to ${newPqtoNo}`,
+          text: `BOQ has been posted to ${newPqtoNo} (${transactionalItems.length} transactional items) by ${currentFullName}.`,
+        }),
+      })
+        .then((r) => r.json())
+        .then((res) => {
+          addLog(
+            'SMTP',
+            newPqtoNo,
+            res.ok ? 'Email Dispatched (Nodemailer)' : 'Email Dispatch Failed',
+            res.ok
+              ? `Sent to ${smtpConfig.recipientBoqToPr} via ${smtpConfig.host}:${smtpConfig.port} (ID: ${res.messageId || 'ok'}).`
+              : `Failed sending to ${smtpConfig.recipientBoqToPr}: ${res.error || 'Unknown error'}`
+          );
+        })
+        .catch(() => {
+          addLog(
+            'SMTP',
+            newPqtoNo,
+            'Email Queued (Backend Offline)',
+            `In-app alert recorded; backend server unavailable for ${smtpConfig.recipientBoqToPr}.`
+          );
+        });
     }
 
     if (allowedModules.includes('pqto')) {
@@ -637,6 +664,22 @@ export function App() {
     if (po) {
       addLog('PO', po.poNo, 'Approved', `IAAS2: ${po.iaas2RefNo} approved.`, po.spName);
       pushNotification('Applicant', 'PO Approved', `${po.poNo} (${po.iaas2RefNo}) is approved for Receiving.`);
+      if (smtpConfig.notifyOnPoApproval) {
+        const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:4000';
+        fetch(`${apiBase}/api/smtp/send`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            host: smtpConfig.host,
+            port: smtpConfig.port,
+            encryption: smtpConfig.encryption,
+            username: smtpConfig.username,
+            to: smtpConfig.recipientBoqToPr,
+            subject: `[ERP] Purchase Order Approved: ${po.poNo}`,
+            text: `Purchase Order ${po.poNo} (Ref: ${po.refDocNo}, Vendor: ${po.vendor}) has been approved and is ready for Receiving.`,
+          }),
+        }).catch(() => {});
+      }
     }
   };
 

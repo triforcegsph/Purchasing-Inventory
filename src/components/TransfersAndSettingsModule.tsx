@@ -317,25 +317,46 @@ export function TransfersAndSettingsModule({
     notify(`${tr.transferNo} (${type}) posted successfully.`);
   };
 
-  const handleTestSmtp = () => {
+  const handleTestSmtp = async () => {
     setIsTestingSmtp(true);
-    setTimeout(() => {
-      setIsTestingSmtp(false);
-      const testTime = new Date().toISOString().slice(0, 16).replace('T', ' ');
-      updateSmtp({
-        status: 'Connected',
-        lastTestedAt: testTime,
+    const testTime = new Date().toISOString().slice(0, 16).replace('T', ' ');
+    try {
+      const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:4000';
+      const resp = await fetch(`${apiBase}/api/smtp/test`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          host: activeSmtp.host,
+          port: activeSmtp.port,
+          encryption: activeSmtp.encryption,
+          username: activeSmtp.username,
+        }),
       });
-      if (onAddLog) {
-        onAddLog(
-          'SMTP',
-          'SMTP-TEST',
-          'Connection Verified',
-          `Handshake successful with ${activeSmtp.host}:${activeSmtp.port} (${activeSmtp.encryption}). Sent test ping to ${activeSmtp.recipientBoqToPr}.`
-        );
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) {
+        updateSmtp({ status: 'Failed', lastTestedAt: testTime });
+        if (onAddLog) {
+          onAddLog('SMTP', 'SMTP-TEST', 'Connection Failed', data.error || 'SMTP verification failed.');
+        }
+        notify(`SMTP Error: ${data.error || 'Verification failed'}`);
+      } else {
+        updateSmtp({ status: 'Connected', lastTestedAt: data.testedAt || testTime });
+        if (onAddLog) {
+          onAddLog(
+            'SMTP',
+            'SMTP-TEST',
+            'Connection Verified (Nodemailer)',
+            `Real SMTP handshake succeeded with ${activeSmtp.host}:${activeSmtp.port} (${activeSmtp.encryption}).`
+          );
+        }
+        notify(`SMTP Test OK: Connected to ${activeSmtp.host}:${activeSmtp.port} via Nodemailer.`);
       }
-      notify(`SMTP Test OK: 250 Connected to ${activeSmtp.host}:${activeSmtp.port} (${activeSmtp.encryption}).`);
-    }, 700);
+    } catch {
+      updateSmtp({ status: 'Failed', lastTestedAt: testTime });
+      notify('SMTP backend unreachable. Start the Express server (port 4000) and set SMTP_PASS in server/.env.');
+    } finally {
+      setIsTestingSmtp(false);
+    }
   };
 
   return (

@@ -450,7 +450,9 @@ export function PqtoModule({
               className="h-7 text-xs border border-[#b9c0c8] rounded-[2px] px-2 bg-white font-medium min-w-[220px]"
             >
               <option value="">
-                {editablePrs.length ? 'Select PR (Draft / Pending / Rejected)…' : `No editable PR on ${activePqto.pqtoNo}`}
+                {editablePrs.length
+                  ? 'Select PR (Draft / Pending / Rejected)…'
+                  : `No Draft/Pending/Rejected PR on ${activePqto.pqtoNo} yet — create a PR first`}
               </option>
               {editablePrs.map((p) => (
                 <option key={p.id} value={p.id}>

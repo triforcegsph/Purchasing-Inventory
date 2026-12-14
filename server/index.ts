@@ -4,6 +4,7 @@ import dotenv from 'dotenv';
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
+import nodemailer from 'nodemailer';
 import { getPool, sql } from './db';
 import {
   MOBILE_ALLOWED_ROLES,
@@ -1654,6 +1655,74 @@ app.get('/api/attachments/:id/download', requireAuth, (req: AuthenticatedRequest
   res.setHeader('Content-Type', meta.mimeType || 'application/octet-stream');
   res.setHeader('Content-Disposition', `inline; filename="${meta.name}"`);
   fs.createReadStream(fullPath).pipe(res);
+});
+
+// ── SMTP Email Notification Endpoints (Nodemailer) ──────────────────────────
+function buildSmtpTransporter(body?: {
+  host?: string;
+  port?: number;
+  encryption?: string;
+  username?: string;
+}) {
+  const host = (body?.host || process.env.SMTP_HOST || '').trim();
+  const port = Number(body?.port || process.env.SMTP_PORT || 587);
+  const secure =
+    body?.encryption === 'SSL' ||
+    port === 465 ||
+    process.env.SMTP_SECURE === 'true';
+  const user = (body?.username || process.env.SMTP_USER || '').trim();
+  const pass = process.env.SMTP_PASS || '';
+
+  if (!host) {
+    throw new Error('SMTP host is not configured.');
+  }
+  if (!pass) {
+    throw new Error('SMTP_PASS is not set in server/.env.');
+  }
+
+  return nodemailer.createTransport({
+    host,
+    port,
+    secure,
+    auth: user ? { user, pass } : undefined,
+  });
+}
+
+app.post('/api/smtp/test', async (req, res) => {
+  try {
+    const transporter = buildSmtpTransporter(req.body);
+    await transporter.verify();
+    return res.json({
+      ok: true,
+      testedAt: nowShortStamp(),
+      message: `SMTP handshake succeeded (${req.body?.host || process.env.SMTP_HOST}).`,
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'SMTP verification failed.';
+    return res.status(400).json({ ok: false, error: message });
+  }
+});
+
+app.post('/api/smtp/send', async (req, res) => {
+  try {
+    const { to, subject, text, html, host, port, encryption, username } = req.body || {};
+    if (!to || !subject || (!text && !html)) {
+      return res.status(400).json({ ok: false, error: 'Missing to, subject, or body.' });
+    }
+    const transporter = buildSmtpTransporter({ host, port, encryption, username });
+    const from = (username || process.env.SMTP_FROM || process.env.SMTP_USER || 'noreply@triforcegs.com.ph').trim();
+    const info = await transporter.sendMail({
+      from,
+      to,
+      subject,
+      text,
+      html,
+    });
+    return res.json({ ok: true, messageId: info.messageId, sentAt: nowShortStamp() });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Failed to dispatch SMTP email.';
+    return res.status(500).json({ ok: false, error: message });
+  }
 });
 
 // Safe fallback error handler
