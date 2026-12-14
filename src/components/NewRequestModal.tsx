@@ -38,6 +38,7 @@ interface NewRequestModalProps {
   onSubmitPr: (pr: PrRecord) => void;
   onSubmitWithdrawal: (wd: WithdrawalRecord) => void;
   onSubmitTransfer: (tr: StockTransferRecord) => void;
+  initialType?: RequestType;
   onClose: () => void;
 }
 
@@ -120,11 +121,12 @@ export function NewRequestModal({
   onSubmitPr,
   onSubmitWithdrawal,
   onSubmitTransfer,
+  initialType,
   onClose,
 }: NewRequestModalProps) {
   const roleCfg = ROLE_FORM_CONFIG[activeRole];
 
-  const [requestType, setRequestType] = useState<RequestType>(roleCfg.defaultType);
+  const [requestType, setRequestType] = useState<RequestType>(initialType || roleCfg.defaultType);
   const requester = requesterName || roleCfg.defaultRequester;
   const [jobNo, setJobNo] = useState('');
   const [selectedPqtoNo, setSelectedPqtoNo] = useState(pqtos[0]?.pqtoNo || '');

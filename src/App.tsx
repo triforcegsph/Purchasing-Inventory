@@ -28,6 +28,7 @@ import {
   X,
 } from 'lucide-react';
 import type {
+  BoqDocument,
   BoqItem,
   InvoiceRecord,
   ItemMasterRecord,
@@ -257,8 +258,31 @@ export function App() {
   const MAX_PENDING_REQUESTS = liveUser?.maxPendingRequests ?? 3;
 
   // Core ERP State (Persisted to Browser Cache DB)
-  const [boqItems, setBoqItems] = useCachedState<BoqItem[]>('boqItems', INITIAL_BOQ_ITEMS);
-  const [boqStatus, setBoqStatus] = useCachedState<'Draft' | 'Posted'>('boqStatus', 'Draft');
+  const INITIAL_BOQ_DOC: BoqDocument = {
+    id: 'boq-doc-1',
+    boqNo: 'BOQ-2026-001',
+    title: 'Master Project BOQ',
+    status: 'Draft',
+    createdAt: '2026-11-16 08:00',
+    items: INITIAL_BOQ_ITEMS,
+  };
+  const [boqDocs, setBoqDocs] = useCachedState<BoqDocument[]>('boqDocs', [INITIAL_BOQ_DOC]);
+  const [activeBoqId, setActiveBoqId] = useCachedState<string>('activeBoqId', 'boq-doc-1');
+  const activeBoqDoc = boqDocs.find((d) => d.id === activeBoqId) || boqDocs[0] || INITIAL_BOQ_DOC;
+  const boqItems = activeBoqDoc.items;
+  const boqStatus = activeBoqDoc.status;
+  const setBoqItems: React.Dispatch<React.SetStateAction<BoqItem[]>> = (updater) => {
+    setBoqDocs((prev) =>
+      prev.map((d) => {
+        if (d.id !== activeBoqDoc.id) return d;
+        const nextItems = typeof updater === 'function' ? updater(d.items) : updater;
+        return { ...d, items: nextItems };
+      })
+    );
+  };
+  const setBoqStatus = (status: 'Draft' | 'Posted') => {
+    setBoqDocs((prev) => prev.map((d) => (d.id === activeBoqDoc.id ? { ...d, status } : d)));
+  };
   const [pqtos, setPqtos] = useCachedState<PqtoRecord[]>('pqtos', INITIAL_PQTOS);
   const [prs, setPrs] = useCachedState<PrRecord[]>('prs', INITIAL_PRS);
   const [pos, setPos] = useCachedState<PoRecord[]>('pos', INITIAL_POS);
@@ -298,8 +322,8 @@ export function App() {
     setGroups(DEFAULT_USER_GROUPS);
     setProcessPhases(DEFAULT_PROCESS_PHASES);
     setActiveModule(currentUser ? ROLE_DEFAULT_MODULE[currentUser.role] : 'boq');
-    setBoqItems(INITIAL_BOQ_ITEMS);
-    setBoqStatus('Draft');
+    setBoqDocs([INITIAL_BOQ_DOC]);
+    setActiveBoqId('boq-doc-1');
     setPqtos(INITIAL_PQTOS);
     setPrs(INITIAL_PRS);
     setPos(INITIAL_POS);
@@ -327,6 +351,7 @@ export function App() {
   const [selectedPrForPo, setSelectedPrForPo] = useState<string | undefined>(undefined);
   const [selectedPoForReceiving, setSelectedPoForReceiving] = useState<string | undefined>(undefined);
   const [showNewRequestModal, setShowNewRequestModal] = useState(false);
+  const [showNewRequestChooser, setShowNewRequestChooser] = useState(false);
   const [boqRequestPrompt, setBoqRequestPrompt] = useState(false);
   const [showMyRequestsModal, setShowMyRequestsModal] = useState(false);
   const [showNewProjectModal, setShowNewProjectModal] = useState(false);
@@ -551,8 +576,19 @@ export function App() {
   };
 
   const startNewRequestFromBoq = () => {
-    setBoqItems([]);
-    setBoqStatus('Draft');
+    if (activeBoqDoc.items.length > 0 || activeBoqDoc.status === 'Posted') {
+      const nextNum = boqDocs.length + 1;
+      const newDoc: BoqDocument = {
+        id: `boq-doc-${Date.now()}`,
+        boqNo: `BOQ-2026-${String(nextNum).padStart(3, '0')}`,
+        title: `New Request (${currentFullName})`,
+        status: 'Draft',
+        createdAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
+        items: [],
+      };
+      setBoqDocs((prev) => [newDoc, ...prev]);
+      setActiveBoqId(newDoc.id);
+    }
     setBoqRequestPrompt(true);
     setActiveModule('boq');
   };
@@ -949,7 +985,7 @@ export function App() {
           {/* Quick New Request Form Button (Desktop/Tablet; on Mobile it's the center Bottom Bar action) */}
           <button
             type="button"
-            onClick={startNewRequestFromBoq}
+            onClick={() => setShowNewRequestChooser(true)}
             className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#1976d2] hover:bg-[#1565c0] text-white text-xs font-semibold rounded-md cursor-pointer shadow-xs"
             title="Start New Request from BOQ (create PR or add to existing PR)"
           >
@@ -1375,7 +1411,7 @@ export function App() {
                 onNavigate={(mod) => {
                   if (allowedModules.includes(mod)) setActiveModule(mod);
                 }}
-                onOpenNewRequest={startNewRequestFromBoq}
+                onOpenNewRequest={() => setShowNewRequestChooser(true)}
                 onBulkApprovePrs={(ids) => ids.forEach(handleApprovePr)}
                 onBulkApprovePos={(ids) => ids.forEach(handleApprovePo)}
                 onBulkApproveWds={(ids) => ids.forEach(handleApproveWithdrawal)}
@@ -1433,6 +1469,9 @@ export function App() {
                 onAddLog={addLog}
                 activeRole={activeRole}
                 itemMaster={itemMaster}
+                boqDocs={boqDocs}
+                activeBoqId={activeBoqDoc.id}
+                onSelectBoqDoc={setActiveBoqId}
                 startedFromNewRequest={boqRequestPrompt}
                 onDismissNewRequestPrompt={() => setBoqRequestPrompt(false)}
               />
@@ -1670,7 +1709,7 @@ export function App() {
                 withdrawals={visibleWithdrawals}
                 stock={stock}
                 transfers={transfers}
-                onOpenNewRequest={startNewRequestFromBoq}
+                onOpenNewRequest={() => setShowNewRequestChooser(true)}
                 onNavigate={(mod) => {
                   if (allowedModules.includes(mod)) {
                     setActiveModule(mod);
@@ -1765,7 +1804,7 @@ export function App() {
               <div className="flex items-center justify-center">
                 <button
                   type="button"
-                  onClick={startNewRequestFromBoq}
+                  onClick={() => setShowNewRequestChooser(true)}
                   className="flex flex-col items-center justify-center -mt-4 w-13 h-13 rounded-full bg-[#1976d2] hover:bg-[#1565c0] text-white shadow-lg border-4 border-[#f5f7fb] cursor-pointer"
                   title="New Request"
                 >
@@ -1800,10 +1839,56 @@ export function App() {
           </nav>
         </div>
       </div>
+      {showNewRequestChooser && (
+        <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
+          <div className="bg-white border border-[#8d96a0] rounded-[2px] shadow-xl w-full max-w-md overflow-hidden">
+            <div className="px-4 py-2.5 bg-[#23262b] text-white flex items-center justify-between">
+              <span className="text-xs font-bold uppercase tracking-wide">Start New Request</span>
+              <button
+                type="button"
+                onClick={() => setShowNewRequestChooser(false)}
+                className="p-1 text-slate-300 hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-4 space-y-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowNewRequestChooser(false);
+                  startNewRequestFromBoq();
+                }}
+                className="w-full text-left p-3 border border-[#90c2ff] bg-[#f4f8ff] hover:bg-[#e7f1ff] rounded-[2px] cursor-pointer transition-colors"
+              >
+                <div className="text-xs font-bold text-[#004a99]">1. Purchase Request (BOQ → PQTO → PR)</div>
+                <div className="text-[11px] text-[#495057] mt-0.5">
+                  Opens a fresh BOQ document (preserving old BOQs) to add items, post to PQTO, and create a PR.
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowNewRequestChooser(false);
+                  setShowNewRequestModal(true);
+                }}
+                className="w-full text-left p-3 border border-[#cfd5dc] bg-white hover:bg-[#f5f7f9] rounded-[2px] cursor-pointer transition-colors"
+              >
+                <div className="text-xs font-bold text-[#1f2328]">2. Material Withdrawal Request</div>
+                <div className="text-[11px] text-[#5c646d] mt-0.5">
+                  Request stock issuance / material withdrawal directly from warehouse inventory.
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {showNewRequestModal && (
         <NewRequestModal
           key={currentUser?.id || activeRole}
           activeRole={activeRole}
+          initialType="ISS"
           requesterName={currentFullName}
           pendingRequestCount={pendingPrCount}
           maxPendingRequests={MAX_PENDING_REQUESTS}
@@ -1866,7 +1951,7 @@ export function App() {
               setActiveModule(mod);
             }
           }}
-          onOpenNewRequest={startNewRequestFromBoq}
+          onOpenNewRequest={() => setShowNewRequestChooser(true)}
           onClose={() => setShowMyRequestsModal(false)}
         />
       )}

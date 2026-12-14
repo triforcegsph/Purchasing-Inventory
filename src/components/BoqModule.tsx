@@ -16,7 +16,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import type { BoqItem, ItemMasterRecord } from '../types/erp';
+import type { BoqDocument, BoqItem, ItemMasterRecord } from '../types/erp';
 import { ITEMIZED_FITTINGS_PRESET } from '../data/seedData';
 import { StatusBadge } from './SharedUI';
 import { BoqPrintModal } from './BoqPrintModal';
@@ -56,6 +56,9 @@ interface BoqModuleProps {
   onAddLog: (module: string, docNo: string, action: string, comments: string) => void;
   activeRole?: UserRole;
   itemMaster?: ItemMasterRecord[];
+  boqDocs?: BoqDocument[];
+  activeBoqId?: string;
+  onSelectBoqDoc?: (id: string) => void;
   startedFromNewRequest?: boolean;
   onDismissNewRequestPrompt?: () => void;
 }
@@ -69,6 +72,9 @@ export function BoqModule({
   onAddLog,
   activeRole,
   itemMaster = [],
+  boqDocs = [],
+  activeBoqId,
+  onSelectBoqDoc,
   startedFromNewRequest,
   onDismissNewRequestPrompt,
 }: BoqModuleProps) {
@@ -486,10 +492,24 @@ export function BoqModule({
       <div className="bg-white border border-[#cfd5dc] rounded-[2px]">
         {/* Form Title & Primary Action Bar */}
         <div className="px-3 py-2 bg-[#f4f6f8] border-b border-[#cfd5dc] flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-bold uppercase tracking-wide text-[#1f2328]">
-              BOQ — Bill of Quantities & Master File
+              BOQ — Bill of Quantities &amp; Master File
             </span>
+            {boqDocs.length > 0 && onSelectBoqDoc && (
+              <select
+                value={activeBoqId || boqDocs[0]?.id || ''}
+                onChange={(e) => onSelectBoqDoc(e.target.value)}
+                className="h-7 px-2 text-xs font-semibold border border-[#b9c0c8] rounded-[2px] bg-white text-[#1f2328]"
+                title="Switch between saved BOQ documents"
+              >
+                {boqDocs.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.boqNo} — {d.title} ({d.status}, {d.items.length} rows)
+                  </option>
+                ))}
+              </select>
+            )}
             <StatusBadge status={boqStatus} />
           </div>
           <div className="flex flex-wrap items-center gap-1.5">

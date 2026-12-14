@@ -105,6 +105,15 @@ export interface BoqItem {
   isSectionHeader?: boolean;
 }
 
+export interface BoqDocument {
+  id: string;
+  boqNo: string;
+  title: string;
+  status: 'Draft' | 'Posted';
+  createdAt: string;
+  items: BoqItem[];
+}
+
 export interface PqtoRecord {
   id: string;
   pqtoNo: string;
