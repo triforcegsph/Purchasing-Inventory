@@ -117,6 +117,7 @@ export interface BoqDocument {
 export interface PqtoRecord {
   id: string;
   pqtoNo: string;
+  boqNo?: string;
   jobNo: string;
   projectTitle: string;
   status: 'Draft' | 'Posted' | 'Linked to PR';
@@ -152,6 +153,7 @@ export interface PrRecord {
   id: string;
   prNo: string;
   pqtoNo: string;
+  boqNo?: string;
   refDocNo: string;
   jobNo: string;
   applicant: string;

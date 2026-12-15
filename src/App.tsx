@@ -606,6 +606,7 @@ export function App() {
     const newPqto: PqtoRecord = {
       id: `pqto-${Date.now()}`,
       pqtoNo: newPqtoNo,
+      boqNo: activeBoqDoc.boqNo,
       jobNo: 'JOB-2026-884',
       projectTitle: 'Posted from BOQ Workspace',
       status: 'Posted',
@@ -1468,6 +1469,7 @@ export function App() {
                   prs={visiblePrs}
                   boqDocs={boqDocs}
                   activeBoqId={activeBoqDoc.id}
+                  activeBoqNo={activeBoqDoc.boqNo}
                   onSelectBoqDoc={setActiveBoqId}
                   startedFromNewRequest={boqRequestPrompt}
                   onDismissNewRequestPrompt={() => setBoqRequestPrompt(false)}
@@ -1499,6 +1501,11 @@ export function App() {
                       id: `pr-pqto-${Date.now()}`,
                       prNo,
                       pqtoNo: pqto.pqtoNo,
+                      boqNo:
+                        pqto.boqNo ||
+                        boqDocs.find((b) =>
+                          b.items.some((bi) => pqto.items.some((pi) => pi.boqItemId === bi.id))
+                        )?.boqNo,
                       refDocNo,
                       jobNo: pqto.jobNo,
                       applicant: currentFullName,

@@ -61,6 +61,7 @@ interface BoqModuleProps {
   prs?: PrRecord[];
   boqDocs?: BoqDocument[];
   activeBoqId?: string;
+  activeBoqNo?: string;
   onSelectBoqDoc?: (id: string) => void;
   startedFromNewRequest?: boolean;
   onDismissNewRequestPrompt?: () => void;
@@ -79,6 +80,7 @@ export function BoqModule({
   prs = [],
   boqDocs = [],
   activeBoqId,
+  activeBoqNo,
   onSelectBoqDoc,
   startedFromNewRequest,
   onDismissNewRequestPrompt,
@@ -463,36 +465,51 @@ export function BoqModule({
 
   const getBoqItemProcessStatus = (item: BoqItem) => {
     if (item.isWorksRelated) {
-      return { label: 'Non-Transactional', badgeClass: 'bg-[#e9ecef] text-[#495057] border-[#ced4da]' };
+      return { kind: 'none' as const, label: 'Non-Transactional', badgeClass: 'bg-[#e9ecef] text-[#495057] border-[#ced4da]' };
     }
-    const matchingPqto = pqtos.find((pq) => pq.items.some((pi) => pi.boqItemId === item.id));
-    if (!matchingPqto) {
-      return { label: 'BOQ Draft (Not in PQTO)', badgeClass: 'bg-[#f4f6f8] text-[#5c646d] border-[#cfd5dc]' };
+    const matchingPqtos = pqtos.filter((pq) => pq.items.some((pi) => pi.boqItemId === item.id));
+    if (matchingPqtos.length === 0) {
+      return { kind: 'draft' as const, label: 'BOQ Draft (Not in PQTO)', badgeClass: 'bg-[#f4f6f8] text-[#5c646d] border-[#cfd5dc]' };
     }
+    const pqtoNos = new Set(matchingPqtos.map((pq) => pq.pqtoNo));
+    const itemCodeUpper = item.itemCode.trim().toUpperCase();
+    const itemDescLower = item.description.trim().toLowerCase();
     const matchingPrs = prs.filter(
       (pr) =>
-        pr.pqtoNo === matchingPqto.pqtoNo &&
-        pr.items.some((l) => l.itemCode.trim().toUpperCase() === item.itemCode.trim().toUpperCase())
+        (pqtoNos.has(pr.pqtoNo) || (activeBoqNo && pr.boqNo === activeBoqNo)) &&
+        pr.items.some((l) => {
+          const lCode = l.itemCode.trim().toUpperCase();
+          const lDesc = l.description.trim().toLowerCase();
+          return (itemCodeUpper !== '' && lCode === itemCodeUpper) || (itemDescLower !== '' && lDesc === itemDescLower);
+        })
     );
     if (matchingPrs.length === 0) {
-      return { label: `In PQTO (${matchingPqto.pqtoNo} · No PR)`, badgeClass: 'bg-[#fff4e5] text-[#8a4b00] border-[#f5c27a]' };
+      const latestPqtoNo = matchingPqtos[0].pqtoNo;
+      return { kind: 'pqto' as const, label: `In PQTO (${latestPqtoNo} · No PR)`, badgeClass: 'bg-[#fff4e5] text-[#8a4b00] border-[#f5c27a]' };
     }
     const prio: PrRecord['status'][] = ['Converted to PO', 'Approved', 'Pending Approval', 'Draft', 'Rejected'];
     const best = prio.map((st) => matchingPrs.find((p) => p.status === st)).find(Boolean) || matchingPrs[0];
     if (best.status === 'Converted to PO') {
-      return { label: `Done · PO (${best.prNo})`, badgeClass: 'bg-[#e6f4ea] text-[#137333] border-[#a8dab5]' };
+      return { kind: 'approved' as const, label: `Done · PO (${best.prNo})`, badgeClass: 'bg-[#e6f4ea] text-[#137333] border-[#a8dab5]' };
     }
     if (best.status === 'Approved') {
-      return { label: `PR Approved (${best.prNo})`, badgeClass: 'bg-[#e6f4ea] text-[#137333] border-[#a8dab5]' };
+      return { kind: 'approved' as const, label: `PR Approved (${best.prNo})`, badgeClass: 'bg-[#e6f4ea] text-[#137333] border-[#a8dab5]' };
     }
     if (best.status === 'Pending Approval') {
-      return { label: `Pending Appr (${best.prNo})`, badgeClass: 'bg-[#fef7e0] text-[#b06000] border-[#f6d48a]' };
+      return { kind: 'pending' as const, label: `Pending Appr (${best.prNo})`, badgeClass: 'bg-[#fef7e0] text-[#b06000] border-[#f6d48a]' };
     }
     if (best.status === 'Draft') {
-      return { label: `In Draft PR (${best.prNo})`, badgeClass: 'bg-[#e7f1ff] text-[#004a99] border-[#90c2ff]' };
+      return { kind: 'pending' as const, label: `In Draft PR (${best.prNo})`, badgeClass: 'bg-[#e7f1ff] text-[#004a99] border-[#90c2ff]' };
     }
-    return { label: `Rejected (${best.prNo})`, badgeClass: 'bg-[#fce8e6] text-[#c5221f] border-[#f5c2c0]' };
+    return { kind: 'rejected' as const, label: `Rejected (${best.prNo})`, badgeClass: 'bg-[#fce8e6] text-[#c5221f] border-[#f5c2c0]' };
   };
+
+  const transactionalBoqRows = items.filter(
+    (it) => !it.isBlankRow && !it.isSectionHeader && !it.isWorksRelated && !it.isLegacyFittingsRow
+  );
+  const approvedBoqCount = transactionalBoqRows.filter(
+    (it) => getBoqItemProcessStatus(it).kind === 'approved'
+  ).length;
 
   const th = (key: string, label: React.ReactNode, extra = '') => (
     <th className={`relative px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] ${extra}`}>
@@ -550,6 +567,13 @@ export function BoqModule({
               </select>
             )}
             <StatusBadge status={boqStatus} />
+            {transactionalBoqRows.length > 0 && approvedBoqCount > 0 && (
+              <span className="px-2 py-0.5 text-[10px] font-bold uppercase rounded-[2px] border bg-[#e6f4ea] text-[#137333] border-[#a8dab5]">
+                {approvedBoqCount === transactionalBoqRows.length
+                  ? 'All Items Approved'
+                  : `${approvedBoqCount}/${transactionalBoqRows.length} Approved`}
+              </span>
+            )}
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             <button

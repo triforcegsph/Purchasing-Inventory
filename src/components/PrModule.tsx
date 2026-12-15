@@ -335,6 +335,7 @@ export function PrModule({
       id: `pr-${Date.now()}`,
       prNo,
       pqtoNo: activePqto?.pqtoNo || selectedPqtoNo,
+      boqNo: activePqto?.boqNo,
       refDocNo,
       jobNo,
       applicant: requesterName,
@@ -374,10 +375,15 @@ export function PrModule({
 
       <div className="bg-white border border-[#cfd5dc] rounded-[2px]">
         <div className="px-3 py-2 bg-[#f4f6f8] border-b border-[#cfd5dc] flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-bold uppercase tracking-wide text-[#1f2328]">
               PR — Purchase Requisition Entry
             </span>
+            {activePqto?.boqNo && (
+              <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-[2px] border bg-[#f4f6f8] text-[#1f2328] border-[#cfd5dc]">
+                BOQ: {activePqto.boqNo}
+              </span>
+            )}
             <span
               className={`text-[11px] font-semibold px-2 py-0.5 rounded-[2px] border ${
                 pendingRequestCount >= maxPendingRequests
@@ -667,6 +673,7 @@ export function PrModule({
             <thead>
               <tr className="bg-[#eef2f6] border-b border-[#cfd5dc] text-[#2d3339]">
                 <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">PR No.</th>
+                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">BOQ Ref</th>
                 <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">PQTO</th>
                 <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Ref Doc No.</th>
                 <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Lines</th>
@@ -680,6 +687,9 @@ export function PrModule({
                 <tr key={pr.id} className={idx % 2 === 1 ? 'bg-[#fafbfd]' : 'bg-white'}>
                   <td className="px-2.5 py-1.5 font-mono font-semibold border-r border-[#e5e8ec]">
                     <TxnLink docNo={pr.prNo} className="font-semibold" />
+                  </td>
+                  <td className="px-2.5 py-1.5 font-mono text-[11px] text-[#495057] border-r border-[#e5e8ec]">
+                    {pr.boqNo || pqtos.find((pq) => pq.pqtoNo === pr.pqtoNo)?.boqNo || '—'}
                   </td>
                   <td className="px-2.5 py-1.5 text-[#005ec4] font-mono border-r border-[#e5e8ec]">
                     <TxnLink docNo={pr.pqtoNo} />
