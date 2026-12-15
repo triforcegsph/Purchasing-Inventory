@@ -28,6 +28,8 @@ import { AutoGrowTextarea, ColumnResizer } from './ResizableColumns';
 import { useColumnWidths } from '../utils/useColumnWidths';
 import { exportRowsToExcel } from '../utils/exportCsv';
 import { parseSpreadsheetFile, pickCell } from '../utils/excelUpload';
+import { PqtoEditPrModal } from './PqtoEditPrModal';
+import { PR_EDITABLE_STATUSES } from '../utils/prEdit';
 
 const PR_COL_DEFAULTS: Record<string, number> = {
   code: 150,
@@ -40,6 +42,18 @@ const PR_COL_DEFAULTS: Record<string, number> = {
   action: 60,
 };
 const PR_COL_KEYS = Object.keys(PR_COL_DEFAULTS);
+
+const PR_REG_COL_DEFAULTS: Record<string, number> = {
+  prNo: 130,
+  boqRef: 115,
+  pqto: 125,
+  refDoc: 130,
+  lines: 65,
+  files: 75,
+  status: 140,
+  action: 210,
+};
+const PR_REG_COL_KEYS = Object.keys(PR_REG_COL_DEFAULTS);
 
 interface PrModuleProps {
   pqtos: PqtoRecord[];
@@ -106,12 +120,18 @@ export function PrModule({
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [viewingAttachments, setViewingAttachments] = useState<{ docNo: string; attachments: FileAttachment[] } | null>(null);
   const [showSummary, setShowSummary] = useState(false);
+  const [editingPrId, setEditingPrId] = useState<string | null>(null);
+  const editingPr = editingPrId ? prs.find((p) => p.id === editingPrId) : undefined;
+  const editingPrPqto = editingPr
+    ? pqtos.find((pq) => pq.pqtoNo === editingPr.pqtoNo) || pqtos[0]
+    : undefined;
   const [rejectTargetPr, setRejectTargetPr] = useState<PrRecord | null>(null);
   const [rejectComment, setRejectComment] = useState('');
   const [rejectError, setRejectError] = useState<string | null>(null);
 
   const activePqto = pqtos.find((p) => p.pqtoNo === selectedPqtoNo) || pqtos[0];
   const cols = useColumnWidths('pr-lines', PR_COL_DEFAULTS);
+  const regCols = useColumnWidths('pr-register', PR_REG_COL_DEFAULTS);
   const th = (key: string, label: string, extra = '') => (
     <th className={`relative px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] ${extra}`}>
       <div className="truncate">{label}</div>
@@ -665,20 +685,40 @@ export function PrModule({
 
       {/* PR Register */}
       <div className="bg-white border border-[#cfd5dc] rounded-[2px]">
-        <div className="px-3 py-2 bg-[#f4f6f8] border-b border-[#cfd5dc] text-xs font-bold uppercase tracking-wide text-[#1f2328]">
-          PR Register & Approval Queue
+        <div className="px-3 py-2 bg-[#f4f6f8] border-b border-[#cfd5dc] flex items-center justify-between gap-2">
+          <span className="text-xs font-bold uppercase tracking-wide text-[#1f2328]">
+            PR Register &amp; Approval Queue
+          </span>
+          <button
+            type="button"
+            onClick={regCols.resetWidths}
+            className="text-[11px] font-medium text-[#5c646d] hover:text-[#1f2328] cursor-pointer"
+          >
+            Reset Columns
+          </button>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
+          <table
+            className="text-left border-collapse text-xs min-w-full"
+            style={{ tableLayout: 'fixed', width: regCols.totalWidth(PR_REG_COL_KEYS) }}
+          >
+            <colgroup>{regCols.colEls(PR_REG_COL_KEYS)}</colgroup>
             <thead>
               <tr className="bg-[#eef2f6] border-b border-[#cfd5dc] text-[#2d3339]">
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">PR No.</th>
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">BOQ Ref</th>
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">PQTO</th>
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Ref Doc No.</th>
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Lines</th>
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Files</th>
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Status</th>
+                {[
+                  ['prNo', 'PR No.'],
+                  ['boqRef', 'BOQ Ref'],
+                  ['pqto', 'PQTO'],
+                  ['refDoc', 'Ref Doc No.'],
+                  ['lines', 'Lines'],
+                  ['files', 'Files'],
+                  ['status', 'Status'],
+                ].map(([k, lbl]) => (
+                  <th key={k} className="relative px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">
+                    <div className="truncate">{lbl}</div>
+                    <ColumnResizer onMouseDown={regCols.startResize(k)} />
+                  </th>
+                ))}
                 <th className="px-2.5 py-1.5 font-semibold text-right">Action</th>
               </tr>
             </thead>
@@ -706,6 +746,16 @@ export function PrModule({
                     <StatusBadge status={pr.status} />
                   </td>
                   <td className="px-2.5 py-1.5 text-right space-x-1">
+                    {PR_EDITABLE_STATUSES.includes(pr.status) && (
+                      <button
+                        type="button"
+                        onClick={() => setEditingPrId(pr.id)}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#e7f1ff] hover:bg-[#d0e6ff] text-[#004a99] border border-[#90c2ff] rounded-[2px] text-[11px] font-semibold cursor-pointer"
+                        title="Edit or add items to this PR"
+                      >
+                        <Plus className="w-3 h-3" /> Edit / Add Items
+                      </button>
+                    )}
                     {pr.status === 'Pending Approval' && (
                       activeRole === 'REQ Approver' ? (
                         <>
@@ -765,9 +815,10 @@ export function PrModule({
       {showSummary && (
         <SummaryReportModal
           title="Purchase Requisitions (PR)"
-          headers={['PR No.', 'PQTO No.', 'Ref Doc No.', 'Job No.', 'Applicant', 'Created At', 'Items', 'Status']}
+          headers={['PR No.', 'BOQ Ref', 'PQTO No.', 'Ref Doc No.', 'Job No.', 'Applicant', 'Created At', 'Items', 'Status']}
           rows={prs.map((pr) => [
             pr.prNo,
+            pr.boqNo || pqtos.find((pq) => pq.pqtoNo === pr.pqtoNo)?.boqNo || '—',
             pr.pqtoNo,
             pr.refDocNo,
             pr.jobNo,
@@ -777,6 +828,35 @@ export function PrModule({
             pr.status,
           ])}
           onClose={() => setShowSummary(false)}
+        />
+      )}
+
+      {editingPr && editingPrPqto && (
+        <PqtoEditPrModal
+          pr={editingPr}
+          pqto={editingPrPqto}
+          preselected={[]}
+          blockExceedPqto={config.blockExceedPqto}
+          onSave={(items, addedCount) => {
+            const nextStatus: PrRecord['status'] = editingPr.status === 'Rejected' ? 'Draft' : editingPr.status;
+            setPrs((prev) =>
+              prev.map((p) =>
+                p.id === editingPr.id
+                  ? { ...p, items, status: nextStatus, requiresBoqApproval: items.some((i) => i.isNewItem) }
+                  : p
+              )
+            );
+            onAddLog(
+              'PR',
+              editingPr.prNo,
+              'PR Lines Updated',
+              `Updated ${editingPr.prNo} (+${addedCount} added, ${items.length} total lines).`
+            );
+            setSuccessMsg(`Updated ${editingPr.prNo} (${items.length} line item(s)).`);
+            setTimeout(() => setSuccessMsg(null), 3500);
+            setEditingPrId(null);
+          }}
+          onClose={() => setEditingPrId(null)}
         />
       )}
 

@@ -15,6 +15,16 @@ import {
 import type { ModuleKey, UserAccount, UserGroup, UserRole } from '../types/erp';
 import { UserSitesPanel, type SiteDefinition } from './UserSitesPanel';
 import { getUserSites } from '../utils/sites';
+import { ColumnResizer } from './ResizableColumns';
+import { useColumnWidths } from '../utils/useColumnWidths';
+
+const USR_COL_DEFAULTS: Record<string, number> = {
+  user: 225,
+  role: 210,
+  mods: 420,
+  action: 130,
+};
+const USR_COL_KEYS = Object.keys(USR_COL_DEFAULTS);
 
 const ALL_ROLES: UserRole[] = [
   'Applicant/Requestor',
@@ -125,6 +135,7 @@ export function UserManagerModule({
   const [activeTab, setActiveTab] = useState<'users' | 'groups' | 'sites' | 'matrix'>('users');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const usrCols = useColumnWidths('usr-accounts', USR_COL_DEFAULTS);
 
   // Create User form state
   const [fullName, setFullName] = useState('');
@@ -528,13 +539,26 @@ export function UserManagerModule({
               )}
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs">
+              <table
+                className="text-left border-collapse text-xs min-w-full"
+                style={{ tableLayout: 'fixed', width: usrCols.totalWidth(USR_COL_KEYS) }}
+              >
+                <colgroup>{usrCols.colEls(USR_COL_KEYS)}</colgroup>
                 <thead>
                   <tr className="bg-[#eef2f6] border-b border-[#cfd5dc] text-[#2d3339]">
-                    <th className="px-3 py-2 font-semibold border-r border-[#d5dbe2] w-56">User</th>
-                    <th className="px-3 py-2 font-semibold border-r border-[#d5dbe2] w-52">Group &amp; Role</th>
-                    <th className="px-3 py-2 font-semibold border-r border-[#d5dbe2]">Allowed Modules</th>
-                    <th className="px-3 py-2 font-semibold text-right w-32">Actions</th>
+                    <th className="relative px-3 py-2 font-semibold border-r border-[#d5dbe2]">
+                      <div className="truncate">User</div>
+                      <ColumnResizer onMouseDown={usrCols.startResize('user')} />
+                    </th>
+                    <th className="relative px-3 py-2 font-semibold border-r border-[#d5dbe2]">
+                      <div className="truncate">Group &amp; Role</div>
+                      <ColumnResizer onMouseDown={usrCols.startResize('role')} />
+                    </th>
+                    <th className="relative px-3 py-2 font-semibold border-r border-[#d5dbe2]">
+                      <div className="truncate">Allowed Modules</div>
+                      <ColumnResizer onMouseDown={usrCols.startResize('mods')} />
+                    </th>
+                    <th className="px-3 py-2 font-semibold text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#d5dbe2]">

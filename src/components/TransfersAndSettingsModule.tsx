@@ -34,6 +34,31 @@ import { ItemLink, TxnLink } from './QuickTrackContext';
 import { WithdrawalPrintModal } from './WithdrawalPrintModal';
 import { exportRowsToCsv, exportRowsToExcel } from '../utils/exportCsv';
 import { parseSpreadsheetFile, pickCell } from '../utils/excelUpload';
+import { ColumnResizer } from './ResizableColumns';
+import { useColumnWidths } from '../utils/useColumnWidths';
+import { testSmtpConnection } from '../utils/smtpClient';
+
+const OTH_STK_DEFAULTS: Record<string, number> = {
+  code: 135,
+  desc: 300,
+  sys: 130,
+  loc: 170,
+  avail: 110,
+  res: 85,
+  uom: 70,
+  health: 155,
+};
+const OTH_STK_KEYS = Object.keys(OTH_STK_DEFAULTS);
+
+const OTH_TRF_DEFAULTS: Record<string, number> = {
+  trfNo: 125,
+  type: 155,
+  item: 260,
+  route: 230,
+  qty: 75,
+  reason: 210,
+};
+const OTH_TRF_KEYS = Object.keys(OTH_TRF_DEFAULTS);
 
 interface TransfersAndSettingsProps {
   stock: WarehouseStock[];
@@ -111,6 +136,8 @@ export function TransfersAndSettingsModule({
   const [showStockSummary, setShowStockSummary] = useState(false);
   const [showAvailabilityReport, setShowAvailabilityReport] = useState(false);
   const [showTransferSummary, setShowTransferSummary] = useState(false);
+  const stkCols = useColumnWidths('oth-stock', OTH_STK_DEFAULTS);
+  const trfCols = useColumnWidths('oth-transfers', OTH_TRF_DEFAULTS);
 
   // Stock Transfer state
   const [type, setType] = useState<'Stock Transfer' | 'Excess Return to Warehouse'>('Excess Return to Warehouse');
@@ -322,19 +349,8 @@ export function TransfersAndSettingsModule({
     setIsTestingSmtp(true);
     const testTime = new Date().toISOString().slice(0, 16).replace('T', ' ');
     try {
-      const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:4000';
-      const resp = await fetch(`${apiBase}/api/smtp/test`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          host: activeSmtp.host,
-          port: activeSmtp.port,
-          encryption: activeSmtp.encryption,
-          username: activeSmtp.username,
-        }),
-      });
-      const data = await resp.json();
-      if (!resp.ok || !data.ok) {
+      const data = await testSmtpConnection(activeSmtp);
+      if (!data.ok) {
         updateSmtp({ status: 'Failed', lastTestedAt: testTime });
         if (onAddLog) {
           onAddLog('SMTP', 'SMTP-TEST', 'Connection Failed', data.error || 'SMTP verification failed.');
@@ -354,7 +370,7 @@ export function TransfersAndSettingsModule({
       }
     } catch {
       updateSmtp({ status: 'Failed', lastTestedAt: testTime });
-      notify('SMTP backend unreachable. Start the Express server (port 4000) and set SMTP_PASS in server/.env.');
+      notify('SMTP service unreachable. Set SMTP_PASS in Vercel Environment Variables (or start local server on port 4000).');
     } finally {
       setIsTestingSmtp(false);
     }
@@ -940,18 +956,27 @@ export function TransfersAndSettingsModule({
         )}
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
+          <table
+            className="text-left border-collapse text-xs min-w-full"
+            style={{ tableLayout: 'fixed', width: stkCols.totalWidth(OTH_STK_KEYS) }}
+          >
+            <colgroup>{stkCols.colEls(OTH_STK_KEYS)}</colgroup>
             <thead>
               <tr className="bg-[#eef2f6] border-b border-[#cfd5dc] text-[#2d3339]">
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Item Code</th>
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Description</th>
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">System Tag</th>
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Location</th>
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] text-right bg-[#e6f4ea] text-[#137333]">
-                  Available Stock
-                </th>
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] text-right">Reserved</th>
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] text-center">UOM</th>
+                {[
+                  ['code', 'Item Code', ''],
+                  ['desc', 'Description', ''],
+                  ['sys', 'System Tag', ''],
+                  ['loc', 'Location', ''],
+                  ['avail', 'Available Stock', 'text-right bg-[#e6f4ea] text-[#137333]'],
+                  ['res', 'Reserved', 'text-right'],
+                  ['uom', 'UOM', 'text-center'],
+                ].map(([k, lbl, extra]) => (
+                  <th key={k} className={`relative px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] ${extra}`}>
+                    <div className="truncate">{lbl}</div>
+                    <ColumnResizer onMouseDown={stkCols.startResize(k)} />
+                  </th>
+                ))}
                 <th className="px-2.5 py-1.5 font-semibold">Stock Health Status</th>
               </tr>
             </thead>
@@ -1461,14 +1486,25 @@ export function TransfersAndSettingsModule({
           </button>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
+          <table
+            className="text-left border-collapse text-xs min-w-full"
+            style={{ tableLayout: 'fixed', width: trfCols.totalWidth(OTH_TRF_KEYS) }}
+          >
+            <colgroup>{trfCols.colEls(OTH_TRF_KEYS)}</colgroup>
             <thead>
               <tr className="bg-[#eef2f6] border-b border-[#cfd5dc] text-[#2d3339]">
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Transfer No.</th>
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Type</th>
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Item</th>
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">From &rarr; To</th>
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] text-right">Qty</th>
+                {[
+                  ['trfNo', 'Transfer No.', ''],
+                  ['type', 'Type', ''],
+                  ['item', 'Item', ''],
+                  ['route', 'From → To', ''],
+                  ['qty', 'Qty', 'text-right'],
+                ].map(([k, lbl, extra]) => (
+                  <th key={k} className={`relative px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] ${extra}`}>
+                    <div className="truncate">{lbl}</div>
+                    <ColumnResizer onMouseDown={trfCols.startResize(k)} />
+                  </th>
+                ))}
                 <th className="px-2.5 py-1.5 font-semibold">Reason</th>
               </tr>
             </thead>

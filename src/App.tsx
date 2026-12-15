@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
   Bell,
@@ -30,6 +30,7 @@ import {
 import type {
   BoqDocument,
   BoqItem,
+  FuturePriceRule,
   InvoiceRecord,
   ItemMasterRecord,
   ModuleKey,
@@ -60,6 +61,7 @@ import {
   CIVIL_PQTOS,
   INITIAL_ADJUSTMENTS,
   INITIAL_BOQ_ITEMS,
+  INITIAL_FUTURE_PRICES,
   INITIAL_INVOICES,
   INITIAL_LOGS,
   INITIAL_NOTIFICATIONS,
@@ -89,6 +91,7 @@ import { NewRequestModal } from './components/NewRequestModal';
 import { MyRequestsModal } from './components/MyRequestsModal';
 import { LoginPage, SYSTEM_ACCOUNTS } from './components/LoginPage';
 import { TrackingModule } from './components/TrackingModule';
+import { fetchServerState, resetServerState, saveServerStateKey } from './utils/apiSync';
 import { DEFAULT_USER_GROUPS, UserManagerModule } from './components/UserManagerModule';
 import { DEFAULT_PROCESS_PHASES, ProcessDesignerModule } from './components/ProcessDesignerModule';
 import { QuickTrackProvider } from './components/QuickTrackContext';
@@ -101,6 +104,7 @@ import { ItemMasterModule } from './components/ItemMasterModule';
 import { buildInitialItemMaster } from './utils/itemMaster';
 import { canAccessSite, getUserSites } from './utils/sites';
 import { MasterDataModule } from './components/MasterDataModule';
+import { sendSmtpEmail } from './utils/smtpClient';
 
 interface NavGroup {
   group: string;
@@ -208,10 +212,13 @@ const INITIAL_ITEM_MASTER = buildInitialItemMaster(INITIAL_STOCK, INITIAL_BOQ_IT
 export function App() {
   const [rawAccounts, setAccounts] = useCachedState<UserAccount[]>('accounts', SYSTEM_ACCOUNTS);
   const admin2Preset = SYSTEM_ACCOUNTS.find((a) => a.id === 'usr-admin-2');
-  const accounts =
-    admin2Preset && !rawAccounts.some((a) => a.id === 'usr-admin-2')
-      ? [...rawAccounts, admin2Preset]
-      : rawAccounts;
+  const accounts = useMemo(
+    () =>
+      admin2Preset && !rawAccounts.some((a) => a.id === 'usr-admin-2')
+        ? [...rawAccounts, admin2Preset]
+        : rawAccounts,
+    [rawAccounts, admin2Preset]
+  );
   const [groups, setGroups] = useCachedState<UserGroup[]>('userGroups', DEFAULT_USER_GROUPS);
   const [processPhases, setProcessPhases] = useCachedState<ProcessPhaseConfig[]>('processPhases', DEFAULT_PROCESS_PHASES);
   const [currentUser, setCurrentUser] = useCachedState<UserAccount | null>('currentUser', null);
@@ -305,6 +312,10 @@ export function App() {
   const [projects, setProjects] = useCachedState<ProjectDefinition[]>('projects', DEFAULT_PROJECTS);
   const [warehouses, setWarehouses] = useCachedState<WarehouseRecord[]>('warehouses', INITIAL_WAREHOUSES);
   const [uoms, setUoms] = useCachedState<UomMasterRecord[]>('uoms', INITIAL_UOMS);
+  const [futurePrices, setFuturePrices] = useCachedState<FuturePriceRule[]>(
+    'futurePrices',
+    INITIAL_FUTURE_PRICES
+  );
   const [projectWorkspaces, setProjectWorkspaces] = useCachedState<
     Record<string, { boqItems: BoqItem[]; pqtos: PqtoRecord[]; boqStatus: 'Draft' | 'Posted' }>
   >('projectWorkspaces', {});
@@ -343,8 +354,132 @@ export function App() {
     setProjects(DEFAULT_PROJECTS);
     setWarehouses(INITIAL_WAREHOUSES);
     setUoms(INITIAL_UOMS);
+    setFuturePrices(INITIAL_FUTURE_PRICES);
     setProjectWorkspaces({});
+    void resetServerState();
   };
+
+  // Sync core ERP state with Express /api/state (MSSQL + persistent fallback) while keeping localStorage cache
+  const apiHydratedRef = useRef(false);
+  const lastSyncedJsonRef = useRef<Record<string, string>>({});
+  const lastLocalEditAtRef = useRef<number>(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    const applyRemoteState = (remote: Record<string, unknown>) => {
+      const apply = <T,>(key: string, setter: React.Dispatch<React.SetStateAction<T>>) => {
+        if (Object.prototype.hasOwnProperty.call(remote, key) && remote[key] !== undefined) {
+          const val = remote[key] as T;
+          const serialized = JSON.stringify(val);
+          if (lastSyncedJsonRef.current[key] !== serialized) {
+            lastSyncedJsonRef.current[key] = serialized;
+            setter(val);
+          }
+        }
+      };
+      apply('boqDocs', setBoqDocs);
+      apply('pqtos', setPqtos);
+      apply('prs', setPrs);
+      apply('pos', setPos);
+      apply('receivings', setReceivings);
+      apply('withdrawals', setWithdrawals);
+      apply('stock', setStock);
+      apply('transfers', setTransfers);
+      apply('vendors', setVendors);
+      apply('itemMaster', setItemMaster);
+      apply('futurePrices', setFuturePrices);
+      apply('warehouses', setWarehouses);
+      apply('uoms', setUoms);
+      apply('projects', setProjects);
+      apply('accounts', setAccounts);
+      apply('groups', setGroups);
+      apply('config', setConfig);
+      apply('smtpConfig', setSmtpConfig);
+      apply('logs', setLogs);
+    };
+
+    (async () => {
+      const remote = await fetchServerState();
+      if (cancelled) return;
+      if (remote) applyRemoteState(remote);
+      apiHydratedRef.current = true;
+    })();
+
+    const pollTimer = window.setInterval(async () => {
+      if (!apiHydratedRef.current) return;
+      if (Date.now() - lastLocalEditAtRef.current < 2000) return;
+      const remote = await fetchServerState();
+      if (cancelled || !remote) return;
+      if (Date.now() - lastLocalEditAtRef.current < 2000) return;
+      applyRemoteState(remote);
+    }, 10000);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(pollTimer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!apiHydratedRef.current) return;
+    lastLocalEditAtRef.current = Date.now();
+    const entries: Array<[string, unknown]> = [
+      ['boqDocs', boqDocs],
+      ['pqtos', pqtos],
+      ['prs', prs],
+      ['pos', pos],
+      ['receivings', receivings],
+      ['withdrawals', withdrawals],
+      ['stock', stock],
+      ['transfers', transfers],
+      ['vendors', vendors],
+      ['itemMaster', itemMaster],
+      ['futurePrices', futurePrices],
+      ['warehouses', warehouses],
+      ['uoms', uoms],
+      ['projects', projects],
+      ['accounts', accounts],
+      ['groups', groups],
+      ['config', config],
+      ['smtpConfig', smtpConfig],
+      ['logs', logs],
+    ];
+    const timer = window.setTimeout(() => {
+      for (const [key, val] of entries) {
+        try {
+          const serialized = JSON.stringify(val);
+          if (lastSyncedJsonRef.current[key] !== serialized) {
+            lastSyncedJsonRef.current[key] = serialized;
+            void saveServerStateKey(key, val);
+          }
+        } catch {
+          // ignore serialization errors
+        }
+      }
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [
+    boqDocs,
+    pqtos,
+    prs,
+    pos,
+    receivings,
+    withdrawals,
+    stock,
+    transfers,
+    vendors,
+    itemMaster,
+    futurePrices,
+    warehouses,
+    uoms,
+    projects,
+    accounts,
+    groups,
+    config,
+    smtpConfig,
+    logs,
+  ]);
 
   // Navigation context
   const [selectedPqtoForPr, setSelectedPqtoForPr] = useState<string | undefined>(undefined);
@@ -638,21 +773,11 @@ export function App() {
         'SMTP Alert: BOQ Posted to PQTO/PR',
         `Notification queued via ${smtpConfig.host} to ${smtpConfig.recipientBoqToPr} for ${newPqtoNo}.`
       );
-      const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:4000';
-      fetch(`${apiBase}/api/smtp/send`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          host: smtpConfig.host,
-          port: smtpConfig.port,
-          encryption: smtpConfig.encryption,
-          username: smtpConfig.username,
-          to: smtpConfig.recipientBoqToPr,
-          subject: `[ERP] BOQ Posted to ${newPqtoNo}`,
-          text: `BOQ has been posted to ${newPqtoNo} (${transactionalItems.length} transactional items) by ${currentFullName}.`,
-        }),
+      sendSmtpEmail(smtpConfig, {
+        to: smtpConfig.recipientBoqToPr,
+        subject: `[ERP] BOQ Posted to ${newPqtoNo}`,
+        text: `BOQ has been posted to ${newPqtoNo} (${transactionalItems.length} transactional items) by ${currentFullName}.`,
       })
-        .then((r) => r.json())
         .then((res) => {
           addLog(
             'SMTP',
@@ -667,8 +792,8 @@ export function App() {
           addLog(
             'SMTP',
             newPqtoNo,
-            'Email Queued (Backend Offline)',
-            `In-app alert recorded; backend server unavailable for ${smtpConfig.recipientBoqToPr}.`
+            'Email Queued (SMTP Unreachable)',
+            `In-app alert recorded; SMTP endpoint unavailable for ${smtpConfig.recipientBoqToPr}.`
           );
         });
     }
@@ -709,19 +834,10 @@ export function App() {
       addLog('PO', po.poNo, 'Approved', `IAAS2: ${po.iaas2RefNo} approved.`, po.spName);
       pushNotification('Applicant', 'PO Approved', `${po.poNo} (${po.iaas2RefNo}) is approved for Receiving.`);
       if (smtpConfig.notifyOnPoApproval) {
-        const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:4000';
-        fetch(`${apiBase}/api/smtp/send`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            host: smtpConfig.host,
-            port: smtpConfig.port,
-            encryption: smtpConfig.encryption,
-            username: smtpConfig.username,
-            to: smtpConfig.recipientBoqToPr,
-            subject: `[ERP] Purchase Order Approved: ${po.poNo}`,
-            text: `Purchase Order ${po.poNo} (Ref: ${po.refDocNo}, Vendor: ${po.vendor}) has been approved and is ready for Receiving.`,
-          }),
+        sendSmtpEmail(smtpConfig, {
+          to: smtpConfig.recipientBoqToPr,
+          subject: `[ERP] Purchase Order Approved: ${po.poNo}`,
+          text: `Purchase Order ${po.poNo} (Ref: ${po.refDocNo}, Vendor: ${po.vendor}) has been approved and is ready for Receiving.`,
         }).catch(() => { });
       }
     }
@@ -1587,6 +1703,9 @@ export function App() {
                   prs={visiblePrs}
                   pos={visiblePos}
                   setPos={setPos}
+                  itemMaster={itemMaster}
+                  futurePrices={futurePrices}
+                  vendors={vendors}
                   config={config}
                   activeRole={activeRole}
                   initialPrNo={selectedPrForPo}
@@ -1690,6 +1809,9 @@ export function App() {
                   setProjects={setProjects}
                   uoms={uoms}
                   setUoms={setUoms}
+                  itemMaster={itemMaster}
+                  futurePrices={futurePrices}
+                  setFuturePrices={setFuturePrices}
                   canEdit={
                     activeRole === 'Admin' ||
                     activeRole === 'Purchaser' ||

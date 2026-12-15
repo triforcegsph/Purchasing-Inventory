@@ -1,5 +1,6 @@
 import type {
   BoqItem,
+  FuturePriceRule,
   InvoiceRecord,
   NotificationItem,
   PoRecord,
@@ -848,5 +849,46 @@ export const INITIAL_UOMS: UomMasterRecord[] = [
   { id: 'uom-7', code: 'BOX', name: 'Boxes / Cartons', category: 'Package', status: 'Active' },
   { id: 'uom-8', code: 'ROLL', name: 'Rolls / Coils', category: 'Package', status: 'Active' },
   { id: 'uom-9', code: 'LOT', name: 'Lump Sum / Lot', category: 'Count', status: 'Active' },
+];
+
+export const INITIAL_FUTURE_PRICES: FuturePriceRule[] = [
+  {
+    id: 'fp-1',
+    itemCode: 'MAT-PIP-100-40',
+    description: 'B.I. Pipe Sch-40, Seamless - 100mm (6m/length)',
+    uom: 'PC/s',
+    vendorName: 'SteelCore Industrial Supply Corp.',
+    unitPrice: 2890,
+    currency: 'PHP',
+    effectiveDate: '2026-11-01',
+    remarks: 'Q4 2026 Contract Rate',
+    createdBy: 'System Admin',
+    createdAt: '2026-11-01 09:00',
+  },
+  {
+    id: 'fp-2',
+    itemCode: 'MAT-PIP-100-40',
+    description: 'B.I. Pipe Sch-40, Seamless - 100mm (6m/length)',
+    uom: 'PC/s',
+    vendorName: 'SteelCore Industrial Supply Corp.',
+    unitPrice: 3150,
+    currency: 'PHP',
+    effectiveDate: '2027-01-01',
+    remarks: 'Scheduled Q1 2027 Steel Adjustment',
+    createdBy: 'System Admin',
+    createdAt: '2026-12-15 09:00',
+  },
+  {
+    id: 'fp-3',
+    itemCode: 'STR-RBR-16MM',
+    description: 'Deformed Steel Rebar Grade 60 - 16mm x 6.0m',
+    uom: 'PC/s',
+    unitPrice: 445,
+    currency: 'PHP',
+    effectiveDate: '2027-01-15',
+    remarks: 'Future supplier mill price revision',
+    createdBy: 'System Admin',
+    createdAt: '2026-12-15 09:05',
+  },
 ];
 

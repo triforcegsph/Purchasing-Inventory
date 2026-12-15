@@ -103,12 +103,37 @@ export function TrackingModule({
       0
     );
 
+    const totalPqtoItems = pqto?.items.length ?? pr.items.length;
+    const prsOnPqto = pqto ? prs.filter((p) => p.pqtoNo === pqto.pqtoNo) : [pr];
+    const lineMatchesPqto = (pi: NonNullable<typeof pqto>['items'][number], li: PrRecord['items'][number]) => {
+      const piCode = pi.itemCode.trim().toUpperCase();
+      const liCode = li.itemCode.trim().toUpperCase();
+      const piDesc = pi.description.trim().toLowerCase();
+      const liDesc = li.description.trim().toLowerCase();
+      return (piCode !== '' && liCode === piCode) || (piDesc !== '' && liDesc === piDesc);
+    };
+    const inPrItemsOnPqto = pqto
+      ? pqto.items.filter((pi) => prsOnPqto.some((p) => p.items.some((li) => lineMatchesPqto(pi, li)))).length
+      : pr.items.length;
+    const approvedItemsOnPqto = pqto
+      ? pqto.items.filter((pi) =>
+          prsOnPqto.some(
+            (p) =>
+              (p.status === 'Approved' || p.status === 'Converted to PO') &&
+              p.items.some((li) => lineMatchesPqto(pi, li))
+          )
+        ).length
+      : pr.status === 'Approved' || pr.status === 'Converted to PO'
+      ? pr.items.length
+      : 0;
+    const boqRef = pr.boqNo || pqto?.boqNo;
+
     // Step 1: BOQ / PQTO
     const step1: PipelineStep = {
       label: '1. BOQ & PQTO',
-      docNo: pr.pqtoNo || 'PQTO-2026-001',
-      detail: pqto ? `${pqto.jobNo}` : 'Engineering Take-Off',
-      state: 'done',
+      docNo: boqRef ? `${boqRef} → ${pr.pqtoNo || 'PQTO'}` : pr.pqtoNo || 'PQTO-2026-001',
+      detail: `${approvedItemsOnPqto}/${totalPqtoItems} approved to PR (${inPrItemsOnPqto}/${totalPqtoItems} in PR)`,
+      state: totalPqtoItems > 0 && approvedItemsOnPqto === totalPqtoItems ? 'done' : 'active',
     };
 
     // Step 2: PR Submitted
@@ -251,6 +276,8 @@ export function TrackingModule({
       linkedWithdrawals,
       totalOrderedQty,
       totalReceivedQty,
+      approvedItemsOnPqto,
+      totalPqtoItems,
       steps: [step1, step2, step3, step4, step5, step6],
       category,
       allFiles,
@@ -435,6 +462,11 @@ export function TrackingModule({
                   </span>
                   <span className="text-[#5c646d]">•</span>
                   <StatusBadge status={chain.primaryPo ? chain.primaryPo.status : chain.pr.status} />
+                  {chain.totalPqtoItems > 0 && chain.approvedItemsOnPqto < chain.totalPqtoItems && (
+                    <span className="px-2 py-0.5 text-[10px] font-semibold rounded-[2px] border bg-[#fff4e5] text-[#8a4b00] border-[#f5c27a]">
+                      {chain.approvedItemsOnPqto}/{chain.totalPqtoItems} BOQ/PQTO Approved
+                    </span>
+                  )}
                 </div>
 
                 <div className="flex items-center gap-2">
