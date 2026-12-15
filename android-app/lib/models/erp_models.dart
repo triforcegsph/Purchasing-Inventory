@@ -71,6 +71,7 @@ class UserPermissions {
   final bool canViewPo;
   final bool canApprovePo;
   final bool canAccessWithdrawal;
+  final bool canApproveWithdrawal;
   final bool canViewTracking;
   final bool canViewLogs;
   final int maxPendingRequests;
@@ -88,6 +89,7 @@ class UserPermissions {
     this.canViewPo = false,
     this.canApprovePo = false,
     this.canAccessWithdrawal = false,
+    this.canApproveWithdrawal = false,
     this.canViewTracking = true,
     this.canViewLogs = false,
     this.maxPendingRequests = 3,
@@ -107,6 +109,7 @@ class UserPermissions {
       canViewPo: json['canViewPo'] == true,
       canApprovePo: json['canApprovePo'] == true,
       canAccessWithdrawal: json['canAccessWithdrawal'] == true,
+      canApproveWithdrawal: json['canApproveWithdrawal'] == true,
       canViewTracking: json['canViewTracking'] == true,
       canViewLogs: json['canViewLogs'] == true,
       maxPendingRequests: (json['maxPendingRequests'] as num?)?.toInt() ?? 3,

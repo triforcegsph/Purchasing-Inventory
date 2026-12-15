@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:server": "tsx watch --clear-screen=false --ignore server/data/** --ignore server/uploads/** server/index.ts",
+    "dev:all": "concurrently -n API,WEB -c cyan,magenta \"npm run dev:server\" \"npm run dev\"",
     "start:server": "tsx server/index.ts",
     "build": "tsc -b && vite build",
     "lint": "oxlint",

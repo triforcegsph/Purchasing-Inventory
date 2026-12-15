@@ -162,25 +162,25 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         title: Row(
           children: [
-            Container(
-              width: 28,
-              height: 28,
-              decoration: BoxDecoration(
-                color: AppColors.indigo,
-                borderRadius: BorderRadius.circular(6),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: Image.asset(
+                'assets/images/procusure_icon.png',
+                width: 30,
+                height: 30,
+                fit: BoxFit.contain,
               ),
-              child: const Icon(Icons.business, size: 16, color: Colors.white),
             ),
             const SizedBox(width: 10),
             const Expanded(
               child: Text(
-                'PURCHASING & INVENTORY SYSTEM',
+                'PROCUSURE',
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 12.5,
+                  fontSize: 14,
                   fontWeight: FontWeight.w800,
                   color: AppColors.textPrimary,
-                  letterSpacing: 0.5,
+                  letterSpacing: 0.6,
                 ),
               ),
             ),
@@ -222,16 +222,15 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            const Text(
-                              'PURCHASING & INVENTORY SYSTEM',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.primaryBlueDark,
-                                letterSpacing: 0.6,
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: Image.asset(
+                                'assets/images/procusure_logo.png',
+                                height: 42,
+                                fit: BoxFit.contain,
                               ),
                             ),
-                            const SizedBox(height: 4),
+                            const SizedBox(height: 12),
                             const Text(
                               'System Sign In',
                               style: TextStyle(
@@ -401,7 +400,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Triforce Global Solutions • Android Companion',
+                      'ProcuSure • Procurement & Inventory',
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
                     ),

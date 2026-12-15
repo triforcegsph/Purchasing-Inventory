@@ -194,6 +194,7 @@ class AuthProvider extends ChangeNotifier {
           canViewPo: true,
           canApprovePo: true,
           canAccessWithdrawal: true,
+          canApproveWithdrawal: true,
           canViewLogs: true,
           maxPendingRequests: 3,
         );
@@ -225,6 +226,7 @@ class AuthProvider extends ChangeNotifier {
           canViewPo: true,
           canApprovePo: false,
           canAccessWithdrawal: true,
+          canApproveWithdrawal: true,
           canViewLogs: true,
         );
       case 'Purchaser':

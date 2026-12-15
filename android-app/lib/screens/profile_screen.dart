@@ -73,7 +73,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               value: '${erp.pendingRequestCount} / ${perms.maxPendingRequests} max active',
               mono: true,
             ),
-          const InfoRow(label: 'Access Scope', value: 'Android Mobile Companion'),
+          const InfoRow(label: 'Access Scope', value: 'ProcuSure Android Companion'),
         ],
       ),
     );
@@ -89,6 +89,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           _PermRow(label: 'View Purchase Orders (Read-Only)', allowed: perms.canViewPo),
           _PermRow(label: 'Approve / Reject Purchase Orders', allowed: perms.canApprovePo),
           _PermRow(label: 'Material Withdrawal Requests', allowed: perms.canAccessWithdrawal),
+          _PermRow(label: 'Approve / Issue Material Withdrawals', allowed: perms.canApproveWithdrawal),
           _PermRow(label: 'End-to-End Tracking', allowed: perms.canViewTracking),
           _PermRow(label: 'Transaction Audit Logs', allowed: perms.canViewLogs),
         ],

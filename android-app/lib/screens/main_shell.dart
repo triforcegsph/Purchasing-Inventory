@@ -408,25 +408,25 @@ class _MainShellState extends State<MainShell> {
         titleSpacing: 4,
         title: Row(
           children: [
-            Container(
-              width: 28,
-              height: 28,
-              decoration: BoxDecoration(
-                color: AppColors.indigo,
-                borderRadius: BorderRadius.circular(6),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: Image.asset(
+                'assets/images/procusure_icon.png',
+                width: 30,
+                height: 30,
+                fit: BoxFit.contain,
               ),
-              child: const Icon(Icons.business, size: 16, color: Colors.white),
             ),
             const SizedBox(width: 8),
             const Expanded(
               child: Text(
-                'PURCHASING & INVENTORY SYSTEM',
+                'PROCUSURE',
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: 14,
                   fontWeight: FontWeight.w800,
                   color: AppColors.textPrimary,
-                  letterSpacing: 0.4,
+                  letterSpacing: 0.6,
                 ),
               ),
             ),

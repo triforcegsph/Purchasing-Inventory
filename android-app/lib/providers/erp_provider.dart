@@ -457,6 +457,51 @@ class ErpProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<String?> approvePo(String poId) async {
+    _isSubmitting = true;
+    notifyListeners();
+    try {
+      await apiClient.post('/api/pos/$poId/approve');
+      await Future.wait([
+        loadPos(),
+        loadDashboard(),
+        loadTracking(),
+        if (_permissions.canViewLogs) loadLogs(),
+        loadNotifications(),
+      ]);
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } finally {
+      _isSubmitting = false;
+      notifyListeners();
+    }
+  }
+
+  Future<String?> rejectPo(String poId, String reason) async {
+    _isSubmitting = true;
+    notifyListeners();
+    try {
+      await apiClient.post(
+        '/api/pos/$poId/reject',
+        body: {'comments': reason},
+      );
+      await Future.wait([
+        loadPos(),
+        loadDashboard(),
+        loadTracking(),
+        if (_permissions.canViewLogs) loadLogs(),
+        loadNotifications(),
+      ]);
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } finally {
+      _isSubmitting = false;
+      notifyListeners();
+    }
+  }
+
   Future<void> loadStockAndWithdrawals({String search = '', String systemTag = 'ALL'}) async {
     try {
       final results = await Future.wait([
@@ -515,6 +560,51 @@ class ErpProvider extends ChangeNotifier {
       return (withdrawal: wd, error: null);
     } on ApiException catch (e) {
       return (withdrawal: null, error: e.message);
+    } finally {
+      _isSubmitting = false;
+      notifyListeners();
+    }
+  }
+
+  Future<String?> approveWithdrawal(String wdId) async {
+    _isSubmitting = true;
+    notifyListeners();
+    try {
+      await apiClient.post('/api/withdrawals/$wdId/approve');
+      await Future.wait([
+        loadStockAndWithdrawals(),
+        loadDashboard(),
+        loadTracking(),
+        if (_permissions.canViewLogs) loadLogs(),
+        loadNotifications(),
+      ]);
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } finally {
+      _isSubmitting = false;
+      notifyListeners();
+    }
+  }
+
+  Future<String?> rejectWithdrawal(String wdId, String reason) async {
+    _isSubmitting = true;
+    notifyListeners();
+    try {
+      await apiClient.post(
+        '/api/withdrawals/$wdId/reject',
+        body: {'comments': reason},
+      );
+      await Future.wait([
+        loadStockAndWithdrawals(),
+        loadDashboard(),
+        loadTracking(),
+        if (_permissions.canViewLogs) loadLogs(),
+        loadNotifications(),
+      ]);
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
     } finally {
       _isSubmitting = false;
       notifyListeners();

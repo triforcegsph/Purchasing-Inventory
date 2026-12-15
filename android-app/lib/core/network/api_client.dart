@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb, kReleaseMode;
 import 'package:http/http.dart' as http;
 
 class ApiException implements Exception {
@@ -22,8 +22,21 @@ class ApiClient {
   static const String officeLanUrl = 'http://192.168.100.200:4000';
   static const String outsideOfficeUrl = 'https://arrival-row-scale-par.trycloudflare.com';
 
-  /// Default API base URL. Works on both Mobile Data & Office Wi-Fi via Cloudflare HTTPS,
-  /// with one-tap switching to Office Wi-Fi LAN (http://192.168.100.200:4000) in-app.
+  /// Explicit environment distinction between Development (debug / hot reload)
+  /// and Production (signed release APK).
+  static const String _definedEnv = String.fromEnvironment('APP_ENV');
+  static String get environment {
+    if (_definedEnv.isNotEmpty) return _definedEnv;
+    return kReleaseMode ? 'production' : 'development';
+  }
+
+  static bool get isDevelopment => environment == 'development' || kDebugMode;
+  static bool get isProduction => !isDevelopment;
+
+  /// Default API base URL.
+  /// - In development (`flutter run --dart-define=API_BASE_URL=http://<LAN-IP>:4000`),
+  ///   uses the exact `--dart-define` URL for instant laptop backend hot-reloading.
+  /// - In production release builds, defaults to the deployed HTTPS endpoint.
   static String get defaultBaseUrl {
     const defined = String.fromEnvironment('API_BASE_URL');
     if (defined.isNotEmpty) return defined;

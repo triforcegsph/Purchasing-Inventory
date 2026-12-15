@@ -1,0 +1,61 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Flutter Mobile (Dev — Local Laptop Backend + Hot Reload)",
+      "cwd": "android-app",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "flutterMode": "debug",
+      "args": [
+        "--dart-define=APP_ENV=development",
+        "--dart-define=API_BASE_URL=http://${input:localLaptopIp}:4000"
+      ]
+    },
+    {
+      "name": "Flutter Mobile (Dev — Office LAN Backend + Hot Reload)",
+      "cwd": "android-app",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "flutterMode": "debug",
+      "args": [
+        "--dart-define=APP_ENV=development",
+        "--dart-define=API_BASE_URL=http://192.168.100.200:4000"
+      ]
+    },
+    {
+      "name": "Flutter Mobile (Dev — Deployed Cloudflare HTTPS + Hot Reload)",
+      "cwd": "android-app",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "flutterMode": "debug",
+      "args": [
+        "--dart-define=APP_ENV=development",
+        "--dart-define=API_BASE_URL=https://arrival-row-scale-par.trycloudflare.com"
+      ]
+    },
+    {
+      "name": "Flutter Mobile (Production Preview — Release Mode)",
+      "cwd": "android-app",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "flutterMode": "release",
+      "args": [
+        "--dart-define=APP_ENV=production",
+        "--dart-define=API_BASE_URL=https://arrival-row-scale-par.trycloudflare.com"
+      ]
+    }
+  ],
+  "inputs": [
+    {
+      "id": "localLaptopIp",
+      "type": "promptString",
+      "description": "Enter your laptop's Wi-Fi IPv4 address (printed by 'npm run dev:server')",
+      "default": "192.168.1.107"
+    }
+  ]
+}

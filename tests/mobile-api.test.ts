@@ -312,6 +312,20 @@ async function run() {
       `Expected Pending Approval locked to Engr. John Doe, got ${JSON.stringify(wd)}`
     );
     assert(wd.data.stockItem.availableStock >= 0, 'Stock never negative');
+
+    // Warehouse Manager logs in and approves & issues the pending withdrawal
+    const whLogin = await api('POST', '/api/auth/login', undefined, {
+      email: 'warehouse@triforcegs.com.ph',
+      password: '1234',
+      client: 'mobile',
+    });
+    assert(whLogin.status === 200 && whLogin.data.permissions.canApproveWithdrawal === true, 'Warehouse Manager login ok');
+
+    const issued = await api('POST', `/api/withdrawals/${wd.data.withdrawal.id}/approve`, whLogin.data.token);
+    assert(
+      issued.status === 200 && issued.data.withdrawal.status === 'With Stock',
+      `Expected With Stock after Warehouse approval, got ${JSON.stringify(issued)}`
+    );
   });
 
   await test('PO, End-to-End Tracking, Logs, and Notifications return real role-scoped backend data', async () => {

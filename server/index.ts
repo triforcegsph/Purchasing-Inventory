@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import crypto from 'crypto';
 import nodemailer from 'nodemailer';
@@ -224,8 +225,39 @@ app.get('/api/projects', requireAuth, (req: AuthenticatedRequest, res) => {
 });
 
 // ============================================================================
-// 2. AUTHENTICATION (WITH MOBILE 2-ROLE ENFORCEMENT)
+// 2. AUTHENTICATION (ALL WEB ACCOUNTS & ROLE-BASED PERMISSIONS)
 // ============================================================================
+
+async function loadDynamicWebAccounts(): Promise<
+  Array<{
+    id: string;
+    username: string;
+    password?: string;
+    fullName: string;
+    role: UserRole;
+    department: string;
+    status?: 'Active' | 'Suspended';
+    maxPendingRequests?: number;
+    siteAccess?: string[];
+  }>
+> {
+  try {
+    if (store.isMssqlAvailable()) {
+      const pool = await ensureAppStateTable();
+      const result = await pool
+        .request()
+        .query("SELECT state_json FROM dbo.erp_app_state WHERE state_key = 'accounts'");
+      if (result.recordset.length > 0) {
+        const parsed = JSON.parse(result.recordset[0].state_json);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    }
+  } catch {
+    // Fall back to local app_state.json
+  }
+  const local = readLocalAppState();
+  return Array.isArray(local.accounts) ? (local.accounts as any[]) : [];
+}
 
 app.post('/api/auth/login', async (req, res) => {
   try {
@@ -243,7 +275,29 @@ app.post('/api/auth/login', async (req, res) => {
       return res.status(400).json({ error: 'Email and password are required.' });
     }
 
-    const account = SEED_ACCOUNTS.find(
+    // Check both built-in SEED_ACCOUNTS and dynamically synced web User Manager accounts
+    const dynamicAccounts = await loadDynamicWebAccounts();
+    const mergedAccounts = [
+      ...dynamicAccounts.map((acc) => ({
+        id: acc.id,
+        username: acc.username,
+        passwordHash: String(acc.password || ''),
+        fullName: acc.fullName,
+        role: acc.role,
+        department: acc.department || 'General',
+        status: acc.status,
+        maxPendingRequests: acc.maxPendingRequests,
+        siteAccess: acc.siteAccess,
+      })),
+      ...SEED_ACCOUNTS.filter(
+        (seed) =>
+          !dynamicAccounts.some(
+            (dyn) => dyn.username?.toLowerCase() === seed.username.toLowerCase()
+          )
+      ),
+    ];
+
+    const account = mergedAccounts.find(
       (acc) =>
         (acc.username.toLowerCase() === identifier || acc.role.toLowerCase() === identifier) &&
         verifyPassword(pwd, acc.passwordHash)
@@ -325,6 +379,7 @@ function getPermissionsForRole(role: UserRole, maxPendingRequests = DEFAULT_MAX_
     canViewPo: role !== 'Applicant/Requestor', // Mirrors web: Applicant/Requestor has no PO module access
     canApprovePo: role === 'PO Approver' || role === 'Admin',
     canAccessWithdrawal: role === 'Applicant/Requestor' || role === 'Warehouse Manager' || role === 'Admin',
+    canApproveWithdrawal: role === 'Warehouse Manager' || role === 'Admin',
     canViewTracking: true,
     canViewLogs: role !== 'Applicant/Requestor', // Mirrors web: Applicant/Requestor has no Logs module access
     maxPendingRequests,
@@ -1228,41 +1283,95 @@ app.get(
   }
 );
 
-// Preserved existing PO reject endpoint — strictly restricted to PO Approver / Admin
 app.post(
-  '/api/po/:id/reject',
+  '/api/pos/:id/approve',
   requireAuth,
   requireRoles(['PO Approver', 'Admin']),
-  async (req: AuthenticatedRequest, res) => {
-    try {
-      const { id } = req.params;
-      const { comments } = req.body as { comments: string };
-      if (!comments?.trim()) {
-        return res.status(400).json({ error: 'Rejection comments are required.' });
-      }
-      if (store.isMssqlAvailable()) {
+  (req: AuthenticatedRequest, res) => {
+    const user = req.user!;
+    const po = store.getState().pos.find((p) => p.id === req.params.id || p.poNo === req.params.id);
+    if (!po) return res.status(404).json({ error: 'Purchase Order not found.' });
+
+    if (po.status !== 'Pending Approval') {
+      return res.status(409).json({
+        error: `Cannot approve ${po.poNo}. Current status is "${po.status}" (must be "Pending Approval").`,
+      });
+    }
+
+    po.status = 'Approved';
+    po.approver = user.fullName;
+    po.rejectionComments = undefined;
+    store.save();
+
+    appendLog(
+      user,
+      'PO',
+      po.poNo,
+      'PO Approved',
+      `Approved by ${user.fullName} (${user.role}). Dispatched to ${po.vendor}.`,
+      po.spName || 'SP-MECH-ALPHA'
+    );
+    pushNotification(
+      'Applicant',
+      `PO Approved: ${po.poNo}`,
+      `${po.poNo} (linked to ${po.prNo}) was approved by ${user.fullName}.`,
+      { docType: 'PO', docId: po.id, docNo: po.poNo }
+    );
+
+    return res.json({
+      ok: true,
+      po: {
+        ...po,
+        totalAmount: po.items.reduce((sum, it) => sum + it.poQty * it.unitPrice, 0),
+      },
+    });
+  }
+);
+
+// PO reject endpoint — strictly restricted to PO Approver / Admin (supports both /api/po/:id/reject and /api/pos/:id/reject)
+const handlePoReject = async (req: AuthenticatedRequest, res: express.Response) => {
+  try {
+    const { id } = req.params;
+    const { comments, reason } = req.body as { comments?: string; reason?: string };
+    const rejectionReason = (comments || reason || '').trim();
+    if (!rejectionReason) {
+      return res.status(400).json({ error: 'Rejection comments are required.' });
+    }
+    if (store.isMssqlAvailable()) {
+      try {
         const pool = await getPool();
         await pool
           .request()
           .input('id', sql.NVarChar, id)
-          .input('comments', sql.NVarChar, comments.trim())
+          .input('comments', sql.NVarChar, rejectionReason)
           .query(
             "UPDATE pos SET status = 'Returned to Applicant', rejection_comments = @comments WHERE id = @id"
           );
+      } catch {
+        // Fallback to local store
       }
-      const po = store.getState().pos.find((p) => p.id === id);
-      if (po) {
-        po.status = 'Returned to Applicant';
-        po.rejectionComments = comments.trim();
-        store.save();
-        appendLog(req.user!, 'PO', po.poNo, 'REJECTED → Returned to Applicant', comments.trim(), po.spName);
-      }
-      return res.json({ ok: true, status: 'Returned to Applicant' });
-    } catch (err) {
-      return res.status(500).json({ error: String(err) });
     }
+    const po = store.getState().pos.find((p) => p.id === id || p.poNo === id);
+    if (!po) return res.status(404).json({ error: 'Purchase Order not found.' });
+
+    po.status = 'Returned to Applicant';
+    po.rejectionComments = rejectionReason;
+    store.save();
+    appendLog(req.user!, 'PO', po.poNo, 'REJECTED → Returned to Applicant', rejectionReason, po.spName);
+    pushNotification(
+      'Applicant',
+      `PO Returned: ${po.poNo}`,
+      `${po.poNo} was returned by ${req.user!.fullName}. Reason: "${rejectionReason}"`,
+      { docType: 'PO', docId: po.id, docNo: po.poNo }
+    );
+    return res.json({ ok: true, status: 'Returned to Applicant', po });
+  } catch (err) {
+    return res.status(500).json({ error: String(err) });
   }
-);
+};
+
+app.post('/api/po/:id/reject', requireAuth, requireRoles(['PO Approver', 'Admin']), handlePoReject);
+app.post('/api/pos/:id/reject', requireAuth, requireRoles(['PO Approver', 'Admin']), handlePoReject);
 
 // ============================================================================
 // 8. MATERIAL WITHDRAWAL & WAREHOUSE STOCK (APPLICANT ONLY ON MOBILE)
@@ -1432,6 +1541,120 @@ app.post(
     );
 
     res.status(201).json({ withdrawal: newWd, stockItem });
+  }
+);
+
+app.post(
+  '/api/withdrawals/:id/approve',
+  requireAuth,
+  requireRoles(['Warehouse Manager', 'Admin']),
+  (req: AuthenticatedRequest, res) => {
+    const user = req.user!;
+    const state = store.getState();
+    const wd = state.withdrawals.find((w) => w.id === req.params.id || w.wdNo === req.params.id);
+    if (!wd) return res.status(404).json({ error: 'Withdrawal request not found.' });
+
+    if (wd.status !== 'Pending Approval' && wd.status !== 'Pending Issuance') {
+      return res.status(409).json({
+        error: `Cannot issue ${wd.wdNo}. Current status is "${wd.status}".`,
+      });
+    }
+
+    let allWithStock = true;
+    for (const item of wd.items) {
+      const stk = state.stock.find(
+        (s) => s.itemCode.toLowerCase() === item.itemCode.toLowerCase()
+      );
+      if (!stk || stk.availableStock < item.requestedQty) {
+        allWithStock = false;
+      }
+    }
+
+    for (const item of wd.items) {
+      const stk = state.stock.find(
+        (s) => s.itemCode.toLowerCase() === item.itemCode.toLowerCase()
+      );
+      if (stk) {
+        stk.reservedStock = Math.max(0, stk.reservedStock - item.requestedQty);
+        if (allWithStock) {
+          stk.availableStock = Math.max(0, stk.availableStock - item.requestedQty);
+        }
+      }
+    }
+
+    wd.status = allWithStock ? 'With Stock' : 'Without Stock';
+    store.save();
+
+    appendLog(
+      user,
+      'Withdrawal',
+      wd.wdNo,
+      `Warehouse Issued (${wd.status})`,
+      `Approved & issued by ${user.fullName} for ${wd.requestedBy}.`,
+      wd.spName
+    );
+    pushNotification(
+      'Applicant',
+      `Withdrawal Approved: ${wd.wdNo}`,
+      `${wd.wdNo} for ${wd.requestedBy} was approved by ${user.fullName} (${wd.status}).`,
+      { docType: 'WITHDRAWAL', docId: wd.id, docNo: wd.wdNo }
+    );
+
+    return res.json({ ok: true, withdrawal: wd });
+  }
+);
+
+app.post(
+  '/api/withdrawals/:id/reject',
+  requireAuth,
+  requireRoles(['Warehouse Manager', 'Admin']),
+  (req: AuthenticatedRequest, res) => {
+    const user = req.user!;
+    const { comments, reason } = req.body as { comments?: string; reason?: string };
+    const rejectionReason = (comments || reason || '').trim();
+    if (!rejectionReason) {
+      return res.status(400).json({ error: 'A rejection reason is required.' });
+    }
+
+    const state = store.getState();
+    const wd = state.withdrawals.find((w) => w.id === req.params.id || w.wdNo === req.params.id);
+    if (!wd) return res.status(404).json({ error: 'Withdrawal request not found.' });
+
+    if (wd.status !== 'Pending Approval' && wd.status !== 'Pending Issuance') {
+      return res.status(409).json({
+        error: `Cannot reject ${wd.wdNo}. Current status is "${wd.status}".`,
+      });
+    }
+
+    for (const item of wd.items) {
+      const stk = state.stock.find(
+        (s) => s.itemCode.toLowerCase() === item.itemCode.toLowerCase()
+      );
+      if (stk) {
+        stk.reservedStock = Math.max(0, stk.reservedStock - item.requestedQty);
+      }
+    }
+
+    wd.status = 'Rejected';
+    wd.remarks = rejectionReason;
+    store.save();
+
+    appendLog(
+      user,
+      'Withdrawal',
+      wd.wdNo,
+      'Withdrawal Rejected',
+      `Rejected by ${user.fullName}: ${rejectionReason}`,
+      wd.spName
+    );
+    pushNotification(
+      'Applicant',
+      `Withdrawal Rejected: ${wd.wdNo}`,
+      `${wd.wdNo} for ${wd.requestedBy} was rejected by ${user.fullName}. Reason: "${rejectionReason}"`,
+      { docType: 'WITHDRAWAL', docId: wd.id, docNo: wd.wdNo }
+    );
+
+    return res.json({ ok: true, withdrawal: wd });
   }
 );
 
@@ -2043,4 +2266,16 @@ app.use((err: Error, _req: express.Request, res: express.Response, _next: expres
 
 app.listen(PORT, HOST, () => {
   console.log(`Purchasing & Inventory API server ready on http://${HOST}:${PORT}`);
+  const nets = os.networkInterfaces();
+  const lanIps: string[] = [];
+  for (const entries of Object.values(nets)) {
+    for (const net of entries || []) {
+      if (net.family === 'IPv4' && !net.internal && !net.address.startsWith('169.254.')) {
+        lanIps.push(net.address);
+      }
+    }
+  }
+  if (lanIps.length > 0) {
+    console.log(`LAN / Wi-Fi access for physical mobile devices: ${lanIps.map((ip) => `http://${ip}:${PORT}`).join(', ')}`);
+  }
 });

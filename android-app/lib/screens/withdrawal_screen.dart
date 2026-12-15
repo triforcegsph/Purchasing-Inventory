@@ -243,6 +243,80 @@ class _WithdrawalScreenState extends State<WithdrawalScreen>
     );
   }
 
+  Future<void> _confirmApproveWithdrawal(WithdrawalRecord wd) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Approve & Issue ${wd.wdNo}?'),
+        content: Text(
+          'Approve withdrawal ${wd.wdNo} requested by ${wd.requestedBy}? Available warehouse stock will be updated safely (never negative).',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.success),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Approve & Issue'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final err = await context.read<ErpProvider>().approveWithdrawal(wd.id);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(err ?? '${wd.wdNo} approved & issued.'),
+        backgroundColor: err != null ? AppColors.danger : AppColors.success,
+      ),
+    );
+  }
+
+  Future<void> _confirmRejectWithdrawal(WithdrawalRecord wd) async {
+    final ctrl = TextEditingController();
+    String? errText;
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: Text('Reject ${wd.wdNo}'),
+          content: TextField(
+            controller: ctrl,
+            maxLines: 3,
+            autofocus: true,
+            decoration: InputDecoration(
+              labelText: 'Rejection Reason *',
+              errorText: errText,
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
+              onPressed: () {
+                if (ctrl.text.trim().isEmpty) {
+                  setDialogState(() => errText = 'Rejection reason is required.');
+                  return;
+                }
+                Navigator.pop(ctx, ctrl.text.trim());
+              },
+              child: const Text('Confirm Reject'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (reason == null || !mounted) return;
+    final err = await context.read<ErpProvider>().rejectWithdrawal(wd.id, reason);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(err ?? '${wd.wdNo} rejected.'),
+        backgroundColor: err != null ? AppColors.danger : AppColors.orange,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
@@ -512,17 +586,21 @@ class _WithdrawalScreenState extends State<WithdrawalScreen>
                     ? SingleChildScrollView(
                         padding: const EdgeInsets.all(16),
                         child: EnterpriseDataTable(
-                          columns: const [
-                            DataColumn(label: Text('WD No.')),
-                            DataColumn(label: Text('System')),
-                            DataColumn(label: Text('Item')),
-                            DataColumn(label: Text('Qty'), numeric: true),
-                            DataColumn(label: Text('Requested By')),
-                            DataColumn(label: Text('Date')),
-                            DataColumn(label: Text('Status')),
+                          columns: [
+                            const DataColumn(label: Text('WD No.')),
+                            const DataColumn(label: Text('System')),
+                            const DataColumn(label: Text('Item')),
+                            const DataColumn(label: Text('Qty'), numeric: true),
+                            const DataColumn(label: Text('Requested By')),
+                            const DataColumn(label: Text('Date')),
+                            const DataColumn(label: Text('Status')),
+                            if (auth.permissions.canApproveWithdrawal)
+                              const DataColumn(label: Text('Action')),
                           ],
                           rows: erp.withdrawals.map((w) {
                             final firstItem = w.items.isNotEmpty ? w.items.first : null;
+                            final isPending = w.status == 'Pending Approval' ||
+                                w.status == 'Pending Issuance';
                             return DataRow(
                               cells: [
                                 DataCell(Text(
@@ -554,6 +632,46 @@ class _WithdrawalScreenState extends State<WithdrawalScreen>
                                     style: const TextStyle(
                                         fontFamily: 'monospace', fontSize: 11.5))),
                                 DataCell(StatusBadge(status: w.status, compact: true)),
+                                if (auth.permissions.canApproveWithdrawal)
+                                  DataCell(
+                                    isPending
+                                        ? Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              ElevatedButton(
+                                                style: ElevatedButton.styleFrom(
+                                                  backgroundColor: AppColors.success,
+                                                  padding: const EdgeInsets.symmetric(
+                                                      horizontal: 8, vertical: 4),
+                                                  minimumSize: Size.zero,
+                                                ),
+                                                onPressed: erp.isSubmitting
+                                                    ? null
+                                                    : () => _confirmApproveWithdrawal(w),
+                                                child: const Text('Issue',
+                                                    style: TextStyle(fontSize: 11)),
+                                              ),
+                                              const SizedBox(width: 6),
+                                              OutlinedButton(
+                                                style: OutlinedButton.styleFrom(
+                                                  foregroundColor: AppColors.dangerText,
+                                                  side: const BorderSide(
+                                                      color: AppColors.dangerBorder),
+                                                  padding: const EdgeInsets.symmetric(
+                                                      horizontal: 8, vertical: 4),
+                                                  minimumSize: Size.zero,
+                                                ),
+                                                onPressed: erp.isSubmitting
+                                                    ? null
+                                                    : () => _confirmRejectWithdrawal(w),
+                                                child: const Text('Reject',
+                                                    style: TextStyle(fontSize: 11)),
+                                              ),
+                                            ],
+                                          )
+                                        : const Text('—',
+                                            style: TextStyle(color: AppColors.textMuted)),
+                                  ),
                               ],
                             );
                           }).toList(),
@@ -638,6 +756,42 @@ class _WithdrawalScreenState extends State<WithdrawalScreen>
                                   ),
                               ],
                             ),
+                            if (auth.permissions.canApproveWithdrawal &&
+                                (w.status == 'Pending Approval' ||
+                                    w.status == 'Pending Issuance')) ...[
+                              const SizedBox(height: 10),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: OutlinedButton.icon(
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor: AppColors.dangerText,
+                                        side: const BorderSide(
+                                            color: AppColors.dangerBorder),
+                                      ),
+                                      onPressed: erp.isSubmitting
+                                          ? null
+                                          : () => _confirmRejectWithdrawal(w),
+                                      icon: const Icon(Icons.close, size: 16),
+                                      label: const Text('Reject'),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: ElevatedButton.icon(
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: AppColors.success,
+                                      ),
+                                      onPressed: erp.isSubmitting
+                                          ? null
+                                          : () => _confirmApproveWithdrawal(w),
+                                      icon: const Icon(Icons.check, size: 16),
+                                      label: const Text('Approve & Issue'),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
                           ],
                         ),
                       );

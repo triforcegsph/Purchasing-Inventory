@@ -80,14 +80,16 @@ class _PoScreenState extends State<PoScreen> {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  const Row(
+                  Row(
                     children: [
-                      Icon(Icons.info_outline, size: 13, color: AppColors.textMuted),
-                      SizedBox(width: 5),
+                      const Icon(Icons.info_outline, size: 13, color: AppColors.textMuted),
+                      const SizedBox(width: 5),
                       Expanded(
                         child: Text(
-                          'Read-only procurement progress view. PO approvals are restricted to PO Approver on web.',
-                          style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+                          auth.permissions.canApprovePo
+                              ? 'PO Approval authorized (${auth.user?.role}). Tap any Pending Approval PO to review, approve, or reject.'
+                              : 'Read-only procurement progress view. PO approvals require PO Approver or Admin role.',
+                          style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
                         ),
                       ),
                     ],
@@ -261,42 +263,162 @@ class PoDetailScreen extends StatelessWidget {
 
   const PoDetailScreen({super.key, required this.po});
 
+  Future<void> _confirmApprovePo(BuildContext context, PoRecord livePo) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Approve ${livePo.poNo}?'),
+        content: Text(
+          'Confirm approval of ${livePo.poNo} for ${livePo.vendor}. Once approved, it will proceed to delivery & goods receiving.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.success),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Confirm Approve'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    final err = await context.read<ErpProvider>().approvePo(livePo.id);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(err ?? '${livePo.poNo} approved.'),
+        backgroundColor: err != null ? AppColors.danger : AppColors.success,
+      ),
+    );
+  }
+
+  Future<void> _confirmRejectPo(BuildContext context, PoRecord livePo) async {
+    final ctrl = TextEditingController();
+    String? errText;
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setStateDialog) => AlertDialog(
+          title: Text('Reject ${livePo.poNo}'),
+          content: TextField(
+            controller: ctrl,
+            maxLines: 3,
+            autofocus: true,
+            decoration: InputDecoration(
+              labelText: 'Rejection Reason *',
+              errorText: errText,
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
+              onPressed: () {
+                if (ctrl.text.trim().isEmpty) {
+                  setStateDialog(() => errText = 'Rejection reason is required.');
+                  return;
+                }
+                Navigator.pop(ctx, ctrl.text.trim());
+              },
+              child: const Text('Confirm Reject'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (reason == null || !context.mounted) return;
+    final err = await context.read<ErpProvider>().rejectPo(livePo.id, reason);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(err ?? '${livePo.poNo} returned to Applicant.'),
+        backgroundColor: err != null ? AppColors.danger : AppColors.orange,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
+    final erp = context.watch<ErpProvider>();
+    final livePo = erp.pos.firstWhere((p) => p.id == po.id, orElse: () => po);
+    final canActOnPo = auth.permissions.canApprovePo && livePo.status == 'Pending Approval';
     final currency = NumberFormat.currency(symbol: '₱', decimalDigits: 2);
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
       appBar: AppBar(
-        title: Text(po.poNo),
+        title: Text(livePo.poNo),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 12),
-            child: Center(child: StatusBadge(status: po.status, compact: true)),
+            child: Center(child: StatusBadge(status: livePo.status, compact: true)),
           ),
         ],
       ),
+      bottomNavigationBar: canActOnPo
+          ? SafeArea(
+              top: false,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: const BoxDecoration(
+                  color: AppColors.surface,
+                  border: Border(top: BorderSide(color: AppColors.border)),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.dangerText,
+                          side: const BorderSide(color: AppColors.dangerBorder),
+                        ),
+                        onPressed: erp.isSubmitting
+                            ? null
+                            : () => _confirmRejectPo(context, livePo),
+                        icon: const Icon(Icons.close, size: 18),
+                        label: const Text('Reject PO'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.success,
+                        ),
+                        onPressed: erp.isSubmitting
+                            ? null
+                            : () => _confirmApprovePo(context, livePo),
+                        icon: const Icon(Icons.check, size: 18),
+                        label: const Text('Approve PO'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : null,
       body: ListView(
         padding: const EdgeInsets.all(12),
         children: [
-          if (po.rejectionComments != null && po.rejectionComments!.isNotEmpty) ...[
-            EnterpriseBanner(message: 'PO Rejection Comments: ${po.rejectionComments}'),
+          if (livePo.rejectionComments != null && livePo.rejectionComments!.isNotEmpty) ...[
+            EnterpriseBanner(message: 'PO Rejection Comments: ${livePo.rejectionComments}'),
             const SizedBox(height: 10),
           ],
           EnterpriseCard(
             title: 'Purchase Order Summary',
             child: Column(
               children: [
-                InfoRow(label: 'PO Number', value: po.poNo, mono: true),
-                InfoRow(label: 'Linked PR Number', value: po.prNo, mono: true),
-                InfoRow(label: 'Vendor', value: po.vendor),
-                InfoRow(label: 'Reference Doc No.', value: po.refDocNo, mono: true),
-                InfoRow(label: 'IAAS2 Reference', value: po.iaas2RefNo, mono: true),
-                InfoRow(label: 'SP Name', value: po.spName ?? '—', mono: true),
-                InfoRow(label: 'Applicant', value: po.applicant),
-                InfoRow(label: 'PO Approver', value: po.approver),
-                InfoRow(label: 'Created At', value: po.createdAt, mono: true),
-                InfoRow(label: 'Stage', value: getPoStageDescription(po.status)),
+                InfoRow(label: 'PO Number', value: livePo.poNo, mono: true),
+                InfoRow(label: 'Linked PR Number', value: livePo.prNo, mono: true),
+                InfoRow(label: 'Vendor', value: livePo.vendor),
+                InfoRow(label: 'Reference Doc No.', value: livePo.refDocNo, mono: true),
+                InfoRow(label: 'IAAS2 Reference', value: livePo.iaas2RefNo, mono: true),
+                InfoRow(label: 'SP Name', value: livePo.spName ?? '—', mono: true),
+                InfoRow(label: 'Applicant', value: livePo.applicant),
+                InfoRow(label: 'PO Approver', value: livePo.approver),
+                InfoRow(label: 'Created At', value: livePo.createdAt, mono: true),
+                InfoRow(label: 'Stage', value: getPoStageDescription(livePo.status)),
                 const Divider(height: 16),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -310,7 +432,7 @@ class PoDetailScreen extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      currency.format(po.totalAmount),
+                      currency.format(livePo.totalAmount),
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
@@ -324,10 +446,10 @@ class PoDetailScreen extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           EnterpriseCard(
-            title: 'Ordered Items (${po.items.length})',
+            title: 'Ordered Items (${livePo.items.length})',
             padding: EdgeInsets.zero,
             child: Column(
-              children: po.items.map((item) {
+              children: livePo.items.map((item) {
                 return Container(
                   padding: const EdgeInsets.all(12),
                   decoration: const BoxDecoration(
@@ -390,14 +512,14 @@ class PoDetailScreen extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           EnterpriseCard(
-            title: 'Attachments (${po.attachments.length})',
-            child: po.attachments.isEmpty
+            title: 'Attachments (${livePo.attachments.length})',
+            child: livePo.attachments.isEmpty
                 ? const Text(
                     'No attachments attached to this PO.',
                     style: TextStyle(fontSize: 12, color: AppColors.textMuted),
                   )
                 : Column(
-                    children: po.attachments.map((att) {
+                    children: livePo.attachments.map((att) {
                       return ListTile(
                         dense: true,
                         contentPadding: EdgeInsets.zero,
@@ -407,8 +529,8 @@ class PoDetailScreen extends StatelessWidget {
                         trailing: const Icon(Icons.visibility_outlined, size: 18),
                         onTap: () => showAttachmentViewerSheet(
                           context,
-                          docNo: po.poNo,
-                          attachments: po.attachments,
+                          docNo: livePo.poNo,
+                          attachments: livePo.attachments,
                         ),
                       );
                     }).toList(),

@@ -40,7 +40,7 @@ class _PurchasingInventoryAppState extends State<PurchasingInventoryApp> {
         ChangeNotifierProvider<ErpProvider>.value(value: _erpProvider),
       ],
       child: MaterialApp(
-        title: 'Purchasing & Inventory System',
+        title: 'ProcuSure',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.lightTheme,
         home: Consumer<AuthProvider>(
@@ -53,31 +53,28 @@ class _PurchasingInventoryAppState extends State<PurchasingInventoryApp> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Container(
-                        width: 56,
-                        height: 56,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 22,
+                          vertical: 16,
+                        ),
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.25),
-                          ),
-                        ),
-                        child: const Icon(
-                          Icons.business,
-                          size: 32,
                           color: Colors.white,
+                          borderRadius: BorderRadius.circular(14),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x28000000),
+                              blurRadius: 20,
+                              offset: Offset(0, 6),
+                            ),
+                          ],
+                        ),
+                        child: Image.asset(
+                          'assets/images/procusure_logo.png',
+                          height: 48,
+                          fit: BoxFit.contain,
                         ),
                       ),
-                      const SizedBox(height: 14),
-                      const Text(
-                        'PURCHASING & INVENTORY SYSTEM',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.6,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 18),
                       const CircularProgressIndicator(color: AppColors.accentLightBlue),
                     ],
                   ),

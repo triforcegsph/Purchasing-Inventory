@@ -1,7 +1,7 @@
 name: purchasing_inventory_mobile
-description: "Triforce Global Solutions Purchasing & Inventory System — Android Mobile Companion Application."
+description: "ProcuSure — Procurement & Inventory System Android Mobile Application."
 publish_to: 'none'
-version: 1.0.3+4
+version: 1.0.5+6
 
 environment:
   sdk: ^3.13.4
@@ -23,3 +23,5 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/images/
