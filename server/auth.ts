@@ -9,6 +9,10 @@ const TOKEN_TTL_MS = Number(process.env.AUTH_TOKEN_TTL_MS || 8 * 60 * 60 * 1000)
 export const MOBILE_ALLOWED_ROLES: UserRole[] = [
   'Applicant/Requestor',
   'REQ Approver',
+  'PO Approver',
+  'Warehouse Manager',
+  'Purchaser',
+  'Admin',
 ];
 
 export interface AuthUser {
@@ -17,6 +21,9 @@ export interface AuthUser {
   fullName: string;
   role: UserRole;
   department: string;
+  status?: 'Active' | 'Suspended';
+  maxPendingRequests?: number;
+  siteAccess?: string[];
 }
 
 export interface AuthenticatedRequest extends Request {
@@ -50,7 +57,12 @@ export function verifyPassword(password: string, storedPasswordOrHash: string): 
 }
 
 // Default accounts matching src/components/LoginPage.tsx & SCENARIOS.md
-export const SEED_ACCOUNTS: (Omit<UserAccount, 'password'> & { passwordHash: string })[] = [
+export const SEED_ACCOUNTS: (Omit<UserAccount, 'password'> & {
+  passwordHash: string;
+  status?: 'Active' | 'Suspended';
+  maxPendingRequests?: number;
+  siteAccess?: string[];
+})[] = [
   {
     id: 'usr-applicant',
     username: 'applicant@triforcegs.com.ph',
@@ -114,6 +126,14 @@ export const SEED_ACCOUNTS: (Omit<UserAccount, 'password'> & { passwordHash: str
     fullName: 'System Admin',
     role: 'Admin',
     department: 'System Administration & Control',
+  },
+  {
+    id: 'usr-admin-2',
+    username: 'admin2@triforcegs.com.ph',
+    passwordHash: hashPassword('1234'),
+    fullName: 'Admin 2',
+    role: 'Admin',
+    department: 'Workflow & Process Administration',
   },
 ];
 

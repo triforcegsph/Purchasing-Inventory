@@ -4,11 +4,14 @@ import '../core/theme/app_theme.dart';
 import '../providers/auth_provider.dart';
 import '../providers/erp_provider.dart';
 import '../widgets/enterprise_widgets.dart';
+import '../widgets/responsive_layout.dart';
 import '../widgets/status_badge.dart';
 import 'pr_form_screen.dart';
 
 class PqtoScreen extends StatefulWidget {
-  const PqtoScreen({super.key});
+  final bool embedded;
+
+  const PqtoScreen({super.key, this.embedded = false});
 
   @override
   State<PqtoScreen> createState() => _PqtoScreenState();
@@ -23,6 +26,7 @@ class _PqtoScreenState extends State<PqtoScreen> {
   Widget build(BuildContext context) {
     final erp = context.watch<ErpProvider>();
     final perms = context.watch<AuthProvider>().permissions;
+    final isTablet = Responsive.isTablet(context);
     final pqtos = erp.pqtos;
     final activePqto = pqtos.isEmpty
         ? null
@@ -46,16 +50,20 @@ class _PqtoScreenState extends State<PqtoScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: AppBar(
-        title: const Text('PQTO — Project Qty Take-Off'),
-        actions: [
-          if (activePqto != null)
-            Padding(
-              padding: const EdgeInsets.only(right: 12),
-              child: Center(child: StatusBadge(status: activePqto.status, compact: true)),
+      appBar: widget.embedded
+          ? null
+          : AppBar(
+              title: const Text('PQTO — Project Qty Take-Off'),
+              actions: [
+                if (activePqto != null)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 12),
+                    child: Center(
+                      child: StatusBadge(status: activePqto.status, compact: true),
+                    ),
+                  ),
+              ],
             ),
-        ],
-      ),
       floatingActionButton: (activePqto != null && perms.canCreatePr)
           ? FloatingActionButton.extended(
               backgroundColor: AppColors.primaryBlue,
@@ -152,7 +160,92 @@ class _PqtoScreenState extends State<PqtoScreen> {
                             title: 'No matching PQTO items',
                             subtitle: 'Adjust your search or filter selection.',
                           )
-                        : ListView.separated(
+                        : isTablet
+                            ? SingleChildScrollView(
+                                padding: const EdgeInsets.fromLTRB(16, 16, 16, 84),
+                                child: EnterpriseDataTable(
+                                  columns: const [
+                                    DataColumn(label: Text('Item Code')),
+                                    DataColumn(label: Text('Description')),
+                                    DataColumn(label: Text('Assigned Location')),
+                                    DataColumn(label: Text('BOQ Qty'), numeric: true),
+                                    DataColumn(label: Text('PQTO Limit'), numeric: true),
+                                    DataColumn(label: Text('Ordered'), numeric: true),
+                                    DataColumn(label: Text('Remaining'), numeric: true),
+                                    DataColumn(label: Text('Status')),
+                                    DataColumn(label: Text('Action')),
+                                  ],
+                                  rows: filteredItems.map((item) {
+                                    return DataRow(
+                                      cells: [
+                                        DataCell(Text(
+                                          item.itemCode,
+                                          style: const TextStyle(
+                                            fontFamily: 'monospace',
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColors.primaryBlueDark,
+                                          ),
+                                        )),
+                                        DataCell(ConstrainedBox(
+                                          constraints: const BoxConstraints(maxWidth: 280),
+                                          child: Text(
+                                            item.description,
+                                            overflow: TextOverflow.ellipsis,
+                                            maxLines: 2,
+                                          ),
+                                        )),
+                                        DataCell(Text(item.assignedLocation)),
+                                        DataCell(Text('${formatQty(item.boqQty)} ${item.boqUom}')),
+                                        DataCell(Text(
+                                          '${formatQty(item.pqtoQty)} ${item.pqtoUom}',
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColors.deepBlueText,
+                                          ),
+                                        )),
+                                        DataCell(Text(formatQty(item.prOrderedQty))),
+                                        DataCell(Text(
+                                          '${formatQty(item.remainingQty)} ${item.pqtoUom}',
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.w800,
+                                            color: item.isFullyOrdered
+                                                ? AppColors.textHint
+                                                : AppColors.success,
+                                          ),
+                                        )),
+                                        DataCell(StatusBadge(
+                                          status: item.isFullyOrdered
+                                              ? 'FULLY ORDERED'
+                                              : 'AVAILABLE',
+                                          compact: true,
+                                        )),
+                                        DataCell(
+                                          (!item.isFullyOrdered && perms.canCreatePr)
+                                              ? TextButton.icon(
+                                                  onPressed: () {
+                                                    Navigator.push(
+                                                      context,
+                                                      MaterialPageRoute(
+                                                        builder: (_) => PrFormScreen(
+                                                          initialPqtoNo: activePqto.pqtoNo,
+                                                          preselectedItem: item,
+                                                        ),
+                                                      ),
+                                                    );
+                                                  },
+                                                  icon: const Icon(Icons.add_circle_outline,
+                                                      size: 15),
+                                                  label: const Text('Request PR'),
+                                                )
+                                              : const Text('—',
+                                                  style: TextStyle(color: AppColors.textHint)),
+                                        ),
+                                      ],
+                                    );
+                                  }).toList(),
+                                ),
+                              )
+                            : ListView.separated(
                             padding: const EdgeInsets.fromLTRB(12, 12, 12, 84),
                             itemCount: filteredItems.length,
                             separatorBuilder: (_, _) => const SizedBox(height: 8),
@@ -166,7 +259,8 @@ class _PqtoScreenState extends State<PqtoScreen> {
                                 decoration: BoxDecoration(
                                   color: AppColors.surface,
                                   border: Border.all(color: AppColors.border),
-                                  borderRadius: BorderRadius.circular(4),
+                                  borderRadius: BorderRadius.circular(8),
+                                  boxShadow: AppColors.cardShadow,
                                 ),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -207,7 +301,7 @@ class _PqtoScreenState extends State<PqtoScreen> {
                                       decoration: BoxDecoration(
                                         color: AppColors.subtleSurface,
                                         border: Border.all(color: AppColors.divider),
-                                        borderRadius: BorderRadius.circular(4),
+                                        borderRadius: BorderRadius.circular(6),
                                       ),
                                       child: Row(
                                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -323,16 +417,16 @@ class _PqtoTab extends StatelessWidget {
     return Expanded(
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(3),
+        borderRadius: BorderRadius.circular(6),
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 6),
+          padding: const EdgeInsets.symmetric(vertical: 7),
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: selected ? AppColors.primaryBlue : AppColors.surface,
             border: Border.all(
               color: selected ? AppColors.primaryBlue : AppColors.inputBorder,
             ),
-            borderRadius: BorderRadius.circular(3),
+            borderRadius: BorderRadius.circular(6),
           ),
           child: Text(
             label,

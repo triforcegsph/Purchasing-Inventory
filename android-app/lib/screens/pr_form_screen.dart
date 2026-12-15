@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../core/theme/app_theme.dart';
 import '../models/erp_models.dart';
+import '../providers/auth_provider.dart';
 import '../providers/erp_provider.dart';
 import '../widgets/attachment_widgets.dart';
 import '../widgets/enterprise_widgets.dart';
@@ -34,6 +35,29 @@ class _PrFormScreenState extends State<PrFormScreen> {
 
   bool get _isEditing => widget.existingPr != null;
 
+  String _generateNextRefDocNo(ErpProvider erp) {
+    final allRefs = <String>{
+      ...erp.allRefDocNos,
+      ...erp.prs.map((p) => p.refDocNo),
+    };
+    int maxNum = 100;
+    final regex = RegExp(r'^REF-REQ-(\d+)$', caseSensitive: false);
+    for (final ref in allRefs) {
+      final m = regex.firstMatch(ref.trim());
+      if (m != null) {
+        final n = int.tryParse(m.group(1) ?? '') ?? 0;
+        if (n > maxNum) maxNum = n;
+      }
+    }
+    var nextNum = maxNum + 1;
+    var candidate = 'REF-REQ-${nextNum.toString().padLeft(3, '0')}';
+    while (allRefs.any((r) => r.trim().toLowerCase() == candidate.toLowerCase())) {
+      nextNum++;
+      candidate = 'REF-REQ-${nextNum.toString().padLeft(3, '0')}';
+    }
+    return candidate;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -45,7 +69,7 @@ class _PrFormScreenState extends State<PrFormScreen> {
 
     _selectedPqtoNo = defaultPqto;
     _refDocCtrl = TextEditingController(
-      text: existing?.refDocNo ?? 'REF-PR-${884}-${10 + Random().nextInt(89)}',
+      text: existing?.refDocNo ?? _generateNextRefDocNo(erp),
     );
     _jobNoCtrl = TextEditingController(
       text: existing?.jobNo ?? erp.activeProject.jobNo,
@@ -213,7 +237,7 @@ class _PrFormScreenState extends State<PrFormScreen> {
       isScrollControlled: true,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
       ),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) {
@@ -230,7 +254,7 @@ class _PrFormScreenState extends State<PrFormScreen> {
                 children: [
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                    color: AppColors.masthead,
+                    color: AppColors.indigo,
                     child: Row(
                       children: [
                         Expanded(
@@ -325,15 +349,51 @@ class _PrFormScreenState extends State<PrFormScreen> {
 
   Future<void> _submit({required bool asDraft}) async {
     setState(() => _error = null);
+    final auth = context.read<AuthProvider>();
     final erp = context.read<ErpProvider>();
     final cfg = erp.config;
 
+    // Duplicate Reference Document No. check (applies to both Draft and Submit — mirrors web PrModule.tsx)
+    final enteredRef = _refDocCtrl.text.trim();
+    if (enteredRef.isNotEmpty) {
+      final originalRef = widget.existingPr?.refDocNo.trim().toLowerCase() ?? '';
+      final isUnchangedOwnRef = _isEditing && enteredRef.toLowerCase() == originalRef;
+      if (!isUnchangedOwnRef) {
+        final existingRefs = <String>{
+          ...erp.allRefDocNos.map((r) => r.trim().toLowerCase()),
+          ...erp.prs
+              .where((p) => p.id != widget.existingPr?.id)
+              .map((p) => p.refDocNo.trim().toLowerCase()),
+        };
+        if (existingRefs.contains(enteredRef.toLowerCase())) {
+          setState(
+            () => _error =
+                'Duplicate Reference Document No. "$enteredRef" already exists. Please enter a unique Reference Document Number.',
+          );
+          return;
+        }
+      }
+    }
+
     if (!asDraft) {
+      // Max Pending PR limit (default 3 for Applicant/Requestor — mirrors web PrModule.tsx)
+      if (auth.user?.isApplicant == true) {
+        final maxPending = erp.maxPendingRequests;
+        final currentPending = erp.pendingRequestCount;
+        final alreadyPendingSelf = widget.existingPr?.status == 'Pending Approval';
+        if (!alreadyPendingSelf && currentPending >= maxPending) {
+          setState(
+            () => _error =
+                'Limit reached: You already have $currentPending Pending Approval request(s) (maximum $maxPending allowed). Wait for approval or save as Draft.',
+          );
+          return;
+        }
+      }
       if (_jobNoCtrl.text.trim().isEmpty) {
         setState(() => _error = 'Job / Project Number is required.');
         return;
       }
-      if (cfg.refDocNo && _refDocCtrl.text.trim().isEmpty) {
+      if (cfg.refDocNo && enteredRef.isEmpty) {
         setState(() => _error = 'Reference Document Number is required.');
         return;
       }
@@ -396,8 +456,12 @@ class _PrFormScreenState extends State<PrFormScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
     final erp = context.watch<ErpProvider>();
     final activePqto = _activePqto(erp);
+    final isApplicant = auth.user?.isApplicant == true;
+    final atPendingLimit =
+        isApplicant && erp.pendingRequestCount >= erp.maxPendingRequests;
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
@@ -414,6 +478,47 @@ class _PrFormScreenState extends State<PrFormScreen> {
             child: ListView(
               padding: const EdgeInsets.all(12),
               children: [
+                if (isApplicant) ...[
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                    decoration: BoxDecoration(
+                      color: atPendingLimit ? AppColors.warningBg : AppColors.softBlueBg,
+                      border: Border.all(
+                        color: atPendingLimit
+                            ? AppColors.warningBorder
+                            : AppColors.softBlueBorder,
+                      ),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          atPendingLimit ? Icons.warning_amber_rounded : Icons.info_outline,
+                          size: 16,
+                          color: atPendingLimit
+                              ? AppColors.warning
+                              : AppColors.primaryBlueDark,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            atPendingLimit
+                                ? 'Pending PR Limit Reached (${erp.pendingRequestCount}/${erp.maxPendingRequests}). You can still Save as Draft.'
+                                : 'Pending PR Quota: ${erp.pendingRequestCount} of ${erp.maxPendingRequests} active pending requests used.',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: atPendingLimit
+                                  ? AppColors.warning
+                                  : AppColors.deepBlueText,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                ],
                 if (_error != null) ...[
                   EnterpriseBanner(message: _error!),
                   const SizedBox(height: 10),
@@ -524,7 +629,7 @@ class _PrFormScreenState extends State<PrFormScreen> {
                                 border: Border.all(
                                   color: exceeds ? AppColors.dangerBorder : AppColors.border,
                                 ),
-                                borderRadius: BorderRadius.circular(4),
+                                borderRadius: BorderRadius.circular(8),
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,

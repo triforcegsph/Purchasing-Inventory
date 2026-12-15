@@ -46,19 +46,30 @@ class _PurchasingInventoryAppState extends State<PurchasingInventoryApp> {
         home: Consumer<AuthProvider>(
           builder: (context, auth, _) {
             if (auth.isInitializing) {
-              return const Scaffold(
-                backgroundColor: AppColors.masthead,
+              return Scaffold(
+                backgroundColor: AppColors.indigo,
                 body: Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        Icons.business,
-                        size: 44,
-                        color: AppColors.accentLightBlue,
+                      Container(
+                        width: 56,
+                        height: 56,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.25),
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.business,
+                          size: 32,
+                          color: Colors.white,
+                        ),
                       ),
-                      SizedBox(height: 12),
-                      Text(
+                      const SizedBox(height: 14),
+                      const Text(
                         'PURCHASING & INVENTORY SYSTEM',
                         style: TextStyle(
                           color: Colors.white,
@@ -66,8 +77,8 @@ class _PurchasingInventoryAppState extends State<PurchasingInventoryApp> {
                           letterSpacing: 0.6,
                         ),
                       ),
-                      SizedBox(height: 16),
-                      CircularProgressIndicator(color: AppColors.accentLightBlue),
+                      const SizedBox(height: 16),
+                      const CircularProgressIndicator(color: AppColors.accentLightBlue),
                     ],
                   ),
                 ),

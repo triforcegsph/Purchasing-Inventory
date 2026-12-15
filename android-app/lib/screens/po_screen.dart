@@ -3,13 +3,17 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../core/theme/app_theme.dart';
 import '../models/erp_models.dart';
+import '../providers/auth_provider.dart';
 import '../providers/erp_provider.dart';
 import '../widgets/attachment_widgets.dart';
 import '../widgets/enterprise_widgets.dart';
+import '../widgets/responsive_layout.dart';
 import '../widgets/status_badge.dart';
 
 class PoScreen extends StatefulWidget {
-  const PoScreen({super.key});
+  final bool embedded;
+
+  const PoScreen({super.key, this.embedded = false});
 
   @override
   State<PoScreen> createState() => _PoScreenState();
@@ -21,7 +25,24 @@ class _PoScreenState extends State<PoScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
     final erp = context.watch<ErpProvider>();
+    final isTablet = Responsive.isTablet(context);
+
+    if (!auth.permissions.canViewPo) {
+      return Scaffold(
+        backgroundColor: AppColors.canvas,
+        appBar: widget.embedded
+            ? null
+            : AppBar(title: const Text('PO — Purchase Orders')),
+        body: const EmptyStateView(
+          icon: Icons.lock_outline,
+          title: 'Access Restricted',
+          subtitle: 'Purchase Orders module is not authorized for Applicant/Requestor. Track procurement progress via End-to-End Tracking.',
+        ),
+      );
+    }
+
     final filtered = erp.pos.where((po) {
       final q = _search.trim().toLowerCase();
       return q.isEmpty ||
@@ -35,7 +56,9 @@ class _PoScreenState extends State<PoScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: AppBar(title: const Text('PO — Purchase Orders')),
+      appBar: widget.embedded
+          ? null
+          : AppBar(title: const Text('PO — Purchase Orders')),
       body: RefreshIndicator(
         onRefresh: erp.loadPos,
         child: Column(
@@ -79,7 +102,65 @@ class _PoScreenState extends State<PoScreen> {
                       title: 'No Purchase Orders found',
                       subtitle: 'Approved PRs converted to Purchase Orders will appear here.',
                     )
-                  : ListView.separated(
+                  : isTablet
+                      ? SingleChildScrollView(
+                          padding: const EdgeInsets.all(16),
+                          child: EnterpriseDataTable(
+                            columns: const [
+                              DataColumn(label: Text('PO No.')),
+                              DataColumn(label: Text('PR No.')),
+                              DataColumn(label: Text('Vendor')),
+                              DataColumn(label: Text('Ref / IAAS2')),
+                              DataColumn(label: Text('Items'), numeric: true),
+                              DataColumn(label: Text('Total Amount'), numeric: true),
+                              DataColumn(label: Text('Status')),
+                              DataColumn(label: Text('Stage')),
+                            ],
+                            rows: filtered.map((po) {
+                              return DataRow(
+                                onSelectChanged: (_) {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(builder: (_) => PoDetailScreen(po: po)),
+                                  );
+                                },
+                                cells: [
+                                  DataCell(Text(
+                                    po.poNo,
+                                    style: const TextStyle(
+                                      fontFamily: 'monospace',
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColors.primaryBlueDark,
+                                    ),
+                                  )),
+                                  DataCell(Text(po.prNo,
+                                      style: const TextStyle(fontFamily: 'monospace'))),
+                                  DataCell(Text(po.vendor,
+                                      style: const TextStyle(fontWeight: FontWeight.w600))),
+                                  DataCell(Text('${po.refDocNo} / ${po.iaas2RefNo}',
+                                      style: const TextStyle(
+                                          fontFamily: 'monospace', fontSize: 11.5))),
+                                  DataCell(Text('${po.items.length}')),
+                                  DataCell(Text(
+                                    _currency.format(po.totalAmount),
+                                    style: const TextStyle(fontWeight: FontWeight.w800),
+                                  )),
+                                  DataCell(StatusBadge(status: po.status, compact: true)),
+                                  DataCell(ConstrainedBox(
+                                    constraints: const BoxConstraints(maxWidth: 220),
+                                    child: Text(
+                                      getPoStageDescription(po.status),
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                          fontSize: 11.5, color: AppColors.textMuted),
+                                    ),
+                                  )),
+                                ],
+                              );
+                            }).toList(),
+                          ),
+                        )
+                      : ListView.separated(
                       padding: const EdgeInsets.all(12),
                       itemCount: filtered.length,
                       separatorBuilder: (_, _) => const SizedBox(height: 8),
@@ -92,13 +173,14 @@ class _PoScreenState extends State<PoScreen> {
                               MaterialPageRoute(builder: (_) => PoDetailScreen(po: po)),
                             );
                           },
-                          borderRadius: BorderRadius.circular(4),
+                          borderRadius: BorderRadius.circular(8),
                           child: Container(
-                            padding: const EdgeInsets.all(12),
+                            padding: const EdgeInsets.all(13),
                             decoration: BoxDecoration(
                               color: AppColors.surface,
                               border: Border.all(color: AppColors.border),
-                              borderRadius: BorderRadius.circular(4),
+                              borderRadius: BorderRadius.circular(8),
+                              boxShadow: AppColors.cardShadow,
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,

@@ -36,7 +36,7 @@ import { getPool } from './db';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const DATA_DIR = path.join(__dirname, 'data');
-const STORE_FILE = path.join(DATA_DIR, 'store.json');
+const STORE_FILE = process.env.STORE_FILE_PATH || path.join(DATA_DIR, 'store.json');
 export const UPLOADS_DIR = path.join(__dirname, 'uploads');
 
 export interface ExtendedPrRecord extends Omit<PrRecord, 'status'> {
@@ -57,7 +57,7 @@ export interface ExtendedPrRecord extends Omit<PrRecord, 'status'> {
 }
 
 export interface ExtendedWithdrawalRecord extends Omit<WithdrawalRecord, 'status'> {
-  status: 'Pending Issuance' | 'With Stock' | 'Without Stock' | 'Issued';
+  status: 'Pending Approval' | 'Pending Issuance' | 'With Stock' | 'Without Stock' | 'Issued' | 'Rejected';
   projectCode?: string;
   remarks?: string;
 }
@@ -257,6 +257,7 @@ export function createInitialState(): ErpDatabaseState {
     stock: deepClone(INITIAL_STOCK),
     withdrawals: deepClone(INITIAL_WITHDRAWALS).map((w) => ({
       ...w,
+      requestedBy: w.id === 'wd-1' ? 'Engr. John Doe' : w.requestedBy,
       projectCode: 'PROJ-TWRB',
     })),
     transfers: deepClone(INITIAL_TRANSFERS),

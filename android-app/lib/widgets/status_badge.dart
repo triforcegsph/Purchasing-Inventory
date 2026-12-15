@@ -22,7 +22,7 @@ class StatusBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: palette.bg,
         border: Border.all(color: palette.border),
-        borderRadius: BorderRadius.circular(3),
+        borderRadius: BorderRadius.circular(4),
       ),
       child: Text(
         status.toUpperCase(),

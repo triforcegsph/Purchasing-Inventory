@@ -7,12 +7,14 @@ import '../models/erp_models.dart';
 import '../providers/auth_provider.dart';
 import '../providers/erp_provider.dart';
 import '../widgets/enterprise_widgets.dart';
+import '../widgets/responsive_layout.dart';
 import '../widgets/status_badge.dart';
 
 class BoqScreen extends StatefulWidget {
   final VoidCallback? onPostedToPqto;
+  final bool embedded;
 
-  const BoqScreen({super.key, this.onPostedToPqto});
+  const BoqScreen({super.key, this.onPostedToPqto, this.embedded = false});
 
   @override
   State<BoqScreen> createState() => _BoqScreenState();
@@ -268,7 +270,7 @@ class _BoqScreenState extends State<BoqScreen> {
       context: context,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
       ),
       builder: (_) => SafeArea(
         child: Padding(
@@ -345,18 +347,23 @@ class _BoqScreenState extends State<BoqScreen> {
     final erp = context.watch<ErpProvider>();
     final perms = context.watch<AuthProvider>().permissions;
     final hasLegacy = erp.boqItems.any((i) => i.isLegacyFittingsRow);
+    final isTablet = Responsive.isTablet(context);
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: AppBar(
-        title: const Text('BOQ — Bill of Quantities'),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: Center(child: StatusBadge(status: erp.boqStatus, compact: true)),
-          ),
-        ],
-      ),
+      appBar: widget.embedded
+          ? null
+          : AppBar(
+              title: const Text('BOQ — Bill of Quantities'),
+              actions: [
+                Padding(
+                  padding: const EdgeInsets.only(right: 12),
+                  child: Center(
+                    child: StatusBadge(status: erp.boqStatus, compact: true),
+                  ),
+                ),
+              ],
+            ),
       body: RefreshIndicator(
         onRefresh: _reload,
         child: Column(
@@ -519,7 +526,7 @@ class _BoqScreenState extends State<BoqScreen> {
               ),
             ),
 
-            // BOQ Item List
+            // BOQ Item List (DataTable on Tablet, Cards on Phone)
             Expanded(
               child: erp.boqItems.isEmpty
                   ? const EmptyStateView(
@@ -527,7 +534,93 @@ class _BoqScreenState extends State<BoqScreen> {
                       title: 'No BOQ items found',
                       subtitle: 'Try clearing your search or filter.',
                     )
-                  : ListView.separated(
+                  : isTablet
+                      ? SingleChildScrollView(
+                          padding: const EdgeInsets.all(16),
+                          child: EnterpriseDataTable(
+                            columns: const [
+                              DataColumn(label: Text('#')),
+                              DataColumn(label: Text('Item Code')),
+                              DataColumn(label: Text('Item Description')),
+                              DataColumn(label: Text('BOQ Qty'), numeric: true),
+                              DataColumn(label: Text('PQTO Qty'), numeric: true),
+                              DataColumn(label: Text('Assigned Location')),
+                              DataColumn(label: Text('Cost Center')),
+                              DataColumn(label: Text('Remarks / Status')),
+                            ],
+                            rows: erp.boqItems.map((item) {
+                              final rowColor = item.isBlankRow
+                                  ? AppColors.draftBg
+                                  : item.isWorksRelated
+                                      ? AppColors.headerSurface
+                                      : item.isLegacyFittingsRow
+                                          ? AppColors.warningBg
+                                          : null;
+                              return DataRow(
+                                color: rowColor != null
+                                    ? WidgetStatePropertyAll(rowColor)
+                                    : null,
+                                onSelectChanged: (_) => _showItemDetails(item),
+                                cells: [
+                                  DataCell(Text('${item.lineNo}',
+                                      style: const TextStyle(color: AppColors.textMuted))),
+                                  DataCell(Text(
+                                    item.isBlankRow ? '[Blank Line Row]' : item.itemCode,
+                                    style: TextStyle(
+                                      fontFamily: item.isBlankRow ? null : 'monospace',
+                                      fontStyle: item.isBlankRow ? FontStyle.italic : null,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  )),
+                                  DataCell(ConstrainedBox(
+                                    constraints: const BoxConstraints(maxWidth: 320),
+                                    child: Text(
+                                      item.description,
+                                      overflow: TextOverflow.ellipsis,
+                                      maxLines: 2,
+                                    ),
+                                  )),
+                                  DataCell(Text(item.isBlankRow
+                                      ? '—'
+                                      : '${formatQty(item.boqQty)} ${item.boqUom}')),
+                                  DataCell(Text(
+                                    item.isBlankRow
+                                        ? '—'
+                                        : item.isWorksRelated
+                                            ? '0 (NO TXN)'
+                                            : '${formatQty(item.pqtoQty)} ${item.pqtoUom}',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      color: item.isWorksRelated
+                                          ? AppColors.textHint
+                                          : AppColors.deepBlueText,
+                                    ),
+                                  )),
+                                  DataCell(Text(item.assignedLocation)),
+                                  DataCell(Text(
+                                    item.costCenter ?? '—',
+                                    style: const TextStyle(fontFamily: 'monospace'),
+                                  )),
+                                  DataCell(
+                                    item.isWorksRelated
+                                        ? const StatusBadge(status: 'NO TXN', compact: true)
+                                        : item.isLegacyFittingsRow
+                                            ? const StatusBadge(status: 'LEGACY', compact: true)
+                                            : Text(
+                                                item.remarks ?? 'Active',
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  fontSize: 11.5,
+                                                  color: AppColors.textMuted,
+                                                ),
+                                              ),
+                                  ),
+                                ],
+                              );
+                            }).toList(),
+                          ),
+                        )
+                      : ListView.separated(
                       padding: const EdgeInsets.all(12),
                       itemCount: erp.boqItems.length,
                       separatorBuilder: (_, _) => const SizedBox(height: 8),
@@ -539,7 +632,7 @@ class _BoqScreenState extends State<BoqScreen> {
                             decoration: BoxDecoration(
                               color: AppColors.draftBg,
                               border: Border.all(color: AppColors.border),
-                              borderRadius: BorderRadius.circular(4),
+                              borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
                               '#${item.lineNo}  [Blank Line Row]',
@@ -565,7 +658,8 @@ class _BoqScreenState extends State<BoqScreen> {
                             decoration: BoxDecoration(
                               color: bgColor,
                               border: Border.all(color: AppColors.border),
-                              borderRadius: BorderRadius.circular(4),
+                              borderRadius: BorderRadius.circular(8),
+                              boxShadow: AppColors.cardShadow,
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -575,8 +669,8 @@ class _BoqScreenState extends State<BoqScreen> {
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                                       decoration: BoxDecoration(
-                                        color: AppColors.masthead,
-                                        borderRadius: BorderRadius.circular(2),
+                                        color: AppColors.indigo,
+                                        borderRadius: BorderRadius.circular(4),
                                       ),
                                       child: Text(
                                         '#${item.lineNo}',
@@ -688,15 +782,15 @@ class _FilterPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(3),
+      borderRadius: BorderRadius.circular(6),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
           color: selected ? AppColors.primaryBlue : AppColors.surface,
           border: Border.all(
             color: selected ? AppColors.primaryBlue : AppColors.inputBorder,
           ),
-          borderRadius: BorderRadius.circular(3),
+          borderRadius: BorderRadius.circular(6),
         ),
         child: Text(
           label,
@@ -727,11 +821,11 @@ class _QtyChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: highlight ? AppColors.paleBlueBg : AppColors.headerSurface,
+        color: highlight ? AppColors.softBlueBg : AppColors.headerSurface,
         border: Border.all(
-          color: highlight ? const Color(0xFFB3D1FF) : AppColors.divider,
+          color: highlight ? AppColors.softBlueBorder : AppColors.divider,
         ),
-        borderRadius: BorderRadius.circular(3),
+        borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
         '$label: $value',

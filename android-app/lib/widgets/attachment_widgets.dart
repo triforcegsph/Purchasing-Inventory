@@ -79,7 +79,7 @@ class _AttachmentUploaderWidgetState extends State<AttachmentUploaderWidget> {
       decoration: BoxDecoration(
         color: AppColors.subtleSurface,
         border: Border.all(color: AppColors.border),
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -151,7 +151,7 @@ class _AttachmentUploaderWidgetState extends State<AttachmentUploaderWidget> {
                   decoration: BoxDecoration(
                     color: AppColors.surface,
                     border: Border.all(color: AppColors.border),
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(6),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -209,7 +209,7 @@ Future<void> showAttachmentViewerSheet(
     isScrollControlled: true,
     backgroundColor: AppColors.surface,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
     ),
     builder: (ctx) => _AttachmentViewerSheet(docNo: docNo, attachments: attachments),
   );
@@ -282,7 +282,7 @@ class _AttachmentViewerSheetState extends State<_AttachmentViewerSheet> {
           children: [
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              color: AppColors.masthead,
+              color: AppColors.indigo,
               child: Row(
                 children: [
                   const Icon(Icons.attach_file, size: 18, color: AppColors.accentLightBlue),

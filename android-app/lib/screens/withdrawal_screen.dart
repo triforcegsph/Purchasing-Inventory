@@ -6,10 +6,13 @@ import '../providers/auth_provider.dart';
 import '../providers/erp_provider.dart';
 import '../widgets/attachment_widgets.dart';
 import '../widgets/enterprise_widgets.dart';
+import '../widgets/responsive_layout.dart';
 import '../widgets/status_badge.dart';
 
 class WithdrawalScreen extends StatefulWidget {
-  const WithdrawalScreen({super.key});
+  final bool embedded;
+
+  const WithdrawalScreen({super.key, this.embedded = false});
 
   @override
   State<WithdrawalScreen> createState() => _WithdrawalScreenState();
@@ -48,7 +51,7 @@ class _WithdrawalScreenState extends State<WithdrawalScreen>
       isScrollControlled: true,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
       ),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) {
@@ -132,7 +135,7 @@ class _WithdrawalScreenState extends State<WithdrawalScreen>
                     if (exceedsStock) ...[
                       const SizedBox(height: 6),
                       const Text(
-                        'Warning: Requested qty exceeds available stock. It will be logged as "Without Stock" — negative inventory is never permitted.',
+                        'Note: Requested qty exceeds current available stock. Request will be submitted as "Pending Approval" for Warehouse review — negative inventory is never permitted.',
                         style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
@@ -143,7 +146,20 @@ class _WithdrawalScreenState extends State<WithdrawalScreen>
                     const SizedBox(height: 10),
                     TextField(
                       controller: requesterCtrl,
-                      decoration: const InputDecoration(labelText: 'Requester Name *'),
+                      readOnly: auth.user?.isApplicant == true,
+                      decoration: InputDecoration(
+                        labelText: 'Requester Name *',
+                        filled: auth.user?.isApplicant == true,
+                        fillColor: auth.user?.isApplicant == true
+                            ? AppColors.subtleSurface
+                            : null,
+                        helperText: auth.user?.isApplicant == true
+                            ? 'Locked to signed-in Applicant account'
+                            : null,
+                        suffixIcon: auth.user?.isApplicant == true
+                            ? const Icon(Icons.lock_outline, size: 16, color: AppColors.textMuted)
+                            : null,
+                      ),
                     ),
                     const SizedBox(height: 10),
                     TextField(
@@ -211,7 +227,11 @@ class _WithdrawalScreenState extends State<WithdrawalScreen>
                               }
                             },
                       icon: const Icon(Icons.outbox_outlined, size: 18),
-                      label: const Text('Submit Withdrawal Request'),
+                      label: Text(
+                        auth.user?.isApplicant == true
+                            ? 'Submit for Approval'
+                            : 'Submit Withdrawal Request',
+                      ),
                     ),
                   ],
                 ),
@@ -227,10 +247,13 @@ class _WithdrawalScreenState extends State<WithdrawalScreen>
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     final erp = context.watch<ErpProvider>();
+    final isTablet = Responsive.isTablet(context);
 
     if (!auth.permissions.canAccessWithdrawal) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Material Withdrawal')),
+        appBar: widget.embedded
+            ? null
+            : AppBar(title: const Text('Material Withdrawal')),
         body: const EmptyStateView(
           icon: Icons.lock_outline,
           title: 'Access Restricted',
@@ -249,21 +272,38 @@ class _WithdrawalScreenState extends State<WithdrawalScreen>
       return matchesSys && matchesSearch;
     }).toList();
 
+    final tabBar = TabBar(
+      controller: _tabController,
+      labelColor: widget.embedded ? AppColors.primaryBlue : Colors.white,
+      unselectedLabelColor:
+          widget.embedded ? AppColors.textMuted : const Color(0xFFBFDBFE),
+      indicatorColor:
+          widget.embedded ? AppColors.primaryBlue : AppColors.accentLightBlue,
+      tabs: [
+        Tab(text: 'Warehouse Stock (${erp.stock.length})'),
+        Tab(text: 'Withdrawal History (${erp.withdrawals.length})'),
+      ],
+    );
+
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: AppBar(
-        title: const Text('WD — Material Withdrawal'),
-        bottom: TabBar(
-          controller: _tabController,
-          labelColor: Colors.white,
-          unselectedLabelColor: const Color(0xFF94A3B8),
-          indicatorColor: AppColors.accentLightBlue,
-          tabs: [
-            Tab(text: 'Warehouse Stock (${erp.stock.length})'),
-            Tab(text: 'Withdrawal History (${erp.withdrawals.length})'),
-          ],
-        ),
-      ),
+      appBar: widget.embedded
+          ? PreferredSize(
+              preferredSize: const Size.fromHeight(48),
+              child: Material(
+                color: AppColors.surface,
+                child: Container(
+                  decoration: const BoxDecoration(
+                    border: Border(bottom: BorderSide(color: AppColors.border)),
+                  ),
+                  child: tabBar,
+                ),
+              ),
+            )
+          : AppBar(
+              title: const Text('WD — Material Withdrawal'),
+              bottom: tabBar,
+            ),
       body: TabBarView(
         controller: _tabController,
         children: [
@@ -309,7 +349,73 @@ class _WithdrawalScreenState extends State<WithdrawalScreen>
                           title: 'No inventory items found',
                           subtitle: 'Try clearing your search or system filter.',
                         )
-                      : ListView.separated(
+                      : isTablet
+                          ? SingleChildScrollView(
+                              padding: const EdgeInsets.all(16),
+                              child: EnterpriseDataTable(
+                                columns: const [
+                                  DataColumn(label: Text('System Tag')),
+                                  DataColumn(label: Text('Item Code')),
+                                  DataColumn(label: Text('Description')),
+                                  DataColumn(label: Text('Location')),
+                                  DataColumn(label: Text('Available'), numeric: true),
+                                  DataColumn(label: Text('Status')),
+                                  DataColumn(label: Text('Action')),
+                                ],
+                                rows: filteredStock.map((s) {
+                                  final inStock = s.availableStock > 0;
+                                  return DataRow(
+                                    cells: [
+                                      DataCell(Text(s.systemTag)),
+                                      DataCell(Text(
+                                        s.itemCode,
+                                        style: const TextStyle(
+                                          fontFamily: 'monospace',
+                                          fontWeight: FontWeight.w800,
+                                          color: AppColors.primaryBlueDark,
+                                        ),
+                                      )),
+                                      DataCell(ConstrainedBox(
+                                        constraints: const BoxConstraints(maxWidth: 260),
+                                        child: Text(
+                                          s.description,
+                                          overflow: TextOverflow.ellipsis,
+                                          maxLines: 2,
+                                        ),
+                                      )),
+                                      DataCell(Text(s.assignedLocation)),
+                                      DataCell(Text(
+                                        '${formatQty(s.availableStock)} ${s.uom}',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          color: inStock
+                                              ? AppColors.success
+                                              : AppColors.dangerText,
+                                        ),
+                                      )),
+                                      DataCell(StatusBadge(
+                                        status: inStock ? 'With Stock' : 'Without Stock',
+                                        compact: true,
+                                      )),
+                                      DataCell(
+                                        ElevatedButton(
+                                          onPressed: () => _openCreateWithdrawalSheet(s),
+                                          style: ElevatedButton.styleFrom(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 10,
+                                              vertical: 6,
+                                            ),
+                                            minimumSize: Size.zero,
+                                          ),
+                                          child: const Text('Withdraw'),
+                                        ),
+                                      ),
+                                    ],
+                                  );
+                                }).toList(),
+                              ),
+                            )
+                          : ListView.separated(
                           padding: const EdgeInsets.all(12),
                           itemCount: filteredStock.length,
                           separatorBuilder: (_, _) => const SizedBox(height: 8),
@@ -321,7 +427,8 @@ class _WithdrawalScreenState extends State<WithdrawalScreen>
                               decoration: BoxDecoration(
                                 color: AppColors.surface,
                                 border: Border.all(color: AppColors.border),
-                                borderRadius: BorderRadius.circular(4),
+                                borderRadius: BorderRadius.circular(8),
+                                boxShadow: AppColors.cardShadow,
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -401,7 +508,58 @@ class _WithdrawalScreenState extends State<WithdrawalScreen>
                     title: 'No withdrawal requests yet',
                     subtitle: 'Select an item from Warehouse Stock to request materials.',
                   )
-                : ListView.separated(
+                : isTablet
+                    ? SingleChildScrollView(
+                        padding: const EdgeInsets.all(16),
+                        child: EnterpriseDataTable(
+                          columns: const [
+                            DataColumn(label: Text('WD No.')),
+                            DataColumn(label: Text('System')),
+                            DataColumn(label: Text('Item')),
+                            DataColumn(label: Text('Qty'), numeric: true),
+                            DataColumn(label: Text('Requested By')),
+                            DataColumn(label: Text('Date')),
+                            DataColumn(label: Text('Status')),
+                          ],
+                          rows: erp.withdrawals.map((w) {
+                            final firstItem = w.items.isNotEmpty ? w.items.first : null;
+                            return DataRow(
+                              cells: [
+                                DataCell(Text(
+                                  w.wdNo,
+                                  style: const TextStyle(
+                                    fontFamily: 'monospace',
+                                    fontWeight: FontWeight.w800,
+                                    color: AppColors.primaryBlueDark,
+                                  ),
+                                )),
+                                DataCell(Text(w.systemTag)),
+                                DataCell(ConstrainedBox(
+                                  constraints: const BoxConstraints(maxWidth: 260),
+                                  child: Text(
+                                    firstItem != null
+                                        ? '${firstItem.itemCode} — ${firstItem.description}'
+                                        : '—',
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                )),
+                                DataCell(Text(
+                                  firstItem != null
+                                      ? '${formatQty(firstItem.requestedQty)} ${firstItem.uom}'
+                                      : '—',
+                                  style: const TextStyle(fontWeight: FontWeight.w700),
+                                )),
+                                DataCell(Text(w.requestedBy)),
+                                DataCell(Text(w.performedAt,
+                                    style: const TextStyle(
+                                        fontFamily: 'monospace', fontSize: 11.5))),
+                                DataCell(StatusBadge(status: w.status, compact: true)),
+                              ],
+                            );
+                          }).toList(),
+                        ),
+                      )
+                    : ListView.separated(
                     padding: const EdgeInsets.all(12),
                     itemCount: erp.withdrawals.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 8),
@@ -413,7 +571,8 @@ class _WithdrawalScreenState extends State<WithdrawalScreen>
                         decoration: BoxDecoration(
                           color: AppColors.surface,
                           border: Border.all(color: AppColors.border),
-                          borderRadius: BorderRadius.circular(4),
+                          borderRadius: BorderRadius.circular(8),
+                          boxShadow: AppColors.cardShadow,
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,

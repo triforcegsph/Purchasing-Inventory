@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../core/theme/app_theme.dart';
 import '../models/erp_models.dart';
+import '../providers/auth_provider.dart';
 import '../providers/erp_provider.dart';
 import '../widgets/enterprise_widgets.dart';
 import 'po_screen.dart';
@@ -13,6 +14,7 @@ class NotificationsScreen extends StatelessWidget {
   const NotificationsScreen({super.key});
 
   void _openLinkedTransaction(BuildContext context, NotificationItem item) {
+    final auth = context.read<AuthProvider>();
     final erp = context.read<ErpProvider>();
     if (!item.read) {
       erp.markNotificationRead(item.id);
@@ -28,16 +30,20 @@ class NotificationsScreen extends StatelessWidget {
         }
         break;
       case 'PO':
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const PoScreen()),
-        );
+        if (auth.permissions.canViewPo) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const PoScreen()),
+          );
+        }
         break;
       case 'WITHDRAWAL':
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const WithdrawalScreen()),
-        );
+        if (auth.permissions.canAccessWithdrawal) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const WithdrawalScreen()),
+          );
+        }
         break;
       case 'PQTO':
         Navigator.push(
@@ -105,17 +111,18 @@ class NotificationsScreen extends StatelessWidget {
                       final n = erp.notifications[index];
                       return InkWell(
                         onTap: () => _openLinkedTransaction(context, n),
-                        borderRadius: BorderRadius.circular(4),
+                        borderRadius: BorderRadius.circular(8),
                         child: Container(
-                          padding: const EdgeInsets.all(12),
+                          padding: const EdgeInsets.all(13),
                           decoration: BoxDecoration(
-                            color: n.read ? AppColors.surface : AppColors.paleBlueBg,
+                            color: n.read ? AppColors.surface : AppColors.softBlueBg,
                             border: Border.all(
                               color: n.read
                                   ? AppColors.border
-                                  : const Color(0xFFB3D1FF),
+                                  : AppColors.softBlueBorder,
                             ),
-                            borderRadius: BorderRadius.circular(4),
+                            borderRadius: BorderRadius.circular(8),
+                            boxShadow: AppColors.cardShadow,
                           ),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,

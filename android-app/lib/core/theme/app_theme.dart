@@ -1,41 +1,48 @@
 import 'package:flutter/material.dart';
 
-/// Enterprise design tokens matching the Triforce / Infor SunSystems web UI.
+/// Design tokens matching the Triforce Global Solutions Light / Indigo Web UI.
 class AppColors {
   AppColors._();
 
-  // Core Chrome
-  static const Color masthead = Color(0xFF23262B);
-  static const Color mastheadBorder = Color(0xFF16181C);
-  static const Color sidebar = Color(0xFF2B2F36);
-  static const Color sidebarActive = Color(0xFF1F2328);
-  static const Color sidebarDivider = Color(0xFF3A3F48);
-  static const Color darkInput = Color(0xFF181A1E);
+  // Brand Indigo & Chrome (matching web header, context bar & drawer)
+  static const Color indigo = Color(0xFF2C3E96);
+  static const Color indigoDark = Color(0xFF23327A);
+  static const Color indigoPill = Color(0xFF3B4FA8);
 
-  // Brand Blues
-  static const Color primaryBlue = Color(0xFF0072ED);
-  static const Color primaryBlueDark = Color(0xFF005EC4);
-  static const Color accentLightBlue = Color(0xFF4DA3FF);
-  static const Color softBlueBg = Color(0xFFE7F1FF);
-  static const Color paleBlueBg = Color(0xFFF4F8FF);
-  static const Color deepBlueText = Color(0xFF004A99);
+  // Kept semantic aliases for existing components
+  static const Color masthead = indigo;
+  static const Color mastheadBorder = indigoDark;
+  static const Color sidebar = Color(0xFFFFFFFF);
+  static const Color sidebarActive = Color(0xFFEFF6FF);
+  static const Color sidebarDivider = Color(0xFFE2E8F0);
+  static const Color darkInput = Color(0xFFF1F5F9);
 
-  // Surfaces & Borders
-  static const Color canvas = Color(0xFFEEF0F3);
+  // Brand Blues (matching web --infor-blue #1976d2 / #1565c0)
+  static const Color primaryBlue = Color(0xFF1976D2);
+  static const Color primaryBlueDark = Color(0xFF1565C0);
+  static const Color accentLightBlue = Color(0xFFBFDBFE);
+  static const Color softBlueBg = Color(0xFFEFF6FF);
+  static const Color softBlueBorder = Color(0xFFBFDBFE);
+  static const Color paleBlueBg = Color(0xFFF8FAFF);
+  static const Color deepBlueText = Color(0xFF1E3A8A);
+
+  // Surfaces & Borders (matching web --infor-canvas #f5f7fb & #e2e8f0)
+  static const Color canvas = Color(0xFFF5F7FB);
   static const Color surface = Color(0xFFFFFFFF);
-  static const Color headerSurface = Color(0xFFF4F6F8);
-  static const Color subtleSurface = Color(0xFFFAFBFD);
-  static const Color border = Color(0xFFCFD5DC);
-  static const Color inputBorder = Color(0xFFB9C0C8);
-  static const Color divider = Color(0xFFE5E8EC);
+  static const Color headerSurface = Color(0xFFF8FAFC);
+  static const Color subtleSurface = Color(0xFFF8FAFC);
+  static const Color border = Color(0xFFE2E8F0);
+  static const Color cardBorder = Color(0xFFDCE2EC);
+  static const Color inputBorder = Color(0xFFCBD5E1);
+  static const Color divider = Color(0xFFEEF2F6);
 
-  // Typography
-  static const Color textPrimary = Color(0xFF1F2328);
-  static const Color textSecondary = Color(0xFF495057);
-  static const Color textMuted = Color(0xFF5C646D);
-  static const Color textHint = Color(0xFF6B7280);
+  // Typography (Tailwind Slate scale from web)
+  static const Color textPrimary = Color(0xFF1E293B);
+  static const Color textSecondary = Color(0xFF475569);
+  static const Color textMuted = Color(0xFF64748B);
+  static const Color textHint = Color(0xFF94A3B8);
 
-  // Semantic Status Colors
+  // Semantic Status Colors (exact parity with web SharedUI.tsx)
   static const Color success = Color(0xFF137333);
   static const Color successBg = Color(0xFFE6F4EA);
   static const Color successBorder = Color(0xFFA8DAB5);
@@ -53,8 +60,17 @@ class AppColors {
   static const Color dangerBg = Color(0xFFFCE8E6);
   static const Color dangerBorder = Color(0xFFF6AEA9);
 
-  static const Color draftBg = Color(0xFFF1F3F5);
-  static const Color draftBorder = Color(0xFFCED4DA);
+  static const Color draftBg = Color(0xFFF1F5F9);
+  static const Color draftBorder = Color(0xFFCBD5E1);
+
+  // Subtle modern web card elevation (0 1px 2px rgba(15, 23, 42, 0.04))
+  static const List<BoxShadow> cardShadow = [
+    BoxShadow(
+      color: Color(0x0A0F172A),
+      blurRadius: 4,
+      offset: Offset(0, 1),
+    ),
+  ];
 }
 
 class AppTheme {
@@ -64,6 +80,8 @@ class AppTheme {
       brightness: Brightness.light,
       primary: AppColors.primaryBlue,
       onPrimary: Colors.white,
+      secondary: AppColors.indigo,
+      onSecondary: Colors.white,
       surface: AppColors.surface,
       onSurface: AppColors.textPrimary,
       error: AppColors.danger,
@@ -75,7 +93,7 @@ class AppTheme {
       colorScheme: colorScheme,
       scaffoldBackgroundColor: AppColors.canvas,
       appBarTheme: const AppBarTheme(
-        backgroundColor: AppColors.masthead,
+        backgroundColor: AppColors.indigo,
         foregroundColor: Colors.white,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
@@ -83,7 +101,7 @@ class AppTheme {
           fontSize: 15,
           fontWeight: FontWeight.w700,
           color: Colors.white,
-          letterSpacing: 0.3,
+          letterSpacing: 0.2,
         ),
         iconTheme: IconThemeData(color: Colors.white, size: 22),
       ),
@@ -92,9 +110,14 @@ class AppTheme {
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(8),
           side: const BorderSide(color: AppColors.border, width: 1),
         ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: AppColors.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -102,19 +125,19 @@ class AppTheme {
         isDense: true,
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(6),
           borderSide: const BorderSide(color: AppColors.inputBorder),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(6),
           borderSide: const BorderSide(color: AppColors.inputBorder),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(6),
           borderSide: const BorderSide(color: AppColors.primaryBlue, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(6),
           borderSide: const BorderSide(color: AppColors.danger),
         ),
         labelStyle: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
@@ -126,25 +149,32 @@ class AppTheme {
           foregroundColor: Colors.white,
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
           textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
+          backgroundColor: AppColors.surface,
           foregroundColor: AppColors.textPrimary,
           side: const BorderSide(color: AppColors.inputBorder),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
           textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.primaryBlue,
+          textStyle: const TextStyle(fontWeight: FontWeight.w600),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: AppColors.surface,
         indicatorColor: AppColors.softBlueBg,
-        elevation: 4,
+        elevation: 0,
         surfaceTintColor: Colors.transparent,
-        height: 66,
+        height: 64,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return TextStyle(
@@ -168,7 +198,7 @@ class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
     );
   }

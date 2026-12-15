@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../core/theme/app_theme.dart';
 
-/// Enterprise card matching the white surface + #cfd5dc border + #f4f6f8 header strip.
+/// Modern light card matching the web UI's white surface + #e2e8f0 border + #f8fafc header strip.
 class EnterpriseCard extends StatelessWidget {
   final String? title;
   final Widget? trailing;
@@ -13,7 +13,7 @@ class EnterpriseCard extends StatelessWidget {
     this.title,
     this.trailing,
     required this.child,
-    this.padding = const EdgeInsets.all(12),
+    this.padding = const EdgeInsets.all(14),
   });
 
   @override
@@ -22,7 +22,8 @@ class EnterpriseCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         border: Border.all(color: AppColors.border),
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(8),
+        boxShadow: AppColors.cardShadow,
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -30,7 +31,7 @@ class EnterpriseCard extends StatelessWidget {
         children: [
           if (title != null)
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: const BoxDecoration(
                 color: AppColors.headerSurface,
                 border: Border(bottom: BorderSide(color: AppColors.border)),
@@ -64,7 +65,6 @@ class KpiCard extends StatelessWidget {
   final int value;
   final Color accentColor;
   final IconData icon;
-  final VoidCallback? onTap;
 
   const KpiCard({
     super.key,
@@ -72,59 +72,56 @@ class KpiCard extends StatelessWidget {
     required this.value,
     required this.accentColor,
     required this.icon,
-    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(4),
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          border: Border.all(color: AppColors.border),
-          borderRadius: BorderRadius.circular(4),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: accentColor.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Icon(icon, size: 17, color: accentColor),
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        border: Border.all(color: AppColors.border),
+        borderRadius: BorderRadius.circular(8),
+        boxShadow: AppColors.cardShadow,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: accentColor.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(6),
                 ),
-                Text(
-                  '$value',
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    color: accentColor,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              label,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textSecondary,
+                child: Icon(icon, size: 17, color: accentColor),
               ),
+              Text(
+                '$value',
+                style: TextStyle(
+                  fontSize: 22,
+                  fontFamily: 'monospace',
+                  fontWeight: FontWeight.w800,
+                  color: accentColor,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            label,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textMuted,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -151,7 +148,7 @@ class EnterpriseBanner extends StatelessWidget {
         border: Border.all(
           color: isError ? AppColors.dangerBorder : AppColors.successBorder,
         ),
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(6),
       ),
       child: Row(
         children: [
@@ -208,7 +205,15 @@ class EmptyStateView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 42, color: AppColors.textHint),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: AppColors.softBlueBg,
+                shape: BoxShape.circle,
+                border: Border.all(color: AppColors.softBlueBorder),
+              ),
+              child: Icon(icon, size: 32, color: AppColors.primaryBlue),
+            ),
             const SizedBox(height: 12),
             Text(
               title,
@@ -248,9 +253,9 @@ class StatusDistributionBar extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ClipRRect(
-          borderRadius: BorderRadius.circular(3),
+          borderRadius: BorderRadius.circular(6),
           child: SizedBox(
-            height: 12,
+            height: 10,
             child: total == 0
                 ? Container(color: AppColors.draftBg)
                 : Row(
@@ -280,7 +285,7 @@ class StatusDistributionBar extends StatelessWidget {
                       height: 9,
                       decoration: BoxDecoration(
                         color: s.color,
-                        borderRadius: BorderRadius.circular(2),
+                        borderRadius: BorderRadius.circular(3),
                       ),
                     ),
                     const SizedBox(width: 5),
@@ -317,7 +322,7 @@ class InfoRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
+      padding: const EdgeInsets.symmetric(vertical: 3.5),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

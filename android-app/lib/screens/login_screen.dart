@@ -123,20 +123,36 @@ class _LoginScreenState extends State<LoginScreen> {
     return Scaffold(
       backgroundColor: AppColors.canvas,
       appBar: AppBar(
-        backgroundColor: AppColors.masthead,
+        backgroundColor: AppColors.surface,
+        foregroundColor: AppColors.textPrimary,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
         titleSpacing: 14,
-        title: const Row(
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(2),
+          child: Divider(height: 2, thickness: 2, color: AppColors.indigo),
+        ),
+        title: Row(
           children: [
-            Icon(Icons.business, size: 18, color: AppColors.accentLightBlue),
-            SizedBox(width: 8),
-            Expanded(
+            Container(
+              width: 28,
+              height: 28,
+              decoration: BoxDecoration(
+                color: AppColors.indigo,
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: const Icon(Icons.business, size: 16, color: Colors.white),
+            ),
+            const SizedBox(width: 10),
+            const Expanded(
               child: Text(
                 'PURCHASING & INVENTORY SYSTEM',
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.6,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textPrimary,
+                  letterSpacing: 0.5,
                 ),
               ),
             ),
@@ -146,7 +162,7 @@ class _LoginScreenState extends State<LoginScreen> {
           IconButton(
             onPressed: _showServerConfigDialog,
             tooltip: 'Configure API Server URL',
-            icon: const Icon(Icons.dns_outlined, size: 20),
+            icon: const Icon(Icons.dns_outlined, size: 20, color: AppColors.indigo),
           ),
         ],
       ),
@@ -160,16 +176,16 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 420),
                     child: Container(
-                      padding: const EdgeInsets.all(22),
+                      padding: const EdgeInsets.all(24),
                       decoration: BoxDecoration(
                         color: AppColors.surface,
-                        border: Border.all(color: AppColors.border),
-                        borderRadius: BorderRadius.circular(4),
+                        border: Border.all(color: AppColors.cardBorder),
+                        borderRadius: BorderRadius.circular(12),
                         boxShadow: const [
                           BoxShadow(
-                            color: Color(0x14000000),
-                            blurRadius: 12,
-                            offset: Offset(0, 4),
+                            color: Color(0x140F172A),
+                            blurRadius: 20,
+                            offset: Offset(0, 6),
                           ),
                         ],
                       ),
@@ -198,7 +214,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             const SizedBox(height: 4),
                             const Text(
-                              'Sign in with your assigned Applicant/Requestor or REQ Approver account.',
+                              'Sign in with your assigned account to access Purchasing, Warehouse, and End-to-End Tracking.',
                               style: TextStyle(
                                 fontSize: 12.5,
                                 color: AppColors.textMuted,
@@ -300,7 +316,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
-                                    'Role-based segregation of duties enforced. Mobile access limited to Applicant & REQ Approver.',
+                                    'Role-based segregation of duties enforced.',
                                     style: TextStyle(
                                       fontSize: 11.5,
                                       color: AppColors.textMuted,
@@ -347,18 +363,22 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
               decoration: const BoxDecoration(
-                color: Color(0xFFDFE3E8),
+                color: Color(0xFFF1F5F9),
                 border: Border(top: BorderSide(color: AppColors.border)),
               ),
               child: const Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    'Triforce Global Solutions • Android Companion',
-                    style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                  Expanded(
+                    child: Text(
+                      'Triforce Global Solutions • Android Companion',
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                    ),
                   ),
+                  SizedBox(width: 8),
                   Text(
                     'RBAC Enabled',
                     style: TextStyle(

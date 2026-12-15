@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 
 class ApiException implements Exception {
@@ -20,10 +21,11 @@ class ApiException implements Exception {
 class ApiClient {
   /// Default Android Emulator loopback to host machine Express server (port 4000).
   /// Configurable in-app on Login and Profile screens for physical Android devices on LAN.
-  static const String defaultBaseUrl = String.fromEnvironment(
-    'API_BASE_URL',
-    defaultValue: 'http://10.0.2.2:4000',
-  );
+  static String get defaultBaseUrl {
+    const defined = String.fromEnvironment('API_BASE_URL');
+    if (defined.isNotEmpty) return defined;
+    return kIsWeb ? 'http://localhost:4000' : 'http://10.0.2.2:4000';
+  }
 
   String _baseUrl = defaultBaseUrl;
   String? _authToken;
@@ -36,8 +38,11 @@ class ApiClient {
   String? get authToken => _authToken;
 
   void setBaseUrl(String url) {
-    final cleaned = url.trim().replaceAll(RegExp(r'/+$'), '');
+    var cleaned = url.trim().replaceAll(RegExp(r'/+$'), '');
     if (cleaned.isNotEmpty) {
+      if (!cleaned.startsWith('http://') && !cleaned.startsWith('https://')) {
+        cleaned = 'https://$cleaned';
+      }
       _baseUrl = cleaned;
     }
   }
@@ -115,7 +120,7 @@ class ApiClient {
 
   Future<Map<String, dynamic>> _execute(Future<http.Response> Function() request) async {
     try {
-      final response = await request().timeout(const Duration(seconds: 15));
+      final response = await request().timeout(const Duration(seconds: 25));
       Map<String, dynamic> decoded = {};
       if (response.body.isNotEmpty) {
         try {
@@ -140,9 +145,12 @@ class ApiClient {
       }
 
       if (response.statusCode < 200 || response.statusCode >= 300) {
-        final msg = decoded['error']?.toString() ??
-            decoded['message']?.toString() ??
-            'Server returned error (${response.statusCode}).';
+        final rawMsg = decoded['error']?.toString() ?? decoded['message']?.toString();
+        final looksLikeHtml = rawMsg != null &&
+            (rawMsg.contains('<html') || rawMsg.contains('<!DOCTYPE'));
+        final msg = (rawMsg != null && !looksLikeHtml)
+            ? rawMsg
+            : 'Server returned error (${response.statusCode}) from $_baseUrl.';
         throw ApiException(response.statusCode, msg);
       }
 

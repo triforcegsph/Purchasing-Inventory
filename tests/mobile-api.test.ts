@@ -66,19 +66,26 @@ async function run() {
     assert(r.status === 401, `Expected 401, got ${r.status}`);
   });
 
-  await test('Mobile login REJECTS unauthorized web roles (PO Approver, Warehouse, Purchaser, Admin -> 403)', async () => {
-    for (const email of [
-      'po.approver@triforcegs.com.ph',
-      'warehouse@triforcegs.com.ph',
-      'purchaser@triforcegs.com.ph',
-      'admin@triforcegs.com.ph',
-    ]) {
+  await test('All web system accounts can log in on mobile with role-scoped permissions', async () => {
+    const accounts: Array<{ email: string; role: string; canApprovePr: boolean; canAccessWithdrawal: boolean }> = [
+      { email: 'applicant2@triforcegs.com.ph', role: 'Applicant/Requestor', canApprovePr: false, canAccessWithdrawal: true },
+      { email: 'applicant3@triforcegs.com.ph', role: 'Applicant/Requestor', canApprovePr: false, canAccessWithdrawal: true },
+      { email: 'po.approver@triforcegs.com.ph', role: 'PO Approver', canApprovePr: false, canAccessWithdrawal: false },
+      { email: 'warehouse@triforcegs.com.ph', role: 'Warehouse Manager', canApprovePr: false, canAccessWithdrawal: true },
+      { email: 'purchaser@triforcegs.com.ph', role: 'Purchaser', canApprovePr: false, canAccessWithdrawal: false },
+      { email: 'admin@triforcegs.com.ph', role: 'Admin', canApprovePr: true, canAccessWithdrawal: true },
+      { email: 'admin2@triforcegs.com.ph', role: 'Admin', canApprovePr: true, canAccessWithdrawal: true },
+    ];
+    for (const acc of accounts) {
       const r = await api('POST', '/api/auth/login', undefined, {
-        email,
+        email: acc.email,
         password: '1234',
         client: 'mobile',
       });
-      assert(r.status === 403, `Expected 403 for ${email}, got ${r.status}`);
+      assert(r.status === 200 && Boolean(r.data.token), `Expected 200 for ${acc.email}, got ${r.status}`);
+      assert(r.data.user.role === acc.role, `Expected ${acc.role} for ${acc.email}, got ${r.data.user.role}`);
+      assert(r.data.permissions.canApprovePr === acc.canApprovePr, `canApprovePr mismatch for ${acc.email}`);
+      assert(r.data.permissions.canAccessWithdrawal === acc.canAccessWithdrawal, `canAccessWithdrawal mismatch for ${acc.email}`);
     }
   });
 
@@ -91,8 +98,27 @@ async function run() {
     assert(r.status === 200 && Boolean(r.data.token), 'Expected 200 + token');
     assert(r.data.user.role === 'Applicant/Requestor', 'Expected Applicant role');
     assert(r.data.permissions.canApprovePr === false, 'Applicant cannot approve PR');
+    assert(r.data.permissions.canViewPo === false, 'Applicant cannot view PO (matches web ROLE_MODULES)');
+    assert(r.data.permissions.canViewLogs === false, 'Applicant cannot view Logs (matches web ROLE_MODULES)');
     assert(r.data.permissions.canAccessWithdrawal === true, 'Applicant can access Withdrawal');
     applicantToken = r.data.token;
+  });
+
+  await test('Applicant/Requestor data isolation hides other applicants PRs and blocks PO & Logs (403)', async () => {
+    const prs = await api('GET', '/api/prs', applicantToken);
+    assert(prs.status === 200, 'PR list ok');
+    assert(
+      prs.data.prs.every((p: any) => p.applicant === 'Engr. John Doe'),
+      'Applicant must only see own PRs (not Maria Santos draft)'
+    );
+    const otherPr = await api('GET', '/api/prs/pr-3', applicantToken);
+    assert(otherPr.status === 403, `Expected 403 viewing another applicant PR, got ${otherPr.status}`);
+
+    const poBlocked = await api('GET', '/api/pos', applicantToken);
+    assert(poBlocked.status === 403, `Expected 403 for Applicant PO access, got ${poBlocked.status}`);
+
+    const logsBlocked = await api('GET', '/api/logs', applicantToken);
+    assert(logsBlocked.status === 403, `Expected 403 for Applicant Logs access, got ${logsBlocked.status}`);
   });
 
   await test('REQ Approver logs in successfully on mobile', async () => {
@@ -208,6 +234,17 @@ async function run() {
     });
     assert(submitted.status === 200 && submitted.data.pr.status === 'Pending Approval', `Expected Pending Approval, got ${JSON.stringify(submitted)}`);
     submittedPrId = submitted.data.pr.id;
+
+    // Duplicate Ref Doc No. must be rejected (matches web PrModule.tsx)
+    const dupRef = await api('POST', '/api/prs', applicantToken, {
+      pqtoNo: 'PQTO-2026-001',
+      refDocNo: 'REF-MOB-001',
+      jobNo: 'JOB-2026-884',
+      asDraft: true,
+      attachments: [],
+      items: draft.data.pr.items,
+    });
+    assert(dupRef.status === 400 && String(dupRef.data.error).includes('Duplicate Reference Document No.'), `Expected duplicate ref block, got ${JSON.stringify(dupRef)}`);
   });
 
   await test('Applicant CANNOT approve or reject PR (403)', async () => {
@@ -264,26 +301,103 @@ async function run() {
     const wd = await api('POST', '/api/withdrawals', applicantToken, {
       stockId: 'stk-1',
       requestedQty: 2,
-      requestedBy: 'Engr. John Doe',
+      requestedBy: 'Spoofed Name',
       jobNo: 'JOB-2026-884',
       attachments: [uploadedAttachment],
     });
-    assert(wd.status === 201 && wd.data.withdrawal.status === 'Pending Issuance', `Expected Pending Issuance, got ${JSON.stringify(wd)}`);
+    assert(
+      wd.status === 201 &&
+        wd.data.withdrawal.status === 'Pending Approval' &&
+        wd.data.withdrawal.requestedBy === 'Engr. John Doe',
+      `Expected Pending Approval locked to Engr. John Doe, got ${JSON.stringify(wd)}`
+    );
     assert(wd.data.stockItem.availableStock >= 0, 'Stock never negative');
   });
 
-  await test('PO, End-to-End Tracking, Logs, and Notifications return real backend data', async () => {
-    const pos = await api('GET', '/api/pos', applicantToken);
-    assert(pos.status === 200 && pos.data.pos.length > 0, 'POs loaded');
+  await test('PO, End-to-End Tracking, Logs, and Notifications return real role-scoped backend data', async () => {
+    const pos = await api('GET', '/api/pos', approverToken);
+    assert(pos.status === 200 && pos.data.pos.length > 0, 'REQ Approver POs loaded');
 
     const trk = await api('GET', '/api/tracking', applicantToken);
     assert(trk.status === 200 && trk.data.chains.length > 0 && trk.data.chains[0].steps.length === 6, '6-stage tracking loaded');
+    assert(trk.data.chains.every((c: any) => c.applicant === 'Engr. John Doe'), 'Applicant tracking isolated');
 
     const logs = await api('GET', '/api/logs', approverToken);
     assert(logs.status === 200 && !logs.data.allowedModules.includes('WITHDRAWAL'), 'REQ Approver logs scoped');
 
     const notifs = await api('GET', '/api/notifications', applicantToken);
-    assert(notifs.status === 200 && notifs.data.notifications.length > 0, 'Notifications loaded');
+    assert(notifs.status === 200 && notifs.data.notifications.length > 0, 'Applicant own notifications loaded');
+  });
+
+  await test('Max Pending Requests limit (3) blocks 4th Pending PR submission while still allowing Draft', async () => {
+    const prsRes = await api('GET', '/api/prs', applicantToken);
+    assert(prsRes.status === 200 && prsRes.data.maxPendingRequests === 3, 'maxPendingRequests is 3');
+    const existingPending: number = prsRes.data.pendingRequestCount;
+    const needed = Math.max(0, 3 - existingPending);
+
+    for (let i = 0; i < needed; i++) {
+      const sub = await api('POST', '/api/prs', applicantToken, {
+        pqtoNo: 'PQTO-2026-001',
+        refDocNo: `REF-LIMIT-FILL-${i + 1}`,
+        jobNo: 'JOB-2026-884',
+        asDraft: false,
+        attachments: [uploadedAttachment],
+        items: [
+          {
+            itemCode: 'MAT-PIP-080-40',
+            description: 'B.I. Pipe Sch-40, Seamless - 80mm',
+            uom: 'PC/s',
+            requestedQty: 1,
+            assignedLocation: 'Zone B',
+            isNewItem: false,
+          },
+        ],
+      });
+      assert(sub.status === 201 && sub.data.pr.status === 'Pending Approval', `Fill pending #${i + 1} failed: ${JSON.stringify(sub)}`);
+    }
+
+    // Now at 3 pending — 4th non-draft submission MUST be blocked with 400
+    const blocked = await api('POST', '/api/prs', applicantToken, {
+      pqtoNo: 'PQTO-2026-001',
+      refDocNo: 'REF-LIMIT-BLOCKED-4',
+      jobNo: 'JOB-2026-884',
+      asDraft: false,
+      attachments: [uploadedAttachment],
+      items: [
+        {
+          itemCode: 'MAT-PIP-080-40',
+          description: 'B.I. Pipe Sch-40, Seamless - 80mm',
+          uom: 'PC/s',
+          requestedQty: 1,
+          assignedLocation: 'Zone B',
+          isNewItem: false,
+        },
+      ],
+    });
+    assert(
+      blocked.status === 400 && String(blocked.data.error).includes('Limit reached'),
+      `Expected Limit reached 400, got ${JSON.stringify(blocked)}`
+    );
+
+    // Saving as Draft must still be allowed even when at the pending limit
+    const draftOk = await api('POST', '/api/prs', applicantToken, {
+      pqtoNo: 'PQTO-2026-001',
+      refDocNo: 'REF-LIMIT-DRAFT-OK',
+      jobNo: 'JOB-2026-884',
+      asDraft: true,
+      attachments: [],
+      items: [
+        {
+          itemCode: 'MAT-PIP-080-40',
+          description: 'B.I. Pipe Sch-40, Seamless - 80mm',
+          uom: 'PC/s',
+          requestedQty: 1,
+          assignedLocation: 'Zone B',
+          isNewItem: false,
+        },
+      ],
+    });
+    assert(draftOk.status === 201 && draftOk.data.pr.status === 'Draft', `Expected Draft allowed, got ${JSON.stringify(draftOk)}`);
   });
 
   await test('Logout revokes token immediately (401 on subsequent request)', async () => {

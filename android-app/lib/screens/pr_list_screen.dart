@@ -5,6 +5,7 @@ import '../models/erp_models.dart';
 import '../providers/auth_provider.dart';
 import '../providers/erp_provider.dart';
 import '../widgets/enterprise_widgets.dart';
+import '../widgets/responsive_layout.dart';
 import '../widgets/status_badge.dart';
 import 'pr_detail_screen.dart';
 import 'pr_form_screen.dart';
@@ -25,7 +26,7 @@ class _PrListScreenState extends State<PrListScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final isApprover = context.read<AuthProvider>().user?.isReqApprover == true;
+      final isApprover = context.read<AuthProvider>().permissions.canApprovePr;
       if (isApprover) {
         setState(() => _statusFilter = 'Pending Approval');
       }
@@ -36,7 +37,8 @@ class _PrListScreenState extends State<PrListScreen> {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     final erp = context.watch<ErpProvider>();
-    final isApprover = auth.user?.isReqApprover == true;
+    final isApprover = auth.permissions.canApprovePr;
+    final isTablet = Responsive.isTablet(context);
 
     final allPrs = erp.prs;
     final pendingCount = allPrs.where((p) => p.status == 'Pending Approval').length;
@@ -219,7 +221,76 @@ class _PrListScreenState extends State<PrListScreen> {
                           ? 'All submitted Purchase Requisitions have been reviewed.'
                           : 'Tap "New PR" to initiate a material requisition.',
                     )
-                  : ListView.separated(
+                  : isTablet
+                      ? SingleChildScrollView(
+                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 84),
+                          child: EnterpriseDataTable(
+                            columns: const [
+                              DataColumn(label: Text('PR No.')),
+                              DataColumn(label: Text('PQTO')),
+                              DataColumn(label: Text('Ref Doc No.')),
+                              DataColumn(label: Text('Job No.')),
+                              DataColumn(label: Text('Applicant')),
+                              DataColumn(label: Text('Items'), numeric: true),
+                              DataColumn(label: Text('Files'), numeric: true),
+                              DataColumn(label: Text('Submitted')),
+                              DataColumn(label: Text('Status')),
+                              DataColumn(label: Text('Action')),
+                            ],
+                            rows: filtered.map((pr) {
+                              return DataRow(
+                                onSelectChanged: (_) {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => PrDetailScreen(prId: pr.id),
+                                    ),
+                                  );
+                                },
+                                cells: [
+                                  DataCell(Text(
+                                    pr.prNo,
+                                    style: const TextStyle(
+                                      fontFamily: 'monospace',
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColors.primaryBlueDark,
+                                    ),
+                                  )),
+                                  DataCell(Text(pr.pqtoNo,
+                                      style: const TextStyle(fontFamily: 'monospace'))),
+                                  DataCell(Text(pr.refDocNo.isEmpty ? '—' : pr.refDocNo)),
+                                  DataCell(Text(pr.jobNo,
+                                      style: const TextStyle(fontFamily: 'monospace'))),
+                                  DataCell(Text(pr.applicant)),
+                                  DataCell(Text('${pr.items.length}')),
+                                  DataCell(Text('${pr.attachments.length}')),
+                                  DataCell(Text(pr.createdAt,
+                                      style: const TextStyle(
+                                          fontFamily: 'monospace', fontSize: 11.5))),
+                                  DataCell(StatusBadge(status: pr.status, compact: true)),
+                                  DataCell(
+                                    TextButton(
+                                      onPressed: () {
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (_) => PrDetailScreen(prId: pr.id),
+                                          ),
+                                        );
+                                      },
+                                      child: Text(
+                                        isApprover && pr.isPendingApproval
+                                            ? 'Review'
+                                            : 'Open',
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              );
+                            }).toList(),
+                          ),
+                        )
+                      : ListView.separated(
                       padding: const EdgeInsets.fromLTRB(12, 12, 12, 84),
                       itemCount: filtered.length,
                       separatorBuilder: (_, _) => const SizedBox(height: 8),
@@ -262,9 +333,9 @@ class _PrCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: BorderRadius.circular(8),
       child: Container(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(13),
         decoration: BoxDecoration(
           color: AppColors.surface,
           border: Border.all(
@@ -272,7 +343,8 @@ class _PrCard extends StatelessWidget {
                 ? AppColors.warningBorder
                 : AppColors.border,
           ),
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(8),
+          boxShadow: AppColors.cardShadow,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -424,7 +496,7 @@ class _StatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(3),
+      borderRadius: BorderRadius.circular(6),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
@@ -432,7 +504,7 @@ class _StatusChip extends StatelessWidget {
           border: Border.all(
             color: selected ? AppColors.primaryBlue : AppColors.inputBorder,
           ),
-          borderRadius: BorderRadius.circular(3),
+          borderRadius: BorderRadius.circular(6),
         ),
         child: Text(
           label,

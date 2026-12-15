@@ -5,6 +5,7 @@ import '../models/erp_models.dart';
 import '../providers/erp_provider.dart';
 import '../widgets/attachment_widgets.dart';
 import '../widgets/enterprise_widgets.dart';
+import '../widgets/responsive_layout.dart';
 import '../widgets/status_badge.dart';
 import 'pr_detail_screen.dart';
 
@@ -168,7 +169,8 @@ class _TrackingChainCardState extends State<_TrackingChainCard> {
       decoration: BoxDecoration(
         color: AppColors.surface,
         border: Border.all(color: AppColors.border),
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(8),
+        boxShadow: AppColors.cardShadow,
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -218,16 +220,19 @@ class _TrackingChainCardState extends State<_TrackingChainCard> {
           ),
           if (_expanded)
             Padding(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // 6-Stage Vertical Mobile Timeline
-                  ...List.generate(chain.steps.length, (i) {
-                    final step = chain.steps[i];
-                    final isLast = i == chain.steps.length - 1;
-                    return _VerticalTimelineStep(step: step, isLast: isLast);
-                  }),
+                  if (Responsive.isTablet(context))
+                    _HorizontalTabletStepper(steps: chain.steps)
+                  else
+                    // 6-Stage Vertical Mobile Timeline
+                    ...List.generate(chain.steps.length, (i) {
+                      final step = chain.steps[i];
+                      final isLast = i == chain.steps.length - 1;
+                      return _VerticalTimelineStep(step: step, isLast: isLast);
+                    }),
                   const SizedBox(height: 8),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.end,
@@ -388,6 +393,136 @@ class _VerticalTimelineStep extends StatelessWidget {
   }
 }
 
+class _HorizontalTabletStepper extends StatelessWidget {
+  final List<TrackingStep> steps;
+
+  const _HorizontalTabletStepper({required this.steps});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: List.generate(steps.length, (i) {
+        final step = steps[i];
+        final isFirst = i == 0;
+        final isLast = i == steps.length - 1;
+        final Color nodeColor;
+        final IconData icon;
+        switch (step.state) {
+          case 'done':
+            nodeColor = AppColors.success;
+            icon = Icons.check;
+            break;
+          case 'active':
+            nodeColor = AppColors.primaryBlue;
+            icon = Icons.schedule;
+            break;
+          case 'rejected':
+            nodeColor = AppColors.danger;
+            icon = Icons.close;
+            break;
+          default:
+            nodeColor = AppColors.inputBorder;
+            icon = Icons.circle_outlined;
+        }
+        final prevDone = !isFirst && steps[i - 1].state == 'done';
+
+        return Expanded(
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Container(
+                      height: 3,
+                      color: isFirst
+                          ? Colors.transparent
+                          : prevDone
+                              ? AppColors.success
+                              : AppColors.border,
+                    ),
+                  ),
+                  Container(
+                    width: 28,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      color: step.state == 'pending' ? AppColors.surface : nodeColor,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: nodeColor, width: 2),
+                    ),
+                    child: Icon(
+                      icon,
+                      size: 15,
+                      color: step.state == 'pending' ? AppColors.textHint : Colors.white,
+                    ),
+                  ),
+                  Expanded(
+                    child: Container(
+                      height: 3,
+                      color: isLast
+                          ? Colors.transparent
+                          : step.state == 'done'
+                              ? AppColors.success
+                              : AppColors.border,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Column(
+                  children: [
+                    Text(
+                      step.label,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      step.docNo,
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontFamily: 'monospace',
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.primaryBlueDark,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    StatusBadge(status: step.status, compact: true),
+                    if (step.remarks.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        step.remarks,
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 10.5,
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      }),
+    );
+  }
+}
+
 class _StageChip extends StatelessWidget {
   final String label;
   final bool selected;
@@ -403,15 +538,15 @@ class _StageChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(3),
+      borderRadius: BorderRadius.circular(6),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
           color: selected ? AppColors.primaryBlue : AppColors.surface,
           border: Border.all(
             color: selected ? AppColors.primaryBlue : AppColors.inputBorder,
           ),
-          borderRadius: BorderRadius.circular(3),
+          borderRadius: BorderRadius.circular(6),
         ),
         child: Text(
           label,
