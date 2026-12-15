@@ -18,6 +18,30 @@ import type {
 import { AttachmentUploader, StatusBadge, SummaryReportModal } from './SharedUI';
 import { ItemLink, TxnLink } from './QuickTrackContext';
 import { WithdrawalPrintModal } from './WithdrawalPrintModal';
+import { ColumnResizer } from './ResizableColumns';
+import { useColumnWidths } from '../utils/useColumnWidths';
+
+const WD_STK_DEFAULTS: Record<string, number> = {
+  sel: 42,
+  sys: 120,
+  code: 135,
+  desc: 310,
+  loc: 170,
+  avail: 95,
+  status: 130,
+};
+const WD_STK_KEYS = Object.keys(WD_STK_DEFAULTS);
+
+const WD_REG_DEFAULTS: Record<string, number> = {
+  wdNo: 125,
+  sys: 120,
+  item: 260,
+  qty: 80,
+  by: 145,
+  status: 135,
+  action: 195,
+};
+const WD_REG_KEYS = Object.keys(WD_REG_DEFAULTS);
 
 interface WithdrawalModuleProps {
   stock: WarehouseStock[];
@@ -48,6 +72,8 @@ export function WithdrawalModule({
   const [jobNo, setJobNo] = useState('JOB-2026-884');
   const [attachments, setAttachments] = useState<FileAttachment[]>([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const stkCols = useColumnWidths('wd-stock', WD_STK_DEFAULTS);
+  const regCols = useColumnWidths('wd-register', WD_REG_DEFAULTS);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [lastPostedWd, setLastPostedWd] = useState<WithdrawalRecord | null>(null);
   const [showSummary, setShowSummary] = useState(false);
@@ -242,15 +268,26 @@ export function WithdrawalModule({
         </div>
 
         <div className="overflow-x-auto border-b border-[#cfd5dc]">
-          <table className="w-full text-left border-collapse text-xs">
+          <table
+            className="text-left border-collapse text-xs min-w-full"
+            style={{ tableLayout: 'fixed', width: stkCols.totalWidth(WD_STK_KEYS) }}
+          >
+            <colgroup>{stkCols.colEls(WD_STK_KEYS)}</colgroup>
             <thead>
               <tr className="bg-[#eef2f6] border-b border-[#cfd5dc] text-[#2d3339]">
-                <th className="px-2.5 py-1.5 border-r border-[#d5dbe2] w-10">Sel</th>
-                <th className="px-2.5 py-1.5 border-r border-[#d5dbe2]">System</th>
-                <th className="px-2.5 py-1.5 border-r border-[#d5dbe2]">Item Code</th>
-                <th className="px-2.5 py-1.5 border-r border-[#d5dbe2]">Description</th>
-                <th className="px-2.5 py-1.5 border-r border-[#d5dbe2]">Location</th>
-                <th className="px-2.5 py-1.5 border-r border-[#d5dbe2] text-right">Available</th>
+                {[
+                  ['sel', 'Sel', ''],
+                  ['sys', 'System', ''],
+                  ['code', 'Item Code', ''],
+                  ['desc', 'Description', ''],
+                  ['loc', 'Location', ''],
+                  ['avail', 'Available', 'text-right'],
+                ].map(([k, lbl, extra]) => (
+                  <th key={k} className={`relative px-2.5 py-1.5 border-r border-[#d5dbe2] ${extra}`}>
+                    <div className="truncate">{lbl}</div>
+                    <ColumnResizer onMouseDown={stkCols.startResize(k)} />
+                  </th>
+                ))}
                 <th className="px-2.5 py-1.5">Status</th>
               </tr>
             </thead>
@@ -342,15 +379,26 @@ export function WithdrawalModule({
           Withdrawal Register
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
+          <table
+            className="text-left border-collapse text-xs min-w-full"
+            style={{ tableLayout: 'fixed', width: regCols.totalWidth(WD_REG_KEYS) }}
+          >
+            <colgroup>{regCols.colEls(WD_REG_KEYS)}</colgroup>
             <thead>
               <tr className="bg-[#eef2f6] border-b border-[#cfd5dc] text-[#2d3339]">
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">WD No.</th>
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">System</th>
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Item</th>
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] text-right">Qty</th>
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Requested By</th>
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Status</th>
+                {[
+                  ['wdNo', 'WD No.', ''],
+                  ['sys', 'System', ''],
+                  ['item', 'Item', ''],
+                  ['qty', 'Qty', 'text-right'],
+                  ['by', 'Requested By', ''],
+                  ['status', 'Status', ''],
+                ].map(([k, lbl, extra]) => (
+                  <th key={k} className={`relative px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] ${extra}`}>
+                    <div className="truncate">{lbl}</div>
+                    <ColumnResizer onMouseDown={regCols.startResize(k)} />
+                  </th>
+                ))}
                 <th className="px-2.5 py-1.5 font-semibold text-right">Action</th>
               </tr>
             </thead>

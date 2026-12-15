@@ -17,6 +17,33 @@ import type {
 import { AttachmentCellButton, AttachmentUploader, AttachmentViewerModal, StatusBadge, SummaryReportModal } from './SharedUI';
 import { PoPrintModal } from './PoPrintModal';
 import { TxnLink } from './QuickTrackContext';
+import { ColumnResizer } from './ResizableColumns';
+import { useColumnWidths } from '../utils/useColumnWidths';
+
+const RCV_LINE_DEFAULTS: Record<string, number> = {
+  code: 130,
+  desc: 280,
+  poQty: 75,
+  prev: 85,
+  out: 95,
+  act: 125,
+  uom: 65,
+  cur: 100,
+  proj: 110,
+  status: 165,
+};
+const RCV_LINE_KEYS = Object.keys(RCV_LINE_DEFAULTS);
+
+const RCV_HIST_DEFAULTS: Record<string, number> = {
+  grn: 125,
+  po: 115,
+  ref: 165,
+  dr: 160,
+  at: 135,
+  status: 125,
+  action: 160,
+};
+const RCV_HIST_KEYS = Object.keys(RCV_HIST_DEFAULTS);
 
 interface ReceivingModuleProps {
   pos: PoRecord[];
@@ -46,6 +73,8 @@ export function ReceivingModule({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [showSummary, setShowSummary] = useState(false);
+  const lineCols = useColumnWidths('rcv-lines', RCV_LINE_DEFAULTS);
+  const histCols = useColumnWidths('rcv-history', RCV_HIST_DEFAULTS);
   const [printPo, setPrintPo] = useState<PoRecord | null>(null);
   const [viewingAttachments, setViewingAttachments] = useState<{ docNo: string; attachments: FileAttachment[] } | null>(null);
 
@@ -243,22 +272,29 @@ export function ReceivingModule({
                 Verifying incoming items against Central Warehouse stock
               </span>
             </div>
-            <table className="w-full text-left border-collapse text-xs">
+            <table
+              className="text-left border-collapse text-xs min-w-full"
+              style={{ tableLayout: 'fixed', width: lineCols.totalWidth(RCV_LINE_KEYS) }}
+            >
+              <colgroup>{lineCols.colEls(RCV_LINE_KEYS)}</colgroup>
               <thead>
                 <tr className="bg-[#eef2f6] border-b border-[#cfd5dc] text-[#2d3339]">
-                  <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Item Code</th>
-                  <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Description</th>
-                  <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] text-right">PO Qty</th>
-                  <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] text-right">Prev. Recv</th>
-                  <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] text-right bg-[#fff8e1] text-[#8d6e00]">
-                    Outstanding
-                  </th>
-                  <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] text-right bg-[#e6f4ea] text-[#137333]">
-                    Actual DR Received
-                  </th>
-                  <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] text-center">UOM</th>
-                  <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] text-right">Current Stock</th>
-                  <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] text-right text-[#005ec4]">Projected Stock</th>
+                  {[
+                    ['code', 'Item Code', ''],
+                    ['desc', 'Description', ''],
+                    ['poQty', 'PO Qty', 'text-right'],
+                    ['prev', 'Prev. Recv', 'text-right'],
+                    ['out', 'Outstanding', 'text-right bg-[#fff8e1] text-[#8d6e00]'],
+                    ['act', 'Actual DR Received', 'text-right bg-[#e6f4ea] text-[#137333]'],
+                    ['uom', 'UOM', 'text-center'],
+                    ['cur', 'Current Stock', 'text-right'],
+                    ['proj', 'Projected Stock', 'text-right text-[#005ec4]'],
+                  ].map(([k, lbl, extra]) => (
+                    <th key={k} className={`relative px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] ${extra}`}>
+                      <div className="truncate">{lbl}</div>
+                      <ColumnResizer onMouseDown={lineCols.startResize(k)} />
+                    </th>
+                  ))}
                   <th className="px-2.5 py-1.5 font-semibold">Delivery Check Status</th>
                 </tr>
               </thead>
@@ -369,15 +405,26 @@ export function ReceivingModule({
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
+          <table
+            className="text-left border-collapse text-xs min-w-full"
+            style={{ tableLayout: 'fixed', width: histCols.totalWidth(RCV_HIST_KEYS) }}
+          >
+            <colgroup>{histCols.colEls(RCV_HIST_KEYS)}</colgroup>
             <thead>
               <tr className="bg-[#eef2f6] border-b border-[#cfd5dc] text-[#2d3339]">
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Receiving No.</th>
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">PO No.</th>
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Ref Doc / IAAS2</th>
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">DR No. & Date</th>
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Performed At</th>
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Status</th>
+                {[
+                  ['grn', 'Receiving No.'],
+                  ['po', 'PO No.'],
+                  ['ref', 'Ref Doc / IAAS2'],
+                  ['dr', 'DR No. & Date'],
+                  ['at', 'Performed At'],
+                  ['status', 'Status'],
+                ].map(([k, lbl]) => (
+                  <th key={k} className="relative px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">
+                    <div className="truncate">{lbl}</div>
+                    <ColumnResizer onMouseDown={histCols.startResize(k)} />
+                  </th>
+                ))}
                 <th className="px-2.5 py-1.5 font-semibold text-right">Actions</th>
               </tr>
             </thead>

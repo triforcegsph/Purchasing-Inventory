@@ -20,6 +20,43 @@ import type {
 } from '../types/erp';
 import { exportRowsToExcel } from '../utils/exportCsv';
 import { SummaryReportModal } from './SharedUI';
+import { ColumnResizer } from './ResizableColumns';
+import { useColumnWidths } from '../utils/useColumnWidths';
+
+const MDR_ITEM_DEFAULTS: Record<string, number> = {
+  code: 130,
+  desc: 280,
+  uom: 70,
+  sys: 115,
+  loc: 175,
+  avail: 85,
+  res: 80,
+  reord: 100,
+};
+const MDR_ITEM_KEYS = Object.keys(MDR_ITEM_DEFAULTS);
+
+const MDR_VND_DEFAULTS: Record<string, number> = {
+  code: 100,
+  name: 210,
+  tin: 120,
+  cat: 165,
+  contact: 210,
+  terms: 90,
+  status: 115,
+};
+const MDR_VND_KEYS = Object.keys(MDR_VND_DEFAULTS);
+
+const MDR_WH_DEFAULTS: Record<string, number> = {
+  code: 115,
+  name: 210,
+  type: 135,
+  proj: 110,
+  mgr: 155,
+  skus: 65,
+  units: 95,
+  status: 90,
+};
+const MDR_WH_KEYS = Object.keys(MDR_WH_DEFAULTS);
 
 type MasterTab = 'items' | 'vendors' | 'warehouses' | 'projects';
 
@@ -58,6 +95,9 @@ export function MasterDataModule({
   const [locationFilter, setLocationFilter] = useState<string>('ALL');
   const [showSummary, setShowSummary] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const itemCols = useColumnWidths('mdr-items', MDR_ITEM_DEFAULTS);
+  const vndCols = useColumnWidths('mdr-vendors', MDR_VND_DEFAULTS);
+  const whCols = useColumnWidths('mdr-warehouses', MDR_WH_DEFAULTS);
 
   // Add Item Master form state
   const [showAddItem, setShowAddItem] = useState(false);
@@ -640,16 +680,27 @@ export function MasterDataModule({
           )}
 
           <div className="overflow-x-auto border border-[#e5e8ec] rounded-[2px]">
-            <table className="w-full text-left border-collapse min-w-[780px]">
+            <table
+              className="text-left border-collapse min-w-full"
+              style={{ tableLayout: 'fixed', width: itemCols.totalWidth(MDR_ITEM_KEYS) }}
+            >
+              <colgroup>{itemCols.colEls(MDR_ITEM_KEYS)}</colgroup>
               <thead>
                 <tr className="bg-[#f5f7f9] border-b border-[#cfd5dc] text-[10px] uppercase text-[#5c646d]">
-                  <th className="px-2.5 py-2 font-semibold">Item Code</th>
-                  <th className="px-2.5 py-2 font-semibold">Description</th>
-                  <th className="px-2.5 py-2 font-semibold">UOM</th>
-                  <th className="px-2.5 py-2 font-semibold">System Tag</th>
-                  <th className="px-2.5 py-2 font-semibold">Assigned Location</th>
-                  <th className="px-2.5 py-2 font-semibold text-right">Available</th>
-                  <th className="px-2.5 py-2 font-semibold text-right">Reserved</th>
+                  {[
+                    ['code', 'Item Code', ''],
+                    ['desc', 'Description', ''],
+                    ['uom', 'UOM', ''],
+                    ['sys', 'System Tag', ''],
+                    ['loc', 'Assigned Location', ''],
+                    ['avail', 'Available', 'text-right'],
+                    ['res', 'Reserved', 'text-right'],
+                  ].map(([k, lbl, extra]) => (
+                    <th key={k} className={`relative px-2.5 py-2 font-semibold border-r border-[#e5e8ec] ${extra}`}>
+                      <div className="truncate">{lbl}</div>
+                      <ColumnResizer onMouseDown={itemCols.startResize(k)} />
+                    </th>
+                  ))}
                   <th className="px-2.5 py-2 font-semibold text-right">Reorder Point</th>
                 </tr>
               </thead>
@@ -794,15 +845,26 @@ export function MasterDataModule({
           )}
 
           <div className="overflow-x-auto border border-[#e5e8ec] rounded-[2px]">
-            <table className="w-full text-left border-collapse min-w-[820px]">
+            <table
+              className="text-left border-collapse min-w-full"
+              style={{ tableLayout: 'fixed', width: vndCols.totalWidth(MDR_VND_KEYS) }}
+            >
+              <colgroup>{vndCols.colEls(MDR_VND_KEYS)}</colgroup>
               <thead>
                 <tr className="bg-[#f5f7f9] border-b border-[#cfd5dc] text-[10px] uppercase text-[#5c646d]">
-                  <th className="px-2.5 py-2 font-semibold">Code</th>
-                  <th className="px-2.5 py-2 font-semibold">Supplier Name</th>
-                  <th className="px-2.5 py-2 font-semibold">TIN</th>
-                  <th className="px-2.5 py-2 font-semibold">Category</th>
-                  <th className="px-2.5 py-2 font-semibold">Contact</th>
-                  <th className="px-2.5 py-2 font-semibold">Terms</th>
+                  {[
+                    ['code', 'Code'],
+                    ['name', 'Supplier Name'],
+                    ['tin', 'TIN'],
+                    ['cat', 'Category'],
+                    ['contact', 'Contact'],
+                    ['terms', 'Terms'],
+                  ].map(([k, lbl]) => (
+                    <th key={k} className="relative px-2.5 py-2 font-semibold border-r border-[#e5e8ec]">
+                      <div className="truncate">{lbl}</div>
+                      <ColumnResizer onMouseDown={vndCols.startResize(k)} />
+                    </th>
+                  ))}
                   <th className="px-2.5 py-2 font-semibold">Status</th>
                 </tr>
               </thead>
@@ -933,16 +995,27 @@ export function MasterDataModule({
           )}
 
           <div className="overflow-x-auto border border-[#e5e8ec] rounded-[2px]">
-            <table className="w-full text-left border-collapse min-w-[760px]">
+            <table
+              className="text-left border-collapse min-w-full"
+              style={{ tableLayout: 'fixed', width: whCols.totalWidth(MDR_WH_KEYS) }}
+            >
+              <colgroup>{whCols.colEls(MDR_WH_KEYS)}</colgroup>
               <thead>
                 <tr className="bg-[#f5f7f9] border-b border-[#cfd5dc] text-[10px] uppercase text-[#5c646d]">
-                  <th className="px-2.5 py-2 font-semibold">Code</th>
-                  <th className="px-2.5 py-2 font-semibold">Warehouse / Location</th>
-                  <th className="px-2.5 py-2 font-semibold">Type</th>
-                  <th className="px-2.5 py-2 font-semibold">Project</th>
-                  <th className="px-2.5 py-2 font-semibold">Manager</th>
-                  <th className="px-2.5 py-2 font-semibold text-right">SKUs</th>
-                  <th className="px-2.5 py-2 font-semibold text-right">Total Units</th>
+                  {[
+                    ['code', 'Code', ''],
+                    ['name', 'Warehouse / Location', ''],
+                    ['type', 'Type', ''],
+                    ['proj', 'Project', ''],
+                    ['mgr', 'Manager', ''],
+                    ['skus', 'SKUs', 'text-right'],
+                    ['units', 'Total Units', 'text-right'],
+                  ].map(([k, lbl, extra]) => (
+                    <th key={k} className={`relative px-2.5 py-2 font-semibold border-r border-[#e5e8ec] ${extra}`}>
+                      <div className="truncate">{lbl}</div>
+                      <ColumnResizer onMouseDown={whCols.startResize(k)} />
+                    </th>
+                  ))}
                   <th className="px-2.5 py-2 font-semibold">Status</th>
                 </tr>
               </thead>

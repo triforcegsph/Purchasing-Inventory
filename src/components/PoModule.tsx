@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import type {
   FileAttachment,
+  ItemMasterRecord,
   PoRecord,
   PrRecord,
   RequiredFieldConfig,
@@ -19,11 +20,37 @@ import { AttachmentCellButton, AttachmentUploader, AttachmentViewerModal, Status
 import { PoPrintModal } from './PoPrintModal';
 import { LiveTypeAhead } from './workflow/LiveTypeAhead';
 import { TxnLink } from './QuickTrackContext';
+import { ColumnResizer } from './ResizableColumns';
+import { useColumnWidths } from '../utils/useColumnWidths';
+
+const PO_LINE_DEFAULTS: Record<string, number> = {
+  code: 135,
+  desc: 300,
+  loc: 155,
+  qty: 75,
+  uom: 65,
+  price: 115,
+  total: 115,
+};
+const PO_LINE_KEYS = Object.keys(PO_LINE_DEFAULTS);
+
+const PO_REG_DEFAULTS: Record<string, number> = {
+  poNo: 120,
+  prNo: 120,
+  ref: 160,
+  vendor: 200,
+  files: 75,
+  status: 145,
+  comments: 190,
+  action: 210,
+};
+const PO_REG_KEYS = Object.keys(PO_REG_DEFAULTS);
 
 interface PoModuleProps {
   prs: PrRecord[];
   pos: PoRecord[];
   setPos: React.Dispatch<React.SetStateAction<PoRecord[]>>;
+  itemMaster?: ItemMasterRecord[];
   config: RequiredFieldConfig;
   activeRole: UserRole;
   initialPrNo?: string;
@@ -38,6 +65,7 @@ export function PoModule({
   prs,
   pos,
   setPos,
+  itemMaster = [],
   config,
   activeRole,
   initialPrNo,
@@ -68,6 +96,17 @@ export function PoModule({
   const [rejectComment, setRejectComment] = useState('');
   const [rejectError, setRejectError] = useState<string | null>(null);
   const [showSummary, setShowSummary] = useState(false);
+  const [unitPrices, setUnitPrices] = useState<Record<string, number>>({});
+  const lineCols = useColumnWidths('po-lines', PO_LINE_DEFAULTS);
+  const regCols = useColumnWidths('po-register', PO_REG_DEFAULTS);
+
+  const getUnitPrice = (it: PrRecord['items'][number]) => {
+    if (unitPrices[it.id] !== undefined) return unitPrices[it.id];
+    const master = itemMaster.find(
+      (m) => m.itemCode.trim().toUpperCase() === it.itemCode.trim().toUpperCase()
+    );
+    return master?.unitCost !== undefined && master.unitCost > 0 ? master.unitCost : 1200;
+  };
   const [printPo, setPrintPo] = useState<PoRecord | null>(null);
   const [viewingAttachments, setViewingAttachments] = useState<{ docNo: string; attachments: FileAttachment[] } | null>(null);
 
@@ -123,7 +162,7 @@ export function PoModule({
         prQty: it.requestedQty,
         poQty: it.requestedQty,
         receivedQty: 0,
-        unitPrice: 1200,
+        unitPrice: getUnitPrice(it),
         assignedLocation: it.assignedLocation,
       })),
     };
@@ -263,26 +302,61 @@ export function PoModule({
 
         {selectedPr && (
           <div className="overflow-x-auto border-b border-[#cfd5dc]">
-            <table className="w-full text-left border-collapse text-xs">
+            <table
+              className="text-left border-collapse text-xs min-w-full"
+              style={{ tableLayout: 'fixed', width: lineCols.totalWidth(PO_LINE_KEYS) }}
+            >
+              <colgroup>{lineCols.colEls(PO_LINE_KEYS)}</colgroup>
               <thead>
                 <tr className="bg-[#eef2f6] border-b border-[#cfd5dc] text-[#2d3339]">
-                  <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Item Code</th>
-                  <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Description</th>
-                  <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Location</th>
-                  <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] text-right">PR Qty</th>
-                  <th className="px-2.5 py-1.5 font-semibold">UOM</th>
+                  {[
+                    ['code', 'Item Code', ''],
+                    ['desc', 'Description', ''],
+                    ['loc', 'Location', ''],
+                    ['qty', 'PR Qty', 'text-right'],
+                    ['uom', 'UOM', ''],
+                    ['price', 'Unit Price (₱)', 'text-right bg-[#f4f8ff] text-[#004a99]'],
+                  ].map(([k, lbl, extra]) => (
+                    <th key={k} className={`relative px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] ${extra}`}>
+                      <div className="truncate">{lbl}</div>
+                      <ColumnResizer onMouseDown={lineCols.startResize(k)} />
+                    </th>
+                  ))}
+                  <th className="px-2.5 py-1.5 font-semibold text-right">Line Total</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#d5dbe2]">
-                {selectedPr.items.map((it, idx) => (
-                  <tr key={it.id} className={idx % 2 === 1 ? 'bg-[#fafbfd]' : 'bg-white'}>
-                    <td className="px-2.5 py-1.5 font-mono border-r border-[#e5e8ec]">{it.itemCode}</td>
-                    <td className="px-2.5 py-1.5 border-r border-[#e5e8ec]">{it.description}</td>
-                    <td className="px-2.5 py-1.5 text-[#5c646d] border-r border-[#e5e8ec]">{it.assignedLocation}</td>
-                    <td className="px-2.5 py-1.5 text-right font-semibold border-r border-[#e5e8ec]">{it.requestedQty}</td>
-                    <td className="px-2.5 py-1.5">{it.uom}</td>
-                  </tr>
-                ))}
+                {selectedPr.items.map((it, idx) => {
+                  const uPrice = getUnitPrice(it);
+                  const lineTotal = uPrice * it.requestedQty;
+                  return (
+                    <tr key={it.id} className={idx % 2 === 1 ? 'bg-[#fafbfd]' : 'bg-white'}>
+                      <td className="px-2.5 py-1.5 font-mono border-r border-[#e5e8ec]">{it.itemCode}</td>
+                      <td className="px-2.5 py-1.5 border-r border-[#e5e8ec]">{it.description}</td>
+                      <td className="px-2.5 py-1.5 text-[#5c646d] border-r border-[#e5e8ec]">{it.assignedLocation}</td>
+                      <td className="px-2.5 py-1.5 text-right font-semibold border-r border-[#e5e8ec]">{it.requestedQty}</td>
+                      <td className="px-2.5 py-1.5 border-r border-[#e5e8ec]">{it.uom}</td>
+                      <td className="p-0 excel-cell border-r border-[#e5e8ec] bg-[#f4f8ff]">
+                        <input
+                          type="number"
+                          min={0}
+                          step="0.01"
+                          value={uPrice}
+                          onChange={(e) =>
+                            setUnitPrices((prev) => ({
+                              ...prev,
+                              [it.id]: Math.max(0, Number(e.target.value) || 0),
+                            }))
+                          }
+                          className="w-full px-2 py-1.5 text-right font-mono text-xs font-semibold text-[#004a99] bg-transparent focus:outline-none"
+                        />
+                      </td>
+                      <td className="px-2.5 py-1.5 text-right font-mono font-semibold text-[#1f2328]">
+                        ₱{lineTotal.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -333,16 +407,27 @@ export function PoModule({
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
+          <table
+            className="text-left border-collapse text-xs min-w-full"
+            style={{ tableLayout: 'fixed', width: regCols.totalWidth(PO_REG_KEYS) }}
+          >
+            <colgroup>{regCols.colEls(PO_REG_KEYS)}</colgroup>
             <thead>
               <tr className="bg-[#eef2f6] border-b border-[#cfd5dc] text-[#2d3339]">
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">PO No.</th>
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">PR No.</th>
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Ref Doc / IAAS2</th>
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Vendor</th>
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Files</th>
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Status</th>
-                <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Comments</th>
+                {[
+                  ['poNo', 'PO No.'],
+                  ['prNo', 'PR No.'],
+                  ['ref', 'Ref Doc / IAAS2'],
+                  ['vendor', 'Vendor'],
+                  ['files', 'Files'],
+                  ['status', 'Status'],
+                  ['comments', 'Comments'],
+                ].map(([k, lbl]) => (
+                  <th key={k} className="relative px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">
+                    <div className="truncate">{lbl}</div>
+                    <ColumnResizer onMouseDown={regCols.startResize(k)} />
+                  </th>
+                ))}
                 <th className="px-2.5 py-1.5 font-semibold text-right">Actions</th>
               </tr>
             </thead>

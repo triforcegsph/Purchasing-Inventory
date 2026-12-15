@@ -1,9 +1,22 @@
 import { useState } from 'react';
-import { Download, Search } from 'lucide-react';
+import { Download, RotateCcw, Search } from 'lucide-react';
 import type { TransactionLog, UserRole } from '../types/erp';
 import { TxnLink } from './QuickTrackContext';
 import { EmptyState, PaginationBar } from './SharedUI';
 import { exportRowsToCsv } from '../utils/exportCsv';
+import { ColumnResizer } from './ResizableColumns';
+import { useColumnWidths } from '../utils/useColumnWidths';
+
+const LOG_COL_DEFAULTS: Record<string, number> = {
+  ts: 145,
+  user: 150,
+  sp: 130,
+  mod: 95,
+  doc: 135,
+  act: 170,
+  comments: 360,
+};
+const LOG_COL_KEYS = Object.keys(LOG_COL_DEFAULTS);
 
 const ROLE_VISIBLE_MODULES: Record<UserRole, string[]> = {
   'Applicant/Requestor': ['BOQ', 'PQTO', 'PR', 'PO', 'WITHDRAWAL', 'SYSTEM', 'SMTP'],
@@ -18,6 +31,14 @@ export function LogsModule({ logs, activeRole }: { logs: TransactionLog[]; activ
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
+  const cols = useColumnWidths('logs-grid', LOG_COL_DEFAULTS);
+
+  const th = (key: string, label: string, extra = '') => (
+    <th className={`relative px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] ${extra}`}>
+      <div className="truncate">{label}</div>
+      <ColumnResizer onMouseDown={cols.startResize(key)} />
+    </th>
+  );
 
   const visibleModules = ROLE_VISIBLE_MODULES[activeRole];
   const roleLogs = logs.filter((l) => visibleModules.includes(l.module.toUpperCase()));
@@ -55,6 +76,14 @@ export function LogsModule({ logs, activeRole }: { logs: TransactionLog[]; activ
           </div>
           <button
             type="button"
+            onClick={cols.resetWidths}
+            className="inline-flex items-center gap-1 h-7 px-2.5 bg-white hover:bg-[#eef0f3] border border-[#b9c0c8] rounded-[2px] text-xs font-medium text-[#1f2328] cursor-pointer shrink-0"
+            title="Reset column widths"
+          >
+            <RotateCcw className="w-3 h-3" /> Reset Columns
+          </button>
+          <button
+            type="button"
             onClick={() =>
               exportRowsToCsv(
                 'transaction-audit-logs.csv',
@@ -70,15 +99,19 @@ export function LogsModule({ logs, activeRole }: { logs: TransactionLog[]; activ
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full text-left border-collapse text-xs">
+        <table
+          className="text-left border-collapse text-xs min-w-full"
+          style={{ tableLayout: 'fixed', width: cols.totalWidth(LOG_COL_KEYS) }}
+        >
+          <colgroup>{cols.colEls(LOG_COL_KEYS)}</colgroup>
           <thead>
             <tr className="bg-[#eef2f6] border-b border-[#cfd5dc] text-[#2d3339]">
-              <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Date & Time</th>
-              <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Admin / User</th>
-              <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">SP Name</th>
-              <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Module</th>
-              <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Doc No.</th>
-              <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Action</th>
+              {th('ts', 'Date & Time')}
+              {th('user', 'Admin / User')}
+              {th('sp', 'SP Name')}
+              {th('mod', 'Module')}
+              {th('doc', 'Doc No.')}
+              {th('act', 'Action')}
               <th className="px-2.5 py-1.5 font-semibold">Comments</th>
             </tr>
           </thead>

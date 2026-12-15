@@ -1587,6 +1587,7 @@ export function App() {
                   prs={visiblePrs}
                   pos={visiblePos}
                   setPos={setPos}
+                  itemMaster={itemMaster}
                   config={config}
                   activeRole={activeRole}
                   initialPrNo={selectedPrForPo}

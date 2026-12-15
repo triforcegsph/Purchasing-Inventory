@@ -310,7 +310,35 @@ export function ItemMasterModule({ items, setItems, sources, canEdit, businessUn
                     <td className="px-2.5 py-1.5 border-r border-[#e5e8ec] align-top truncate">{i.category}</td>
                     <td className="px-2.5 py-1.5 border-r border-[#e5e8ec] align-top truncate">{i.brand || '—'}</td>
                     <td className="px-2.5 py-1.5 border-r border-[#e5e8ec] align-top text-right">
-                      {i.unitCost !== undefined ? peso(i.unitCost) : '—'}
+                      {canEdit ? (
+                        <input
+                          type="number"
+                          min={0}
+                          step="0.01"
+                          value={i.unitCost ?? ''}
+                          placeholder="0.00"
+                          onChange={(e) => {
+                            const raw = e.target.value;
+                            const val = raw === '' ? undefined : Math.max(0, Number(raw));
+                            setItems((prev) =>
+                              prev.map((x) =>
+                                x.id === i.id
+                                  ? { ...x, unitCost: val, updatedAt: new Date().toISOString().slice(0, 10) }
+                                  : x
+                              )
+                            );
+                          }}
+                          onBlur={(e) => {
+                            const raw = e.target.value;
+                            if (raw !== '') {
+                              onAddLog('Item Master', i.itemCode, 'Unit Cost Updated', `Std. Cost set to ₱${Number(raw).toLocaleString('en-PH', { minimumFractionDigits: 2 })}`);
+                            }
+                          }}
+                          className="w-full h-6 px-1.5 text-right text-xs border border-[#cfd5dc] rounded-[2px] bg-white font-mono focus:outline-none focus:border-[#0072ed]"
+                        />
+                      ) : (
+                        <span>{i.unitCost !== undefined ? peso(i.unitCost) : '—'}</span>
+                      )}
                     </td>
                     <td className="px-2.5 py-1.5 border-r border-[#e5e8ec] align-top text-right font-semibold">
                       {onHand(i.itemCode)}
