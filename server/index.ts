@@ -2234,7 +2234,7 @@ app.post('/api/smtp/send', async (req, res) => {
       return res.status(400).json({ ok: false, error: 'Missing to, subject, or body.' });
     }
     const transporter = buildSmtpTransporter({ host, port, encryption, username });
-    const from = (username || process.env.SMTP_FROM || process.env.SMTP_USER || 'noreply@triforcegs.com.ph').trim();
+    const from = (process.env.SMTP_FROM || username || process.env.SMTP_USER || 'no-reply@triforcegs.com.ph').trim();
     const info = await transporter.sendMail({
       from,
       to,

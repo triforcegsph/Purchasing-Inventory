@@ -105,6 +105,17 @@ import { buildInitialItemMaster } from './utils/itemMaster';
 import { canAccessSite, getUserSites } from './utils/sites';
 import { MasterDataModule } from './components/MasterDataModule';
 import { sendSmtpEmail } from './utils/smtpClient';
+import {
+  notifyLowStockItems,
+  notifyPoCreated,
+  notifyPoDecision,
+  notifyPrDecision,
+  notifyPrSubmitted,
+  notifyReceivingPosted,
+  notifyRfqToVendors,
+  notifyWithdrawalEvent,
+  sendManagementSummaryDigest,
+} from './utils/erpNotifications';
 
 interface NavGroup {
   group: string;
@@ -811,6 +822,7 @@ export function App() {
     if (pr) {
       addLog('PR', pr.prNo, 'Approved', 'PR approved for PO conversion.', pr.spName);
       pushNotification('Applicant', 'PR Approved', `${pr.prNo} has been approved and is ready for PO.`);
+      notifyPrDecision(smtpConfig, accounts, pr, 'Approved');
     }
   };
 
@@ -822,6 +834,7 @@ export function App() {
     if (pr) {
       addLog('PR', pr.prNo, 'REJECTED', comments, pr.spName);
       pushNotification('Applicant', `PR Rejected: ${pr.prNo}`, `Reason: ${comments}`);
+      notifyPrDecision(smtpConfig, accounts, pr, 'Rejected', comments);
     }
   };
 
@@ -833,13 +846,7 @@ export function App() {
     if (po) {
       addLog('PO', po.poNo, 'Approved', `IAAS2: ${po.iaas2RefNo} approved.`, po.spName);
       pushNotification('Applicant', 'PO Approved', `${po.poNo} (${po.iaas2RefNo}) is approved for Receiving.`);
-      if (smtpConfig.notifyOnPoApproval) {
-        sendSmtpEmail(smtpConfig, {
-          to: smtpConfig.recipientBoqToPr,
-          subject: `[ERP] Purchase Order Approved: ${po.poNo}`,
-          text: `Purchase Order ${po.poNo} (Ref: ${po.refDocNo}, Vendor: ${po.vendor}) has been approved and is ready for Receiving.`,
-        }).catch(() => { });
-      }
+      notifyPoDecision(smtpConfig, accounts, vendors, po, 'Approved');
     }
   };
 
@@ -859,6 +866,7 @@ export function App() {
         `PO Rejected: ${po.poNo}`,
         `Returned to ${po.applicant}. Comment: "${comments}"`
       );
+      notifyPoDecision(smtpConfig, accounts, vendors, po, 'Returned', comments);
     }
   };
 
@@ -915,6 +923,8 @@ export function App() {
       `PO: ${rec.poNo} | DR: ${rec.drNo} (${rec.drDate})`,
       rec.spName
     );
+    const linkedPo = pos.find((p) => p.poNo === rec.poNo);
+    notifyReceivingPosted(smtpConfig, accounts, rec, linkedPo);
   };
 
   const handlePostWithdrawal = (wd: WithdrawalRecord) => {
@@ -922,13 +932,19 @@ export function App() {
     if (wd.status === 'With Stock') {
       const wdItem = wd.items[0];
       if (wdItem) {
+        const updatedLow: WarehouseStock[] = [];
         setStock((prev) =>
-          prev.map((s) =>
-            s.itemCode === wdItem.itemCode
-              ? { ...s, availableStock: Math.max(0, s.availableStock - wdItem.requestedQty) }
-              : s
-          )
+          prev.map((s) => {
+            if (s.itemCode !== wdItem.itemCode) return s;
+            const nextAvail = Math.max(0, s.availableStock - wdItem.requestedQty);
+            const updated = { ...s, availableStock: nextAvail };
+            if (nextAvail < (s.reorderPoint ?? 10)) updatedLow.push(updated);
+            return updated;
+          })
         );
+        if (updatedLow.length > 0) {
+          notifyLowStockItems(smtpConfig, accounts, updatedLow);
+        }
       }
     }
     if (wd.status === 'Pending Approval') {
@@ -937,6 +953,9 @@ export function App() {
         'Withdrawal Pending Approval',
         `${wd.wdNo} from ${wd.requestedBy} requires Warehouse / Approver confirmation.`
       );
+      notifyWithdrawalEvent(smtpConfig, accounts, wd, 'Submitted');
+    } else if (wd.status === 'With Stock') {
+      notifyWithdrawalEvent(smtpConfig, accounts, wd, 'Approved');
     }
     addLog(
       'Withdrawal',
@@ -959,16 +978,23 @@ export function App() {
       prev.map((w) => (w.id === wdId ? { ...w, status: nextStatus } : w))
     );
     if (hasStock && item) {
+      const updatedLow: WarehouseStock[] = [];
       setStock((prev) =>
-        prev.map((s) =>
-          s.itemCode === item.itemCode
-            ? { ...s, availableStock: Math.max(0, s.availableStock - item.requestedQty) }
-            : s
-        )
+        prev.map((s) => {
+          if (s.itemCode !== item.itemCode) return s;
+          const nextAvail = Math.max(0, s.availableStock - item.requestedQty);
+          const updated = { ...s, availableStock: nextAvail };
+          if (nextAvail < (s.reorderPoint ?? 10)) updatedLow.push(updated);
+          return updated;
+        })
       );
+      if (updatedLow.length > 0) {
+        notifyLowStockItems(smtpConfig, accounts, updatedLow);
+      }
     }
     addLog('Withdrawal', target.wdNo, `Approved & Issued (${nextStatus})`, `Item: ${item?.itemCode}`, target.spName);
     pushNotification('Applicant', 'Withdrawal Approved', `${target.wdNo} has been approved and issued.`);
+    notifyWithdrawalEvent(smtpConfig, accounts, target, 'Approved');
   };
 
   const handleRejectWithdrawal = (wdId: string) => {
@@ -979,7 +1005,42 @@ export function App() {
     );
     addLog('Withdrawal', target.wdNo, 'REJECTED', `Withdrawal request rejected by ${activeRole}`, target.spName);
     pushNotification('Applicant', 'Withdrawal Rejected', `${target.wdNo} was rejected.`);
+    notifyWithdrawalEvent(smtpConfig, accounts, target, 'Rejected');
   };
+
+  // Detect newly submitted PRs / POs to send submission & out-of-BOQ SMTP alerts
+  const seenPrStatusRef = useRef<Record<string, string> | null>(null);
+  const seenPoStatusRef = useRef<Record<string, string> | null>(null);
+
+  useEffect(() => {
+    if (!apiHydratedRef.current) return;
+    if (!seenPrStatusRef.current) {
+      seenPrStatusRef.current = Object.fromEntries(prs.map((p) => [p.id, p.status]));
+      return;
+    }
+    for (const pr of prs) {
+      const prevStatus = seenPrStatusRef.current[pr.id];
+      if (pr.status === 'Pending Approval' && prevStatus !== 'Pending Approval') {
+        notifyPrSubmitted(smtpConfig, accounts, pr);
+      }
+      seenPrStatusRef.current[pr.id] = pr.status;
+    }
+  }, [prs, smtpConfig, accounts]);
+
+  useEffect(() => {
+    if (!apiHydratedRef.current) return;
+    if (!seenPoStatusRef.current) {
+      seenPoStatusRef.current = Object.fromEntries(pos.map((p) => [p.id, p.status]));
+      return;
+    }
+    for (const po of pos) {
+      const prevStatus = seenPoStatusRef.current[po.id];
+      if (po.status === 'Pending Approval' && prevStatus !== 'Pending Approval') {
+        notifyPoCreated(smtpConfig, accounts, po);
+      }
+      seenPoStatusRef.current[po.id] = po.status;
+    }
+  }, [pos, smtpConfig, accounts]);
 
   const handlePostTransfer = (tr: StockTransferRecord) => {
     setTransfers((prev) => [tr, ...prev]);
@@ -1524,6 +1585,14 @@ export function App() {
                     if (allowedModules.includes(mod)) setActiveModule(mod);
                   }}
                   onOpenNewRequest={() => setShowNewRequestChooser(true)}
+                  onSendSummaryEmail={() =>
+                    sendManagementSummaryDigest(smtpConfig, accounts, {
+                      businessUnit,
+                      prs: visiblePrs,
+                      pos: visiblePos,
+                      stock,
+                    })
+                  }
                   onBulkApprovePrs={(ids) => ids.forEach(handleApprovePr)}
                   onBulkApprovePos={(ids) => ids.forEach(handleApprovePo)}
                   onBulkApproveWds={(ids) => ids.forEach(handleApproveWithdrawal)}
@@ -1695,6 +1764,14 @@ export function App() {
                     setSelectedPrForPo(prNo);
                     setActiveModule('po');
                   }}
+                  onSendRfqEmail={(rfq, selectedVendors) =>
+                    notifyRfqToVendors(
+                      smtpConfig,
+                      rfq,
+                      selectedVendors,
+                      prs.find((p) => p.prNo === rfq.prNo)?.items
+                    )
+                  }
                   onAddLog={addLog}
                 />
               )}

@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Download,
   FileSpreadsheet,
+  Mail,
   Plus,
   Search,
 } from 'lucide-react';
@@ -24,6 +25,10 @@ interface VendorsRfqModuleProps {
   setRfqs: React.Dispatch<React.SetStateAction<RfqRecord[]>>;
   prs: PrRecord[];
   onAwardToPo: (prNo: string, vendorName: string) => void;
+  onSendRfqEmail?: (
+    rfq: RfqRecord,
+    selectedVendors: VendorRecord[]
+  ) => Promise<{ ok: boolean; sentCount: number; error?: string }>;
   onAddLog: (module: string, docNo: string, action: string, comments: string) => void;
 }
 
@@ -34,6 +39,7 @@ export function VendorsRfqModule({
   setRfqs,
   prs,
   onAwardToPo,
+  onSendRfqEmail,
   onAddLog,
 }: VendorsRfqModuleProps) {
   const [activeTab, setActiveTab] = useState<'rfq' | 'vendors'>('rfq');
@@ -315,7 +321,27 @@ export function VendorsRfqModule({
                   <TxnLink docNo={activeRfq.prNo} />
                   <StatusBadge status={activeRfq.status} />
                 </div>
-                <span className="text-[11px] text-[#5c646d]">Due: {activeRfq.dueDate}</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] text-[#5c646d]">Due: {activeRfq.dueDate}</span>
+                  {onSendRfqEmail && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const activeVendors = vendors.filter((v) => v.status === 'Active');
+                        const res = await onSendRfqEmail(activeRfq, activeVendors);
+                        if (res.ok) {
+                          onAddLog('RFQ', activeRfq.rfqNo, 'Emailed Vendors', `Sent RFQ to ${res.sentCount} vendor(s).`);
+                          notify(`Sent ${activeRfq.rfqNo} to ${res.sentCount} active vendor(s).`);
+                        } else {
+                          notify(res.error || 'Failed to send RFQ email.');
+                        }
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#137333] hover:bg-[#0f5b28] text-white rounded-[2px] text-[11px] font-semibold cursor-pointer"
+                    >
+                      <Mail className="w-3 h-3" /> Email RFQ to Vendors
+                    </button>
+                  )}
+                </div>
               </div>
 
               {/* Add Vendor Quote */}
