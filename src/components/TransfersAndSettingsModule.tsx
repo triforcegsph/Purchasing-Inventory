@@ -36,6 +36,7 @@ import { exportRowsToCsv, exportRowsToExcel } from '../utils/exportCsv';
 import { parseSpreadsheetFile, pickCell } from '../utils/excelUpload';
 import { ColumnResizer } from './ResizableColumns';
 import { useColumnWidths } from '../utils/useColumnWidths';
+import { testSmtpConnection } from '../utils/smtpClient';
 
 const OTH_STK_DEFAULTS: Record<string, number> = {
   code: 135,
@@ -348,19 +349,8 @@ export function TransfersAndSettingsModule({
     setIsTestingSmtp(true);
     const testTime = new Date().toISOString().slice(0, 16).replace('T', ' ');
     try {
-      const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:4000';
-      const resp = await fetch(`${apiBase}/api/smtp/test`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          host: activeSmtp.host,
-          port: activeSmtp.port,
-          encryption: activeSmtp.encryption,
-          username: activeSmtp.username,
-        }),
-      });
-      const data = await resp.json();
-      if (!resp.ok || !data.ok) {
+      const data = await testSmtpConnection(activeSmtp);
+      if (!data.ok) {
         updateSmtp({ status: 'Failed', lastTestedAt: testTime });
         if (onAddLog) {
           onAddLog('SMTP', 'SMTP-TEST', 'Connection Failed', data.error || 'SMTP verification failed.');
@@ -380,7 +370,7 @@ export function TransfersAndSettingsModule({
       }
     } catch {
       updateSmtp({ status: 'Failed', lastTestedAt: testTime });
-      notify('SMTP backend unreachable. Start the Express server (port 4000) and set SMTP_PASS in server/.env.');
+      notify('SMTP service unreachable. Set SMTP_PASS in Vercel Environment Variables (or start local server on port 4000).');
     } finally {
       setIsTestingSmtp(false);
     }

@@ -103,6 +103,7 @@ import { ItemMasterModule } from './components/ItemMasterModule';
 import { buildInitialItemMaster } from './utils/itemMaster';
 import { canAccessSite, getUserSites } from './utils/sites';
 import { MasterDataModule } from './components/MasterDataModule';
+import { sendSmtpEmail } from './utils/smtpClient';
 
 interface NavGroup {
   group: string;
@@ -645,21 +646,11 @@ export function App() {
         'SMTP Alert: BOQ Posted to PQTO/PR',
         `Notification queued via ${smtpConfig.host} to ${smtpConfig.recipientBoqToPr} for ${newPqtoNo}.`
       );
-      const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:4000';
-      fetch(`${apiBase}/api/smtp/send`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          host: smtpConfig.host,
-          port: smtpConfig.port,
-          encryption: smtpConfig.encryption,
-          username: smtpConfig.username,
-          to: smtpConfig.recipientBoqToPr,
-          subject: `[ERP] BOQ Posted to ${newPqtoNo}`,
-          text: `BOQ has been posted to ${newPqtoNo} (${transactionalItems.length} transactional items) by ${currentFullName}.`,
-        }),
+      sendSmtpEmail(smtpConfig, {
+        to: smtpConfig.recipientBoqToPr,
+        subject: `[ERP] BOQ Posted to ${newPqtoNo}`,
+        text: `BOQ has been posted to ${newPqtoNo} (${transactionalItems.length} transactional items) by ${currentFullName}.`,
       })
-        .then((r) => r.json())
         .then((res) => {
           addLog(
             'SMTP',
@@ -674,8 +665,8 @@ export function App() {
           addLog(
             'SMTP',
             newPqtoNo,
-            'Email Queued (Backend Offline)',
-            `In-app alert recorded; backend server unavailable for ${smtpConfig.recipientBoqToPr}.`
+            'Email Queued (SMTP Unreachable)',
+            `In-app alert recorded; SMTP endpoint unavailable for ${smtpConfig.recipientBoqToPr}.`
           );
         });
     }
@@ -716,19 +707,10 @@ export function App() {
       addLog('PO', po.poNo, 'Approved', `IAAS2: ${po.iaas2RefNo} approved.`, po.spName);
       pushNotification('Applicant', 'PO Approved', `${po.poNo} (${po.iaas2RefNo}) is approved for Receiving.`);
       if (smtpConfig.notifyOnPoApproval) {
-        const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:4000';
-        fetch(`${apiBase}/api/smtp/send`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            host: smtpConfig.host,
-            port: smtpConfig.port,
-            encryption: smtpConfig.encryption,
-            username: smtpConfig.username,
-            to: smtpConfig.recipientBoqToPr,
-            subject: `[ERP] Purchase Order Approved: ${po.poNo}`,
-            text: `Purchase Order ${po.poNo} (Ref: ${po.refDocNo}, Vendor: ${po.vendor}) has been approved and is ready for Receiving.`,
-          }),
+        sendSmtpEmail(smtpConfig, {
+          to: smtpConfig.recipientBoqToPr,
+          subject: `[ERP] Purchase Order Approved: ${po.poNo}`,
+          text: `Purchase Order ${po.poNo} (Ref: ${po.refDocNo}, Vendor: ${po.vendor}) has been approved and is ready for Receiving.`,
         }).catch(() => { });
       }
     }
