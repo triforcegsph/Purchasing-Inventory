@@ -28,6 +28,8 @@ import { AutoGrowTextarea, ColumnResizer } from './ResizableColumns';
 import { useColumnWidths } from '../utils/useColumnWidths';
 import { exportRowsToExcel } from '../utils/exportCsv';
 import { parseSpreadsheetFile, pickCell } from '../utils/excelUpload';
+import { PqtoEditPrModal } from './PqtoEditPrModal';
+import { PR_EDITABLE_STATUSES } from '../utils/prEdit';
 
 const PR_COL_DEFAULTS: Record<string, number> = {
   code: 150,
@@ -106,6 +108,11 @@ export function PrModule({
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [viewingAttachments, setViewingAttachments] = useState<{ docNo: string; attachments: FileAttachment[] } | null>(null);
   const [showSummary, setShowSummary] = useState(false);
+  const [editingPrId, setEditingPrId] = useState<string | null>(null);
+  const editingPr = editingPrId ? prs.find((p) => p.id === editingPrId) : undefined;
+  const editingPrPqto = editingPr
+    ? pqtos.find((pq) => pq.pqtoNo === editingPr.pqtoNo) || pqtos[0]
+    : undefined;
   const [rejectTargetPr, setRejectTargetPr] = useState<PrRecord | null>(null);
   const [rejectComment, setRejectComment] = useState('');
   const [rejectError, setRejectError] = useState<string | null>(null);
@@ -706,6 +713,16 @@ export function PrModule({
                     <StatusBadge status={pr.status} />
                   </td>
                   <td className="px-2.5 py-1.5 text-right space-x-1">
+                    {PR_EDITABLE_STATUSES.includes(pr.status) && (
+                      <button
+                        type="button"
+                        onClick={() => setEditingPrId(pr.id)}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#e7f1ff] hover:bg-[#d0e6ff] text-[#004a99] border border-[#90c2ff] rounded-[2px] text-[11px] font-semibold cursor-pointer"
+                        title="Edit or add items to this PR"
+                      >
+                        <Plus className="w-3 h-3" /> Edit / Add Items
+                      </button>
+                    )}
                     {pr.status === 'Pending Approval' && (
                       activeRole === 'REQ Approver' ? (
                         <>
@@ -765,9 +782,10 @@ export function PrModule({
       {showSummary && (
         <SummaryReportModal
           title="Purchase Requisitions (PR)"
-          headers={['PR No.', 'PQTO No.', 'Ref Doc No.', 'Job No.', 'Applicant', 'Created At', 'Items', 'Status']}
+          headers={['PR No.', 'BOQ Ref', 'PQTO No.', 'Ref Doc No.', 'Job No.', 'Applicant', 'Created At', 'Items', 'Status']}
           rows={prs.map((pr) => [
             pr.prNo,
+            pr.boqNo || pqtos.find((pq) => pq.pqtoNo === pr.pqtoNo)?.boqNo || '—',
             pr.pqtoNo,
             pr.refDocNo,
             pr.jobNo,
@@ -777,6 +795,35 @@ export function PrModule({
             pr.status,
           ])}
           onClose={() => setShowSummary(false)}
+        />
+      )}
+
+      {editingPr && editingPrPqto && (
+        <PqtoEditPrModal
+          pr={editingPr}
+          pqto={editingPrPqto}
+          preselected={[]}
+          blockExceedPqto={config.blockExceedPqto}
+          onSave={(items, addedCount) => {
+            const nextStatus: PrRecord['status'] = editingPr.status === 'Rejected' ? 'Draft' : editingPr.status;
+            setPrs((prev) =>
+              prev.map((p) =>
+                p.id === editingPr.id
+                  ? { ...p, items, status: nextStatus, requiresBoqApproval: items.some((i) => i.isNewItem) }
+                  : p
+              )
+            );
+            onAddLog(
+              'PR',
+              editingPr.prNo,
+              'PR Lines Updated',
+              `Updated ${editingPr.prNo} (+${addedCount} added, ${items.length} total lines).`
+            );
+            setSuccessMsg(`Updated ${editingPr.prNo} (${items.length} line item(s)).`);
+            setTimeout(() => setSuccessMsg(null), 3500);
+            setEditingPrId(null);
+          }}
+          onClose={() => setEditingPrId(null)}
         />
       )}
 
