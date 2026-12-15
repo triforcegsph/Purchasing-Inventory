@@ -1657,6 +1657,133 @@ app.get('/api/attachments/:id/download', requireAuth, (req: AuthenticatedRequest
   fs.createReadStream(fullPath).pipe(res);
 });
 
+// ── Frontend State Sync Endpoints (MSSQL + Persistent Fallback) ───────────────
+const ALLOWED_SYNC_KEYS = new Set([
+  'boqDocs',
+  'pqtos',
+  'prs',
+  'pos',
+  'receivings',
+  'withdrawals',
+  'stock',
+  'transfers',
+  'vendors',
+  'itemMaster',
+  'futurePrices',
+  'warehouses',
+  'uoms',
+  'projects',
+  'accounts',
+  'groups',
+  'config',
+  'smtpConfig',
+  'logs',
+]);
+
+const APP_STATE_FILE = path.resolve(process.cwd(), 'server', 'data', 'app_state.json');
+
+function readLocalAppState(): Record<string, unknown> {
+  try {
+    if (fs.existsSync(APP_STATE_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(APP_STATE_FILE, 'utf8'));
+      if (parsed && typeof parsed === 'object') return parsed as Record<string, unknown>;
+    }
+  } catch {
+    // ignore corrupt fallback file
+  }
+  return {};
+}
+
+function writeLocalAppState(state: Record<string, unknown>): void {
+  try {
+    fs.mkdirSync(path.dirname(APP_STATE_FILE), { recursive: true });
+    fs.writeFileSync(APP_STATE_FILE, JSON.stringify(state, null, 2), 'utf8');
+  } catch {
+    // ignore disk write errors
+  }
+}
+
+async function ensureAppStateTable(): Promise<sql.ConnectionPool> {
+  const pool = await getPool();
+  await pool.request().query(`
+    IF OBJECT_ID('dbo.erp_app_state', 'U') IS NULL
+    BEGIN
+      CREATE TABLE dbo.erp_app_state (
+        state_key  NVARCHAR(64) NOT NULL PRIMARY KEY,
+        state_json NVARCHAR(MAX) NOT NULL,
+        updated_at DATETIME2 NOT NULL DEFAULT SYSDATETIME()
+      );
+    END
+  `);
+  return pool;
+}
+
+app.get('/api/state', async (_req, res) => {
+  try {
+    const pool = await ensureAppStateTable();
+    const result = await pool.request().query('SELECT state_key, state_json FROM dbo.erp_app_state');
+    const state: Record<string, unknown> = {};
+    for (const row of result.recordset as Array<{ state_key: string; state_json: string }>) {
+      if (!ALLOWED_SYNC_KEYS.has(row.state_key)) continue;
+      try {
+        state[row.state_key] = JSON.parse(row.state_json);
+      } catch {
+        // skip invalid JSON
+      }
+    }
+    return res.json({ ok: true, engine: 'MSSQL', state });
+  } catch {
+    return res.json({ ok: true, engine: 'PERSISTENT_STORE', state: readLocalAppState() });
+  }
+});
+
+app.put('/api/state/:key', async (req, res) => {
+  const key = req.params.key;
+  if (!ALLOWED_SYNC_KEYS.has(key)) {
+    return res.status(400).json({ ok: false, error: `Unsupported state key: ${key}` });
+  }
+  const { value } = req.body || {};
+  if (value === undefined) {
+    return res.status(400).json({ ok: false, error: 'Missing value in request body.' });
+  }
+
+  const local = readLocalAppState();
+  local[key] = value;
+  writeLocalAppState(local);
+
+  try {
+    const pool = await ensureAppStateTable();
+    await pool
+      .request()
+      .input('stateKey', sql.NVarChar(64), key)
+      .input('stateJson', sql.NVarChar(sql.MAX), JSON.stringify(value))
+      .query(`
+        MERGE dbo.erp_app_state AS target
+        USING (SELECT @stateKey AS state_key, @stateJson AS state_json) AS src
+        ON target.state_key = src.state_key
+        WHEN MATCHED THEN
+          UPDATE SET state_json = src.state_json, updated_at = SYSDATETIME()
+        WHEN NOT MATCHED THEN
+          INSERT (state_key, state_json, updated_at)
+          VALUES (src.state_key, src.state_json, SYSDATETIME());
+      `);
+    return res.json({ ok: true, key, engine: 'MSSQL' });
+  } catch {
+    return res.json({ ok: true, key, engine: 'PERSISTENT_STORE' });
+  }
+});
+
+app.post('/api/state/reset', async (_req, res) => {
+  writeLocalAppState({});
+  try {
+    const pool = await ensureAppStateTable();
+    await pool.request().query('DELETE FROM dbo.erp_app_state');
+    return res.json({ ok: true, engine: 'MSSQL' });
+  } catch {
+    return res.json({ ok: true, engine: 'PERSISTENT_STORE' });
+  }
+});
+
 // ── SMTP Email Notification Endpoints (Nodemailer) ──────────────────────────
 function buildSmtpTransporter(body?: {
   host?: string;
@@ -1724,6 +1851,15 @@ app.post('/api/smtp/send', async (req, res) => {
     return res.status(500).json({ ok: false, error: message });
   }
 });
+
+// ── Serve Built React Frontend (LAN / Same-Origin Access) ───────────────────
+const DIST_DIR = path.resolve(process.cwd(), 'dist');
+if (fs.existsSync(DIST_DIR)) {
+  app.use(express.static(DIST_DIR));
+  app.get(/^(?!\/api(?:\/|$)).*/, (_req, res) => {
+    res.sendFile(path.join(DIST_DIR, 'index.html'));
+  });
+}
 
 // Safe fallback error handler
 app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {

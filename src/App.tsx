@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
   Bell,
@@ -91,6 +91,7 @@ import { NewRequestModal } from './components/NewRequestModal';
 import { MyRequestsModal } from './components/MyRequestsModal';
 import { LoginPage, SYSTEM_ACCOUNTS } from './components/LoginPage';
 import { TrackingModule } from './components/TrackingModule';
+import { fetchServerState, resetServerState, saveServerStateKey } from './utils/apiSync';
 import { DEFAULT_USER_GROUPS, UserManagerModule } from './components/UserManagerModule';
 import { DEFAULT_PROCESS_PHASES, ProcessDesignerModule } from './components/ProcessDesignerModule';
 import { QuickTrackProvider } from './components/QuickTrackContext';
@@ -211,10 +212,13 @@ const INITIAL_ITEM_MASTER = buildInitialItemMaster(INITIAL_STOCK, INITIAL_BOQ_IT
 export function App() {
   const [rawAccounts, setAccounts] = useCachedState<UserAccount[]>('accounts', SYSTEM_ACCOUNTS);
   const admin2Preset = SYSTEM_ACCOUNTS.find((a) => a.id === 'usr-admin-2');
-  const accounts =
-    admin2Preset && !rawAccounts.some((a) => a.id === 'usr-admin-2')
-      ? [...rawAccounts, admin2Preset]
-      : rawAccounts;
+  const accounts = useMemo(
+    () =>
+      admin2Preset && !rawAccounts.some((a) => a.id === 'usr-admin-2')
+        ? [...rawAccounts, admin2Preset]
+        : rawAccounts,
+    [rawAccounts, admin2Preset]
+  );
   const [groups, setGroups] = useCachedState<UserGroup[]>('userGroups', DEFAULT_USER_GROUPS);
   const [processPhases, setProcessPhases] = useCachedState<ProcessPhaseConfig[]>('processPhases', DEFAULT_PROCESS_PHASES);
   const [currentUser, setCurrentUser] = useCachedState<UserAccount | null>('currentUser', null);
@@ -352,7 +356,130 @@ export function App() {
     setUoms(INITIAL_UOMS);
     setFuturePrices(INITIAL_FUTURE_PRICES);
     setProjectWorkspaces({});
+    void resetServerState();
   };
+
+  // Sync core ERP state with Express /api/state (MSSQL + persistent fallback) while keeping localStorage cache
+  const apiHydratedRef = useRef(false);
+  const lastSyncedJsonRef = useRef<Record<string, string>>({});
+  const lastLocalEditAtRef = useRef<number>(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    const applyRemoteState = (remote: Record<string, unknown>) => {
+      const apply = <T,>(key: string, setter: React.Dispatch<React.SetStateAction<T>>) => {
+        if (Object.prototype.hasOwnProperty.call(remote, key) && remote[key] !== undefined) {
+          const val = remote[key] as T;
+          const serialized = JSON.stringify(val);
+          if (lastSyncedJsonRef.current[key] !== serialized) {
+            lastSyncedJsonRef.current[key] = serialized;
+            setter(val);
+          }
+        }
+      };
+      apply('boqDocs', setBoqDocs);
+      apply('pqtos', setPqtos);
+      apply('prs', setPrs);
+      apply('pos', setPos);
+      apply('receivings', setReceivings);
+      apply('withdrawals', setWithdrawals);
+      apply('stock', setStock);
+      apply('transfers', setTransfers);
+      apply('vendors', setVendors);
+      apply('itemMaster', setItemMaster);
+      apply('futurePrices', setFuturePrices);
+      apply('warehouses', setWarehouses);
+      apply('uoms', setUoms);
+      apply('projects', setProjects);
+      apply('accounts', setAccounts);
+      apply('groups', setGroups);
+      apply('config', setConfig);
+      apply('smtpConfig', setSmtpConfig);
+      apply('logs', setLogs);
+    };
+
+    (async () => {
+      const remote = await fetchServerState();
+      if (cancelled) return;
+      if (remote) applyRemoteState(remote);
+      apiHydratedRef.current = true;
+    })();
+
+    const pollTimer = window.setInterval(async () => {
+      if (!apiHydratedRef.current) return;
+      if (Date.now() - lastLocalEditAtRef.current < 2000) return;
+      const remote = await fetchServerState();
+      if (cancelled || !remote) return;
+      if (Date.now() - lastLocalEditAtRef.current < 2000) return;
+      applyRemoteState(remote);
+    }, 10000);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(pollTimer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!apiHydratedRef.current) return;
+    lastLocalEditAtRef.current = Date.now();
+    const entries: Array<[string, unknown]> = [
+      ['boqDocs', boqDocs],
+      ['pqtos', pqtos],
+      ['prs', prs],
+      ['pos', pos],
+      ['receivings', receivings],
+      ['withdrawals', withdrawals],
+      ['stock', stock],
+      ['transfers', transfers],
+      ['vendors', vendors],
+      ['itemMaster', itemMaster],
+      ['futurePrices', futurePrices],
+      ['warehouses', warehouses],
+      ['uoms', uoms],
+      ['projects', projects],
+      ['accounts', accounts],
+      ['groups', groups],
+      ['config', config],
+      ['smtpConfig', smtpConfig],
+      ['logs', logs],
+    ];
+    const timer = window.setTimeout(() => {
+      for (const [key, val] of entries) {
+        try {
+          const serialized = JSON.stringify(val);
+          if (lastSyncedJsonRef.current[key] !== serialized) {
+            lastSyncedJsonRef.current[key] = serialized;
+            void saveServerStateKey(key, val);
+          }
+        } catch {
+          // ignore serialization errors
+        }
+      }
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [
+    boqDocs,
+    pqtos,
+    prs,
+    pos,
+    receivings,
+    withdrawals,
+    stock,
+    transfers,
+    vendors,
+    itemMaster,
+    futurePrices,
+    warehouses,
+    uoms,
+    projects,
+    accounts,
+    groups,
+    config,
+    smtpConfig,
+    logs,
+  ]);
 
   // Navigation context
   const [selectedPqtoForPr, setSelectedPqtoForPr] = useState<string | undefined>(undefined);
