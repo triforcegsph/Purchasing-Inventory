@@ -1663,6 +1663,7 @@ export function App() {
                   pqtos={pqtos}
                   prs={visiblePrs}
                   setPrs={setPrs}
+                  itemMaster={itemMaster}
                   config={config}
                   activeRole={activeRole}
                   requesterName={currentFullName}

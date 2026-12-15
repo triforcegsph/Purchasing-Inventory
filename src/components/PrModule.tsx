@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import type {
   FileAttachment,
+  ItemMasterRecord,
   PqtoRecord,
   PrLineItem,
   PrRecord,
@@ -59,6 +60,7 @@ interface PrModuleProps {
   pqtos: PqtoRecord[];
   prs: PrRecord[];
   setPrs: React.Dispatch<React.SetStateAction<PrRecord[]>>;
+  itemMaster?: ItemMasterRecord[];
   config: RequiredFieldConfig;
   activeRole: UserRole;
   requesterName?: string;
@@ -77,6 +79,7 @@ export function PrModule({
   pqtos,
   prs,
   setPrs,
+  itemMaster = [],
   config,
   activeRole,
   requesterName = 'Engr. John Doe',
@@ -836,6 +839,7 @@ export function PrModule({
           pr={editingPr}
           pqto={editingPrPqto}
           preselected={[]}
+          itemMaster={itemMaster}
           blockExceedPqto={config.blockExceedPqto}
           onSave={(items, addedCount) => {
             const nextStatus: PrRecord['status'] = editingPr.status === 'Rejected' ? 'Draft' : editingPr.status;

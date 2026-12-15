@@ -675,6 +675,7 @@ export function PqtoModule({
           pr={editingPr}
           pqto={activePqto}
           preselected={activePqto.items.filter((it) => selectedLines.includes(it.boqItemId))}
+          itemMaster={itemMaster}
           blockExceedPqto={blockExceedPqto}
           onSave={handleSavePr}
           onClose={() => setEditingPrId(null)}
