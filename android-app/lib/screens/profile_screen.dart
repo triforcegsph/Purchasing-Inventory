@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../core/network/api_client.dart';
 import '../core/theme/app_theme.dart';
 import '../providers/auth_provider.dart';
 import '../providers/erp_provider.dart';
@@ -192,11 +193,38 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  ActionChip(
+                    avatar: const Icon(Icons.public, size: 15, color: AppColors.primaryBlue),
+                    label: const Text('Mobile Data / Outside', style: TextStyle(fontSize: 11.5)),
+                    onPressed: () {
+                      setState(() {
+                        _urlCtrl.text = ApiClient.outsideOfficeUrl;
+                        _connStatus = null;
+                      });
+                    },
+                  ),
+                  ActionChip(
+                    avatar: const Icon(Icons.wifi, size: 15, color: AppColors.indigo),
+                    label: const Text('Office Wi-Fi / LAN', style: TextStyle(fontSize: 11.5)),
+                    onPressed: () {
+                      setState(() {
+                        _urlCtrl.text = ApiClient.officeLanUrl;
+                        _connStatus = null;
+                      });
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
               TextField(
                 controller: _urlCtrl,
                 decoration: const InputDecoration(
                   labelText: 'API Base URL',
-                  hintText: 'http://10.0.2.2:4000',
+                  hintText: ApiClient.outsideOfficeUrl,
                 ),
               ),
               const SizedBox(height: 8),

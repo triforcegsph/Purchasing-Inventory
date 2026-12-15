@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../core/network/api_client.dart';
 import '../core/theme/app_theme.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/enterprise_widgets.dart';
@@ -49,15 +50,42 @@ class _LoginScreenState extends State<LoginScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'Set the Purchasing & Inventory backend URL. Use http://10.0.2.2:4000 for Android Emulator or http://<LAN-IP>:4000 for a physical Android device.',
+                'Choose a server preset below or enter a custom backend URL.',
                 style: TextStyle(fontSize: 12, color: AppColors.textMuted),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  ActionChip(
+                    avatar: const Icon(Icons.public, size: 15, color: AppColors.primaryBlue),
+                    label: const Text('Mobile Data / Outside', style: TextStyle(fontSize: 11)),
+                    onPressed: () {
+                      setDialogState(() {
+                        controller.text = ApiClient.outsideOfficeUrl;
+                        testStatus = null;
+                      });
+                    },
+                  ),
+                  ActionChip(
+                    avatar: const Icon(Icons.wifi, size: 15, color: AppColors.indigo),
+                    label: const Text('Office Wi-Fi / LAN', style: TextStyle(fontSize: 11)),
+                    onPressed: () {
+                      setDialogState(() {
+                        controller.text = ApiClient.officeLanUrl;
+                        testStatus = null;
+                      });
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
               TextField(
                 controller: controller,
                 decoration: const InputDecoration(
                   labelText: 'API Base URL',
-                  hintText: 'http://192.168.1.100:4000',
+                  hintText: ApiClient.outsideOfficeUrl,
                 ),
                 keyboardType: TextInputType.url,
               ),

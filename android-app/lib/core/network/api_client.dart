@@ -19,12 +19,15 @@ class ApiException implements Exception {
 }
 
 class ApiClient {
-  /// Default Android Emulator loopback to host machine Express server (port 4000).
-  /// Configurable in-app on Login and Profile screens for physical Android devices on LAN.
+  static const String officeLanUrl = 'http://192.168.100.200:4000';
+  static const String outsideOfficeUrl = 'https://arrival-row-scale-par.trycloudflare.com';
+
+  /// Default API base URL. Works on both Mobile Data & Office Wi-Fi via Cloudflare HTTPS,
+  /// with one-tap switching to Office Wi-Fi LAN (http://192.168.100.200:4000) in-app.
   static String get defaultBaseUrl {
     const defined = String.fromEnvironment('API_BASE_URL');
     if (defined.isNotEmpty) return defined;
-    return kIsWeb ? 'http://localhost:4000' : 'http://10.0.2.2:4000';
+    return kIsWeb ? 'http://localhost:4000' : outsideOfficeUrl;
   }
 
   String _baseUrl = defaultBaseUrl;
