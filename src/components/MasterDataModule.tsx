@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   Building2,
+  CalendarClock,
   Database,
   Download,
   FileBarChart2,
@@ -9,9 +10,12 @@ import {
   Plus,
   Ruler,
   Search,
+  Trash2,
   Warehouse,
 } from 'lucide-react';
 import type {
+  FuturePriceRule,
+  ItemMasterRecord,
   ProjectDefinition,
   UomMasterRecord,
   VendorRecord,
@@ -22,6 +26,7 @@ import { exportRowsToExcel } from '../utils/exportCsv';
 import { SummaryReportModal } from './SharedUI';
 import { ColumnResizer } from './ResizableColumns';
 import { useColumnWidths } from '../utils/useColumnWidths';
+import { LiveTypeAhead, type TypeAheadOption } from './workflow/LiveTypeAhead';
 
 const MDR_ITEM_DEFAULTS: Record<string, number> = {
   code: 130,
@@ -58,7 +63,19 @@ const MDR_WH_DEFAULTS: Record<string, number> = {
 };
 const MDR_WH_KEYS = Object.keys(MDR_WH_DEFAULTS);
 
-type MasterTab = 'items' | 'vendors' | 'warehouses' | 'projects';
+const MDR_PRICE_DEFAULTS: Record<string, number> = {
+  code: 125,
+  desc: 250,
+  vendor: 190,
+  effDate: 115,
+  price: 115,
+  status: 135,
+  remarks: 185,
+  action: 70,
+};
+const MDR_PRICE_KEYS = Object.keys(MDR_PRICE_DEFAULTS);
+
+type MasterTab = 'items' | 'vendors' | 'warehouses' | 'projects' | 'pricing';
 
 interface MasterDataModuleProps {
   stock: WarehouseStock[];
@@ -71,6 +88,9 @@ interface MasterDataModuleProps {
   setProjects: React.Dispatch<React.SetStateAction<ProjectDefinition[]>>;
   uoms: UomMasterRecord[];
   setUoms: React.Dispatch<React.SetStateAction<UomMasterRecord[]>>;
+  itemMaster?: ItemMasterRecord[];
+  futurePrices?: FuturePriceRule[];
+  setFuturePrices?: React.Dispatch<React.SetStateAction<FuturePriceRule[]>>;
   canEdit: boolean;
   onAddLog: (module: string, docNo: string, action: string, comments: string, spName?: string) => void;
 }
@@ -86,6 +106,9 @@ export function MasterDataModule({
   setProjects,
   uoms,
   setUoms,
+  itemMaster = [],
+  futurePrices = [],
+  setFuturePrices,
   canEdit,
   onAddLog,
 }: MasterDataModuleProps) {
@@ -98,6 +121,20 @@ export function MasterDataModule({
   const itemCols = useColumnWidths('mdr-items', MDR_ITEM_DEFAULTS);
   const vndCols = useColumnWidths('mdr-vendors', MDR_VND_DEFAULTS);
   const whCols = useColumnWidths('mdr-warehouses', MDR_WH_DEFAULTS);
+  const priceCols = useColumnWidths('mdr-pricing', MDR_PRICE_DEFAULTS);
+
+  // Future Pricing state
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const [priceSimDate, setPriceSimDate] = useState(todayIso);
+  const [fpItemQuery, setFpItemQuery] = useState('');
+  const [fpItemCode, setFpItemCode] = useState('');
+  const [fpDesc, setFpDesc] = useState('');
+  const [fpUom, setFpUom] = useState('PC/s');
+  const [fpVendor, setFpVendor] = useState('');
+  const [fpPrice, setFpPrice] = useState('');
+  const [fpCurrency, setFpCurrency] = useState<'PHP' | 'USD'>('PHP');
+  const [fpEffDate, setFpEffDate] = useState(todayIso);
+  const [fpRemarks, setFpRemarks] = useState('');
 
   // Add Item Master form state
   const [showAddItem, setShowAddItem] = useState(false);
@@ -447,6 +484,24 @@ export function MasterDataModule({
         }),
       };
     }
+    if (activeTab === 'pricing') {
+      return {
+        filename: 'master-future-pricing.xlsx',
+        sheet: 'Future Pricing',
+        title: 'Future Pricing & Effective Price Book',
+        headers: ['Item Code', 'Description', 'UOM', 'Vendor', 'Effective Date', 'Unit Price', 'Currency', 'Remarks'],
+        rows: futurePrices.map((fp) => [
+          fp.itemCode,
+          fp.description,
+          fp.uom,
+          fp.vendorName || 'All Vendors',
+          fp.effectiveDate,
+          fp.unitPrice,
+          fp.currency,
+          fp.remarks || '—',
+        ]),
+      };
+    }
     return {
       filename: 'master-projects-uoms.xlsx',
       sheet: 'Projects',
@@ -454,7 +509,7 @@ export function MasterDataModule({
       headers: ['Project Code', 'Project Name', 'Job No.', 'Cost Center', 'Status'],
       rows: projects.map((p) => [p.code, p.name, p.jobNo, p.costCenter || '—', p.status || 'Active']),
     };
-  }, [activeTab, filteredItems, filteredVendors, filteredWarehouses, stock, projects]);
+  }, [activeTab, filteredItems, filteredVendors, filteredWarehouses, stock, projects, futurePrices]);
 
   const activeVendorsCount = vendors.filter((v) => v.status === 'Active').length;
   const activeWarehousesCount = warehouses.filter((w) => w.status === 'Active').length;
@@ -535,6 +590,7 @@ export function MasterDataModule({
                 { id: 'items', label: `Item Master (${stock.length})`, icon: Package },
                 { id: 'vendors', label: `Suppliers (${vendors.length})`, icon: Building2 },
                 { id: 'warehouses', label: `Warehouses (${warehouses.length})`, icon: Warehouse },
+                { id: 'pricing', label: `Future Pricing (${futurePrices.length})`, icon: CalendarClock },
                 { id: 'projects', label: `Projects & UOMs`, icon: FolderKanban },
               ] as const
             ).map((t) => {
@@ -1213,6 +1269,290 @@ export function MasterDataModule({
                 </tbody>
               </table>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 5: FUTURE PRICING (SUNSYSTEMS EFFECTIVE-DATED PRICE BOOK) */}
+      {activeTab === 'pricing' && (
+        <div className="bg-white border border-[#cfd5dc] rounded-[2px] p-3 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="text-xs font-bold uppercase text-[#1f2328]">
+                Future Pricing — Effective-Dated Price Book (SunSystems Style)
+              </div>
+              <div className="text-[11px] text-[#5c646d]">
+                Schedule future unit prices by Item Code, Vendor, and Effective Date. Purchase Orders automatically pick the latest active price on or before the PO date.
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5 text-xs">
+              <span className="text-[11px] font-semibold text-[#5c646d]">Simulate PO Date:</span>
+              <input
+                type="date"
+                value={priceSimDate}
+                onChange={(e) => setPriceSimDate(e.target.value)}
+                className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white font-mono"
+              />
+            </div>
+          </div>
+
+          {canEdit && setFuturePrices && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const code = fpItemCode.trim().toUpperCase();
+                const priceNum = Number(fpPrice);
+                if (!code || !fpDesc.trim() || !(priceNum > 0) || !fpEffDate) return;
+                const rule: FuturePriceRule = {
+                  id: `fp-${Date.now()}`,
+                  itemCode: code,
+                  description: fpDesc.trim(),
+                  uom: fpUom || 'PC/s',
+                  vendorName: fpVendor || undefined,
+                  unitPrice: priceNum,
+                  currency: fpCurrency,
+                  effectiveDate: fpEffDate,
+                  remarks: fpRemarks.trim() || undefined,
+                  createdBy: 'Master Data Admin',
+                  createdAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
+                };
+                setFuturePrices((prev) => [rule, ...prev]);
+                onAddLog(
+                  'Master Data',
+                  code,
+                  'Future Price Scheduled',
+                  `${fpCurrency} ${priceNum.toLocaleString()} effective ${fpEffDate}${fpVendor ? ` (${fpVendor})` : ' (All Vendors)'}`
+                );
+                setFpItemQuery('');
+                setFpItemCode('');
+                setFpDesc('');
+                setFpPrice('');
+                setFpRemarks('');
+                notify(`Scheduled ${fpCurrency} ${priceNum.toLocaleString()} for ${code} effective ${fpEffDate}.`);
+              }}
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2 p-2.5 bg-[#f4f8ff] border border-[#b3d1ff] rounded-[2px]"
+            >
+              <div className="lg:col-span-2">
+                <LiveTypeAhead
+                  value={fpItemQuery}
+                  onChange={(val) => {
+                    setFpItemQuery(val);
+                    const trimmed = val.trim().toLowerCase();
+                    if (!trimmed) {
+                      setFpItemCode('');
+                      setFpDesc('');
+                      return;
+                    }
+                    const found = itemMaster.find(
+                      (m) =>
+                        m.itemCode.toLowerCase() === trimmed ||
+                        `${m.itemCode} — ${m.description}`.toLowerCase() === trimmed
+                    );
+                    if (found) {
+                      setFpItemCode(found.itemCode);
+                      setFpDesc(found.description);
+                      setFpUom(found.uom || 'PC/s');
+                    }
+                  }}
+                  onSelectOption={(opt) => {
+                    const found = itemMaster.find((m) => m.id === opt.value);
+                    if (found) {
+                      setFpItemQuery(`${found.itemCode} — ${found.description}`);
+                      setFpItemCode(found.itemCode);
+                      setFpDesc(found.description);
+                      setFpUom(found.uom || 'PC/s');
+                    }
+                  }}
+                  placeholder="Select Item Code / Desc *"
+                  options={itemMaster
+                    .filter((m) => m.status === 'Active')
+                    .map(
+                      (m): TypeAheadOption => ({
+                        value: m.id,
+                        label: `${m.itemCode} — ${m.description}`,
+                        sublabel: `UOM: ${m.uom}`,
+                        category: m.category,
+                        keywords: [m.itemCode, m.description],
+                      })
+                    )}
+                  inputClassName="h-7 text-xs bg-white"
+                />
+              </div>
+              <div>
+                <LiveTypeAhead
+                  value={fpVendor}
+                  onChange={(val) => setFpVendor(val === 'All Vendors (General)' ? '' : val)}
+                  onSelectOption={(opt) =>
+                    setFpVendor(opt.value === '__ALL__' ? '' : opt.value)
+                  }
+                  allowManual
+                  placeholder="All Vendors (or pick supplier)..."
+                  options={[
+                    {
+                      value: '__ALL__',
+                      label: 'All Vendors (General)',
+                      sublabel: 'Applies to every supplier',
+                      category: 'Scope',
+                    },
+                    ...vendors
+                      .filter((v) => v.status === 'Active')
+                      .map((v) => ({
+                        value: v.name,
+                        label: v.name,
+                        sublabel: `${v.vendorCode} · ${v.paymentTerms}`,
+                        category: 'Active Suppliers',
+                        keywords: [v.vendorCode, v.name, v.category],
+                      })),
+                  ]}
+                  inputClassName="h-7 text-xs bg-white"
+                />
+              </div>
+              <input
+                type="date"
+                required
+                value={fpEffDate}
+                onChange={(e) => setFpEffDate(e.target.value)}
+                className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white font-mono"
+                title="Effective Date"
+              />
+              <div className="flex gap-1">
+                <select
+                  value={fpCurrency}
+                  onChange={(e) => setFpCurrency(e.target.value as 'PHP' | 'USD')}
+                  className="w-16 h-7 px-1 text-xs border border-[#b9c0c8] rounded-[2px] bg-white"
+                >
+                  <option value="PHP">PHP</option>
+                  <option value="USD">USD</option>
+                </select>
+                <input
+                  type="number"
+                  required
+                  min={0.01}
+                  step="0.01"
+                  placeholder="Unit Price *"
+                  value={fpPrice}
+                  onChange={(e) => setFpPrice(e.target.value)}
+                  className="flex-1 min-w-0 h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white text-right font-mono"
+                />
+              </div>
+              <input
+                placeholder="Remarks (e.g. Q1 Contract)"
+                value={fpRemarks}
+                onChange={(e) => setFpRemarks(e.target.value)}
+                className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white"
+              />
+              <button
+                type="submit"
+                disabled={!fpItemCode || !fpPrice}
+                className="h-7 px-3 bg-[#0072ed] hover:bg-[#005ec4] disabled:opacity-45 text-white text-xs font-semibold rounded-[2px] cursor-pointer"
+              >
+                + Schedule Price
+              </button>
+            </form>
+          )}
+
+          <div className="overflow-x-auto border border-[#e5e8ec] rounded-[2px]">
+            <table
+              className="text-left border-collapse min-w-full"
+              style={{ tableLayout: 'fixed', width: priceCols.totalWidth(MDR_PRICE_KEYS) }}
+            >
+              <colgroup>{priceCols.colEls(MDR_PRICE_KEYS)}</colgroup>
+              <thead>
+                <tr className="bg-[#f5f7f9] border-b border-[#cfd5dc] text-[10px] uppercase text-[#5c646d]">
+                  {[
+                    ['code', 'Item Code', ''],
+                    ['desc', 'Description', ''],
+                    ['vendor', 'Vendor Scope', ''],
+                    ['effDate', 'Effective Date', ''],
+                    ['price', 'Unit Price', 'text-right'],
+                    ['status', `Status (as of ${priceSimDate})`, ''],
+                    ['remarks', 'Remarks', ''],
+                  ].map(([k, lbl, extra]) => (
+                    <th key={k} className={`relative px-2.5 py-2 font-semibold border-r border-[#e5e8ec] ${extra}`}>
+                      <div className="truncate">{lbl}</div>
+                      <ColumnResizer onMouseDown={priceCols.startResize(k)} />
+                    </th>
+                  ))}
+                  <th className="px-2.5 py-2 font-semibold text-center">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#e5e8ec] text-xs">
+                {[...futurePrices]
+                  .filter(
+                    (fp) =>
+                      !q ||
+                      fp.itemCode.toLowerCase().includes(q) ||
+                      fp.description.toLowerCase().includes(q) ||
+                      (fp.vendorName || '').toLowerCase().includes(q)
+                  )
+                  .sort((a, b) => b.effectiveDate.localeCompare(a.effectiveDate))
+                  .map((fp) => {
+                    const isFuture = fp.effectiveDate > priceSimDate;
+                    const newerActiveExists =
+                      !isFuture &&
+                      futurePrices.some(
+                        (other) =>
+                          other.id !== fp.id &&
+                          other.itemCode === fp.itemCode &&
+                          (other.vendorName || '') === (fp.vendorName || '') &&
+                          other.effectiveDate <= priceSimDate &&
+                          other.effectiveDate > fp.effectiveDate
+                      );
+                    const statusLabel = isFuture
+                      ? 'Scheduled (Future)'
+                      : newerActiveExists
+                      ? 'Superseded'
+                      : 'Active (Current)';
+                    const statusStyle = isFuture
+                      ? 'bg-[#e7f1ff] text-[#004a99] border-[#90c2ff]'
+                      : newerActiveExists
+                      ? 'bg-[#f1f3f5] text-[#6b7280] border-[#d5dbe2]'
+                      : 'bg-[#e6f4ea] text-[#137333] border-[#a8dab5]';
+                    return (
+                      <tr key={fp.id} className="hover:bg-[#f8fafc]">
+                        <td className="px-2.5 py-2 font-mono font-semibold text-[#0072ed]">{fp.itemCode}</td>
+                        <td className="px-2.5 py-2 text-[#1f2328] truncate">{fp.description}</td>
+                        <td className="px-2.5 py-2 text-[#495057] truncate">
+                          {fp.vendorName || <span className="italic text-[#5c646d]">All Vendors</span>}
+                        </td>
+                        <td className="px-2.5 py-2 font-mono text-[#1f2328]">{fp.effectiveDate}</td>
+                        <td className="px-2.5 py-2 text-right font-mono font-semibold text-[#1f2328]">
+                          {fp.currency === 'USD' ? '$' : '₱'}
+                          {fp.unitPrice.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </td>
+                        <td className="px-2.5 py-2">
+                          <span className={`px-1.5 py-0.5 text-[10px] font-semibold rounded-[2px] border ${statusStyle}`}>
+                            {statusLabel}
+                          </span>
+                        </td>
+                        <td className="px-2.5 py-2 text-[#5c646d] truncate">{fp.remarks || '—'}</td>
+                        <td className="px-2.5 py-2 text-center">
+                          {canEdit && setFuturePrices && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setFuturePrices((prev) => prev.filter((x) => x.id !== fp.id));
+                                onAddLog('Master Data', fp.itemCode, 'Future Price Removed', `Removed ${fp.effectiveDate} price rule`);
+                              }}
+                              className="text-[#6b7280] hover:text-[#d5002b] cursor-pointer"
+                              title="Delete price rule"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                {futurePrices.length === 0 && (
+                  <tr>
+                    <td colSpan={8} className="px-3 py-6 text-center text-xs text-[#5c646d]">
+                      No effective-dated price rules configured yet.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
           </div>
         </div>
       )}

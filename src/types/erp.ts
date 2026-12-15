@@ -440,3 +440,17 @@ export interface UomMasterRecord {
   category: 'Count' | 'Length' | 'Weight' | 'Volume' | 'Package';
   status: 'Active' | 'Inactive';
 }
+
+export interface FuturePriceRule {
+  id: string;
+  itemCode: string;
+  description: string;
+  uom: string;
+  vendorName?: string;
+  unitPrice: number;
+  currency: 'PHP' | 'USD';
+  effectiveDate: string; // YYYY-MM-DD
+  remarks?: string;
+  createdBy: string;
+  createdAt: string;
+}

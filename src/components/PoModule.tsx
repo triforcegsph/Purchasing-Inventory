@@ -10,11 +10,13 @@ import {
 } from 'lucide-react';
 import type {
   FileAttachment,
+  FuturePriceRule,
   ItemMasterRecord,
   PoRecord,
   PrRecord,
   RequiredFieldConfig,
   UserRole,
+  VendorRecord,
 } from '../types/erp';
 import { AttachmentCellButton, AttachmentUploader, AttachmentViewerModal, StatusBadge, SummaryReportModal, getPoStageLabel } from './SharedUI';
 import { PoPrintModal } from './PoPrintModal';
@@ -51,6 +53,8 @@ interface PoModuleProps {
   pos: PoRecord[];
   setPos: React.Dispatch<React.SetStateAction<PoRecord[]>>;
   itemMaster?: ItemMasterRecord[];
+  futurePrices?: FuturePriceRule[];
+  vendors?: VendorRecord[];
   config: RequiredFieldConfig;
   activeRole: UserRole;
   initialPrNo?: string;
@@ -66,6 +70,8 @@ export function PoModule({
   pos,
   setPos,
   itemMaster = [],
+  futurePrices = [],
+  vendors = [],
   config,
   activeRole,
   initialPrNo,
@@ -97,16 +103,36 @@ export function PoModule({
   const [rejectError, setRejectError] = useState<string | null>(null);
   const [showSummary, setShowSummary] = useState(false);
   const [unitPrices, setUnitPrices] = useState<Record<string, number>>({});
+  const [orderDate] = useState(() => new Date().toISOString().slice(0, 10));
   const lineCols = useColumnWidths('po-lines', PO_LINE_DEFAULTS);
   const regCols = useColumnWidths('po-register', PO_REG_DEFAULTS);
 
-  const getUnitPrice = (it: PrRecord['items'][number]) => {
-    if (unitPrices[it.id] !== undefined) return unitPrices[it.id];
-    const master = itemMaster.find(
-      (m) => m.itemCode.trim().toUpperCase() === it.itemCode.trim().toUpperCase()
-    );
-    return master?.unitCost !== undefined && master.unitCost > 0 ? master.unitCost : 1200;
+  const resolvePriceInfo = (it: PrRecord['items'][number]) => {
+    const code = it.itemCode.trim().toUpperCase();
+    const matchingRules = futurePrices.filter((fp) => fp.itemCode.trim().toUpperCase() === code);
+    const activeVendorRules = matchingRules
+      .filter((fp) => fp.effectiveDate <= orderDate && fp.vendorName === vendor)
+      .sort((a, b) => b.effectiveDate.localeCompare(a.effectiveDate));
+    const activeGeneralRules = matchingRules
+      .filter((fp) => fp.effectiveDate <= orderDate && !fp.vendorName)
+      .sort((a, b) => b.effectiveDate.localeCompare(a.effectiveDate));
+    const activeRule = activeVendorRules[0] || activeGeneralRules[0];
+    const nextFutureRule = matchingRules
+      .filter((fp) => fp.effectiveDate > orderDate && (!fp.vendorName || fp.vendorName === vendor))
+      .sort((a, b) => a.effectiveDate.localeCompare(b.effectiveDate))[0];
+
+    const master = itemMaster.find((m) => m.itemCode.trim().toUpperCase() === code);
+    const fallback =
+      activeRule?.unitPrice ??
+      (master?.unitCost !== undefined && master.unitCost > 0 ? master.unitCost : 1200);
+    return {
+      price: unitPrices[it.id] !== undefined ? unitPrices[it.id] : fallback,
+      activeRule,
+      nextFutureRule,
+    };
   };
+
+  const getUnitPrice = (it: PrRecord['items'][number]) => resolvePriceInfo(it).price;
   const [printPo, setPrintPo] = useState<PoRecord | null>(null);
   const [viewingAttachments, setViewingAttachments] = useState<{ docNo: string; attachments: FileAttachment[] } | null>(null);
 
@@ -273,6 +299,7 @@ export function PoModule({
               placeholder="Type vendor name..."
               options={Array.from(
                 new Set([
+                  ...vendors.filter((v) => v.status === 'Active').map((v) => v.name),
                   'SteelCore Industrial Supply Corp.',
                   'Metro Valve & Fittings Inc.',
                   'Apex MEPF Hardware Trading',
@@ -327,7 +354,7 @@ export function PoModule({
               </thead>
               <tbody className="divide-y divide-[#d5dbe2]">
                 {selectedPr.items.map((it, idx) => {
-                  const uPrice = getUnitPrice(it);
+                  const { price: uPrice, activeRule, nextFutureRule } = resolvePriceInfo(it);
                   const lineTotal = uPrice * it.requestedQty;
                   return (
                     <tr key={it.id} className={idx % 2 === 1 ? 'bg-[#fafbfd]' : 'bg-white'}>
@@ -348,8 +375,18 @@ export function PoModule({
                               [it.id]: Math.max(0, Number(e.target.value) || 0),
                             }))
                           }
-                          className="w-full px-2 py-1.5 text-right font-mono text-xs font-semibold text-[#004a99] bg-transparent focus:outline-none"
+                          className="w-full px-2 py-1 text-right font-mono text-xs font-semibold text-[#004a99] bg-transparent focus:outline-none"
                         />
+                        {activeRule && (
+                          <div className="px-2 pb-1 text-[9px] text-[#137333] text-right truncate">
+                            Eff. {activeRule.effectiveDate}
+                          </div>
+                        )}
+                        {nextFutureRule && (
+                          <div className="px-2 pb-1 text-[9px] text-[#005ec4] text-right truncate">
+                            Next: ₱{nextFutureRule.unitPrice.toLocaleString()} ({nextFutureRule.effectiveDate})
+                          </div>
+                        )}
                       </td>
                       <td className="px-2.5 py-1.5 text-right font-mono font-semibold text-[#1f2328]">
                         ₱{lineTotal.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}

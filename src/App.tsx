@@ -30,6 +30,7 @@ import {
 import type {
   BoqDocument,
   BoqItem,
+  FuturePriceRule,
   InvoiceRecord,
   ItemMasterRecord,
   ModuleKey,
@@ -60,6 +61,7 @@ import {
   CIVIL_PQTOS,
   INITIAL_ADJUSTMENTS,
   INITIAL_BOQ_ITEMS,
+  INITIAL_FUTURE_PRICES,
   INITIAL_INVOICES,
   INITIAL_LOGS,
   INITIAL_NOTIFICATIONS,
@@ -305,6 +307,10 @@ export function App() {
   const [projects, setProjects] = useCachedState<ProjectDefinition[]>('projects', DEFAULT_PROJECTS);
   const [warehouses, setWarehouses] = useCachedState<WarehouseRecord[]>('warehouses', INITIAL_WAREHOUSES);
   const [uoms, setUoms] = useCachedState<UomMasterRecord[]>('uoms', INITIAL_UOMS);
+  const [futurePrices, setFuturePrices] = useCachedState<FuturePriceRule[]>(
+    'futurePrices',
+    INITIAL_FUTURE_PRICES
+  );
   const [projectWorkspaces, setProjectWorkspaces] = useCachedState<
     Record<string, { boqItems: BoqItem[]; pqtos: PqtoRecord[]; boqStatus: 'Draft' | 'Posted' }>
   >('projectWorkspaces', {});
@@ -343,6 +349,7 @@ export function App() {
     setProjects(DEFAULT_PROJECTS);
     setWarehouses(INITIAL_WAREHOUSES);
     setUoms(INITIAL_UOMS);
+    setFuturePrices(INITIAL_FUTURE_PRICES);
     setProjectWorkspaces({});
   };
 
@@ -1588,6 +1595,8 @@ export function App() {
                   pos={visiblePos}
                   setPos={setPos}
                   itemMaster={itemMaster}
+                  futurePrices={futurePrices}
+                  vendors={vendors}
                   config={config}
                   activeRole={activeRole}
                   initialPrNo={selectedPrForPo}
@@ -1691,6 +1700,9 @@ export function App() {
                   setProjects={setProjects}
                   uoms={uoms}
                   setUoms={setUoms}
+                  itemMaster={itemMaster}
+                  futurePrices={futurePrices}
+                  setFuturePrices={setFuturePrices}
                   canEdit={
                     activeRole === 'Admin' ||
                     activeRole === 'Purchaser' ||
