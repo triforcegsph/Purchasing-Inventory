@@ -853,3 +853,35 @@ export function PipelineStrip({
     </section>
   );
 }
+
+
+/**
+ * ProcuSure brand: the red mark (cropped from the official logo artwork) plus the two-tone wordmark.
+ * The logo file (public/brand/procusure-logo.jpg) is 1344x756 with the mark at roughly x 205-437, y 283-515.
+ * Served from public/ rather than imported, so Node-run tests that load this module don't hit a .jpg import.
+ */
+const PROCUSURE_LOGO_URL = '/brand/procusure-logo.jpg';
+export function BrandLogo({ size = 28, showWordmark = true, className = '' }: { size?: number; showWordmark?: boolean; className?: string }) {
+  const scale = size / 232;
+  return (
+    <span className={`inline-flex items-center gap-2 ${className}`}>
+      <span
+        aria-hidden="true"
+        className="shrink-0 rounded-[3px]"
+        style={{
+          width: size,
+          height: size,
+          backgroundImage: `url(${PROCUSURE_LOGO_URL})`,
+          backgroundSize: `${1344 * scale}px ${756 * scale}px`,
+          backgroundPosition: `${-205 * scale}px ${-283 * scale}px`,
+        }}
+      />
+      {showWordmark && (
+        <span aria-hidden="true" className="font-semibold tracking-tight text-ink whitespace-nowrap" style={{ fontSize: size * 0.6 }}>
+          Procu<span style={{ color: '#c8202f' }}>Sure</span>
+        </span>
+      )}
+      <span className="sr-only">ProcuSure</span>
+    </span>
+  );
+}

@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   AlertTriangle,
-  Building2,
   Lock,
   LogIn,
   ShieldCheck,
@@ -9,6 +8,7 @@ import {
 } from 'lucide-react';
 import type { UserAccount } from '../types/erp';
 import { verifyPassword } from '../utils/passwords';
+import { BrandLogo } from './SharedUI';
 
 export const SYSTEM_ACCOUNTS: UserAccount[] = [
   {
@@ -122,12 +122,7 @@ export function LoginPage({ accounts = SYSTEM_ACCOUNTS, onLogin }: LoginPageProp
       {/* Clean White Top Navbar + Indigo Accent */}
       <header className="bg-white text-ink h-13 px-5 flex items-center justify-between border-b-2 border-brand shadow-xs">
         <div className="flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded-md bg-brand text-white flex items-center justify-center">
-            <Building2 className="w-4 h-4" />
-          </div>
-          <span className="text-xs font-bold text-ink">
-            Purchasing &amp; Inventory System
-          </span>
+          <BrandLogo size={28} />
         </div>
         <span className="text-2xs font-semibold px-2.5 py-1 rounded-full bg-[#eff6ff] text-brand border border-[#bfdbfe]">
           Enterprise Access Portal
@@ -138,8 +133,8 @@ export function LoginPage({ accounts = SYSTEM_ACCOUNTS, onLogin }: LoginPageProp
       <main className="flex-1 flex items-center justify-center p-4">
         <div className="w-full max-w-md bg-white border border-[#dce2ec] rounded-xl shadow-lg p-6 space-y-5">
           <div>
-            <div className="text-2xs font-bold text-brand-strong mb-1">
-              Purchasing &amp; Inventory System
+            <div className="text-2xs font-semibold text-ink-muted mb-1">
+              Procurement &amp; Inventory
             </div>
             <h1 className="text-lg font-bold text-ink">
               System Sign In
@@ -209,7 +204,7 @@ export function LoginPage({ accounts = SYSTEM_ACCOUNTS, onLogin }: LoginPageProp
 
       {/* Footer */}
       <footer className="bg-[#dfe3e8] border-t border-line px-4 py-1.5 text-2xs text-ink-muted flex items-center justify-between">
-        <span>Purchasing &amp; Inventory System</span>
+        <span>ProcuSure — Procurement &amp; Inventory</span>
         <span className="font-mono">RBAC Enabled</span>
       </footer>
     </div>

@@ -109,6 +109,7 @@ import { canAccessSite, getUserSites } from './utils/sites';
 import { MasterDataModule } from './components/MasterDataModule';
 import { sendSmtpEmail } from './utils/smtpClient';
 import { nextDocNo } from './utils/docNumbers';
+import { BrandLogo } from './components/SharedUI';
 import { canResetData, formatLocalTimestamp, formatLogActor } from './utils/audit';
 import { migrateAccountPasswords, withoutSecrets } from './utils/passwords';
 import {
@@ -1161,12 +1162,7 @@ export function App() {
 
             {/* Brand Title */}
             <div className="flex items-center gap-2 min-w-0 shrink-0">
-              <span className="w-2.5 h-2.5 rounded-full bg-brand shrink-0" />
-              <span className="text-xs font-bold text-ink whitespace-nowrap">
-                <span className="sm:hidden">P&amp;I System</span>
-                <span className="hidden sm:inline 2xl:hidden">Purchasing &amp; Inventory</span>
-                <span className="hidden 2xl:inline">Purchasing &amp; Inventory System</span>
-              </span>
+              <BrandLogo size={26} />
             </div>
 
             {/* Global Search + Command Palette Trigger */}
