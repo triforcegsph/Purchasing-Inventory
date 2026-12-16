@@ -17,6 +17,8 @@ import {
   Menu,
   PackageCheck,
   PackageMinus,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
   RotateCcw,
   Route,
@@ -104,6 +106,9 @@ import { buildInitialItemMaster } from './utils/itemMaster';
 import { canAccessSite, getUserSites } from './utils/sites';
 import { MasterDataModule } from './components/MasterDataModule';
 import { sendSmtpEmail } from './utils/smtpClient';
+import { nextDocNo } from './utils/docNumbers';
+import { canResetData, formatLocalTimestamp, formatLogActor } from './utils/audit';
+import { migrateAccountPasswords, withoutSecrets } from './utils/passwords';
 
 interface NavGroup {
   group: string;
@@ -117,44 +122,44 @@ interface NavGroup {
 
 const NAV_GROUPS: NavGroup[] = [
   {
-    group: 'Overview',
+    group: 'Workspace',
     items: [
       { key: 'dashboard', code: 'DASH', label: 'Dashboard', icon: LayoutDashboard },
     ],
   },
   {
-    group: 'Project & Take-Off',
+    group: 'Project Management',
     items: [
       { key: 'boq', code: 'BOQ', label: 'Bill of Quantities', icon: FileSpreadsheet },
-      { key: 'pqto', code: 'PQTO', label: 'Project Qty Take-Off', icon: Calculator },
+      { key: 'pqto', code: 'PQTO', label: 'Project Quantity Take-Off', icon: Calculator },
     ],
   },
   {
-    group: 'Purchasing Management',
+    group: 'Procurement',
     items: [
-      { key: 'pr', code: 'PR', label: 'Purchase Requisition', icon: ClipboardList },
+      { key: 'pr', code: 'PR', label: 'Purchase Requisitions', icon: ClipboardList },
       // { key: 'rfq', code: 'RFQ', label: 'Vendors & RFQ', icon: Search },
-      { key: 'po', code: 'PO', label: 'Purchase Order', icon: ShoppingCart },
+      { key: 'po', code: 'PO', label: 'Purchase Orders', icon: ShoppingCart },
       // { key: 'invoices', code: 'AP', label: 'AP Invoices (3-Way)', icon: FilePlus2 },
+      { key: 'tracking', code: 'TRK', label: 'End-to-End Tracking', icon: Route },
     ],
   },
   {
     group: 'Inventory & Warehouse',
     items: [
       { key: 'items', code: 'ITM', label: 'Item Master', icon: Boxes },
-      { key: 'receiving', code: 'RCV', label: 'Receiving (DR)', icon: PackageCheck },
+      { key: 'receiving', code: 'RCV', label: 'Receiving', icon: PackageCheck },
       { key: 'withdrawal', code: 'WD', label: 'Withdrawal', icon: PackageMinus },
       { key: 'transfers', code: 'OTH', label: 'Transfers & Rules', icon: ArrowLeftRight },
     ],
   },
   {
-    group: 'Tracking & Audit',
+    group: 'Administration',
     items: [
-      { key: 'tracking', code: 'TRK', label: 'End-to-End Tracking', icon: Route },
       { key: 'masterdata', code: 'MDR', label: 'Master Data', icon: Database },
       { key: 'workflow', code: 'WFL', label: 'Process Designer', icon: GitFork },
       { key: 'logs', code: 'LOG', label: 'Transaction Logs', icon: History },
-      { key: 'users', code: 'USR', label: 'User Manager', icon: Users },
+      { key: 'users', code: 'USR', label: 'User Management', icon: Users },
     ],
   },
 ];
@@ -218,16 +223,30 @@ export function App() {
   const [groups, setGroups] = useCachedState<UserGroup[]>('userGroups', DEFAULT_USER_GROUPS);
   const [processPhases, setProcessPhases] = useCachedState<ProcessPhaseConfig[]>('processPhases', DEFAULT_PROCESS_PHASES);
   const [currentUser, setCurrentUser] = useCachedState<UserAccount | null>('currentUser', null);
+
+  // Accounts cached before passwords were hashed: replace plaintext with hashes, and keep
+  // password data out of the cached signed-in user.
+  useEffect(() => {
+    if (rawAccounts.some((a) => a.password !== undefined)) {
+      migrateAccountPasswords(rawAccounts).then(setAccounts);
+    }
+  }, [rawAccounts, setAccounts]);
+  useEffect(() => {
+    if (currentUser && (currentUser.password !== undefined || currentUser.passwordHash !== undefined)) {
+      setCurrentUser(withoutSecrets(currentUser));
+    }
+  }, [currentUser, setCurrentUser]);
   const [activeModule, setActiveModule] = useCachedState<ModuleKey>('activeModule', 'boq');
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+  const [navSearch, setNavSearch] = useState('');
   const [funcJump, setFuncJump] = useState('');
   const [businessUnit, setBusinessUnit] = useCachedState<string>('businessUnit', 'PROJ-TWRB');
   const [showNotifs, setShowNotifs] = useState(false);
   const [trackingQuery, setTrackingQuery] = useState('');
   const [showCommandPalette, setShowCommandPalette] = useState(false);
-  const [favoriteModules, setFavoriteModules] = useCachedState<ModuleKey[]>('favoriteModules', ['dashboard', 'pr', 'tracking']);
+  const [favoriteModules, setFavoriteModules] = useCachedState<ModuleKey[]>('favoriteModules', ['pr', 'tracking']);
   const [recentDocs, setRecentDocs] = useCachedState<string[]>('recentDocs', []);
 
   useEffect(() => {
@@ -354,6 +373,16 @@ export function App() {
     setProjectWorkspaces({});
   };
 
+  /** Admin-only, typed confirmation: wiping every record must never be a single accidental click. */
+  const handleConfirmedReset = () => {
+    if (!canResetData(activeRole)) return;
+    const typed = window.prompt(
+      'This permanently erases ALL data stored in this browser (BOQ, PQTO, PRs, POs, receiving, stock, logs, users) and restores the default test data.\n\nType RESET to continue.'
+    );
+    if (typed?.trim() !== 'RESET') return;
+    handleResetDemoDb();
+  };
+
   // Navigation context
   const [selectedPqtoForPr, setSelectedPqtoForPr] = useState<string | undefined>(undefined);
   const [selectedPrForPo, setSelectedPrForPo] = useState<string | undefined>(undefined);
@@ -460,7 +489,7 @@ export function App() {
   };
 
   const handleLogin = (account: UserAccount) => {
-    setCurrentUser(account);
+    setCurrentUser(withoutSecrets(account));
     const userSites = getUserSites(account);
     if (userSites && !userSites.includes(businessUnit) && userSites[0]) {
       setBusinessUnit(userSites[0]);
@@ -473,12 +502,12 @@ export function App() {
         ? grp.allowedModules
         : ROLE_MODULES[account.role];
     setActiveModule(mods.includes(defaultMod) ? defaultMod : mods[0]);
-    addLog('System', account.role, 'User Signed In', `${account.fullName} (${account.username}) logged in.`);
+    addLog('System', account.role, 'User Signed In', `${account.fullName} (${account.username}) logged in.`, '', account);
   };
 
   const handleLogout = () => {
     if (currentUser) {
-      addLog('System', currentUser.role, 'User Signed Out', `${currentUser.fullName} signed out.`);
+      addLog('System', currentUser.role, 'User Signed Out', `${currentUser.fullName} signed out.`, '', liveUser ?? currentUser);
     }
     setCurrentUser(null);
   };
@@ -555,11 +584,19 @@ export function App() {
     }
   };
 
-  const addLog = (module: string, docNo: string, action: string, comments: string, spName = 'SP-MECH-ALPHA') => {
+  const addLog = (
+    module: string,
+    docNo: string,
+    action: string,
+    comments: string,
+    spName = '',
+    actor?: { fullName: string; role: UserRole }
+  ) => {
+    const who = actor ?? liveUser;
     const entry: TransactionLog = {
       id: `log-${Date.now()}-${Math.random()}`,
-      timestamp: new Date().toISOString().slice(0, 19).replace('T', ' '),
-      adminOrUser: `${activeRole} (Admin)`,
+      timestamp: formatLocalTimestamp(),
+      adminOrUser: who ? formatLogActor(who) : 'System',
       spName,
       module,
       docNo,
@@ -909,9 +946,9 @@ export function App() {
         }
       }}
     >
-      <div className="min-h-screen flex flex-col bg-[#f5f7fb] text-[#1e293b]">
-        {/* Clean Light Top Masthead */}
-        <header className="bg-white text-[#1e293b] h-13 flex items-center justify-between px-4 border-b border-[#dce2ec] sticky top-0 z-40 shadow-xs">
+      <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+        {/* Modern Enterprise Top Navigation */}
+        <header className="bg-white/95 backdrop-blur-sm text-slate-900 h-14 flex items-center justify-between px-4 border-b border-slate-200 sticky top-0 z-40">
           <div className="flex items-center gap-3">
             {/* Desktop sidebar toggle / Mobile drawer toggle */}
             <button
@@ -930,28 +967,29 @@ export function App() {
             </button>
 
             {/* Brand Title */}
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#2c3e96] shrink-0" />
-              <span className="text-xs font-bold tracking-wide uppercase text-[#1e293b] truncate">
+            <div className="flex items-center gap-2 min-w-0 shrink-0">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#244A73] shrink-0" />
+              <span className="text-xs font-bold tracking-wide uppercase text-[#202B38] whitespace-nowrap">
                 <span className="sm:hidden">P&amp;I System</span>
-                <span className="hidden sm:inline">Purchasing &amp; Inventory System</span>
+                <span className="hidden sm:inline xl:hidden">Purchasing &amp; Inventory</span>
+                <span className="hidden xl:inline">Purchasing &amp; Inventory System</span>
               </span>
             </div>
 
             {/* Global Search + Command Palette Trigger */}
-            <form onSubmit={handleFunctionJump} className="hidden md:flex items-center ml-3">
+            <form onSubmit={handleFunctionJump} className="hidden md:flex items-center ml-2 shrink-0">
               <div className="relative">
-                <Search className="w-3.5 h-3.5 text-[#64748b] absolute left-2.5 top-1/2 -translate-y-1/2" />
+                <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-2.5 top-1/2 -translate-y-1/2" />
                 <input
                   value={funcJump}
                   onChange={(e) => setFuncJump(e.target.value)}
-                  placeholder="Search module, PR, PO, item..."
-                  className="w-64 pl-8 pr-12 py-1.5 text-xs bg-[#f8fafc] border border-[#cbd5e1] rounded-md text-[#1e293b] placeholder:text-[#94a3b8] focus:outline-none focus:border-[#1976d2]"
+                  placeholder="Search module, PR, PO..."
+                  className="w-48 xl:w-64 pl-8 pr-11 py-1.5 text-xs bg-[#F4F6F8] border border-[#E2E7ED] rounded-md text-[#202B38] placeholder:text-[#64748B] focus:outline-none focus:border-[#244A73]"
                 />
                 <button
                   type="button"
                   onClick={() => setShowCommandPalette(true)}
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 text-[10px] font-mono text-[#64748b] bg-white border border-[#cbd5e1] rounded hover:bg-[#f1f5f9] cursor-pointer"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 text-[10px] font-mono text-[#64748B] bg-white border border-[#E2E7ED] rounded hover:bg-[#F4F6F8] cursor-pointer"
                   title="Open Command Palette (Ctrl+K / Cmd+K)"
                 >
                   ⌘K
@@ -960,36 +998,38 @@ export function App() {
             </form>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2">
-            {/* View All My Requests Button (Desktop/Tablet; on Mobile it's in Bottom Bar & Drawer) */}
+          <div className="flex items-center gap-1.5 lg:gap-2.5 shrink-0">
+            {/* Secondary action: My Requests */}
             <button
               type="button"
               onClick={() => setShowMyRequestsModal(true)}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#f8fafc] hover:bg-[#eef2f6] text-[#1e293b] border border-[#cbd5e1] text-xs font-semibold rounded-md cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[#64748B] hover:text-[#202B38] hover:bg-[#F4F6F8] text-[13px] font-medium rounded-md cursor-pointer transition-colors whitespace-nowrap shrink-0"
               title="View all submitted requests (PR, WD, PO) in one place"
             >
-              <ClipboardList className="w-3.5 h-3.5 text-[#1976d2]" />
+              <ClipboardList className="w-4 h-4 shrink-0" />
               <span>My Requests ({visiblePrs.length + visibleWithdrawals.length + visiblePos.length})</span>
             </button>
 
-            {/* Quick New Request Form Button (Desktop/Tablet; on Mobile it's the center Bottom Bar action) */}
+            {/* Primary action: New Request */}
             <button
               type="button"
               onClick={() => setShowNewRequestChooser(true)}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#1976d2] hover:bg-[#1565c0] text-white text-xs font-semibold rounded-md cursor-pointer shadow-xs"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#244A73] hover:bg-[#1E354D] text-white text-[13px] font-semibold rounded-md cursor-pointer transition-colors whitespace-nowrap shrink-0"
               title="Start New Request from BOQ (create PR or add to existing PR)"
             >
-              <FilePlus2 className="w-3.5 h-3.5" />
+              <FilePlus2 className="w-4 h-4 shrink-0" />
               <span>New Request</span>
             </button>
 
-            {/* Project / Business Unit Selector */}
-            <div className="hidden sm:flex items-center gap-1.5 bg-[#f8fafc] px-2.5 py-1 border border-[#cbd5e1] rounded-md text-xs">
-              <span className="text-[#64748b]">Project:</span>
+            <div className="hidden md:block h-5 w-px bg-[#E2E7ED] shrink-0" />
+
+            {/* Context: Project Selector */}
+            <div className="hidden sm:flex items-center gap-1 text-[13px] whitespace-nowrap shrink-0">
+              <span className="text-[#64748B] hidden xl:inline">Project:</span>
               <select
                 value={businessUnit}
                 onChange={(e) => handleProjectChange(e.target.value)}
-                className="bg-transparent text-[#1e293b] font-semibold focus:outline-none cursor-pointer"
+                className="bg-transparent text-[#202B38] font-semibold focus:outline-none cursor-pointer py-1 pr-1 max-w-[155px] xl:max-w-[210px] truncate"
               >
                 {projects
                   .filter(
@@ -1008,51 +1048,35 @@ export function App() {
                     setShowNewProjectModal(true);
                   }}
                   title="Create a new project (Admin only)"
-                  className="inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-[#eff6ff] hover:bg-[#dbeafe] text-[#1976d2] border border-[#bfdbfe] rounded text-[11px] font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[#244A73] hover:bg-[#EEF3F8] rounded text-xs font-semibold cursor-pointer whitespace-nowrap"
                 >
-                  <Plus className="w-3 h-3" /> New
+                  <Plus className="w-3.5 h-3.5 shrink-0" /> New
                 </button>
               )}
             </div>
 
-            {/* Logged-In User & Sign Out */}
-            <div className="flex items-center gap-1.5 bg-[#eff6ff] px-2.5 py-1.5 border border-[#bfdbfe] rounded-md text-xs">
-              <UserCheck className="w-3.5 h-3.5 text-[#1976d2]" />
-              <span className="font-semibold text-[#1e3a8a] hidden md:inline">{liveUser.fullName}</span>
-              <span className="text-[10px] font-semibold px-1.5 py-0.2 bg-white text-[#1d4ed8] border border-[#bfdbfe] rounded">
-                {activeRole}
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white hover:bg-[#f8fafc] text-[#475569] border border-[#cbd5e1] rounded-md text-xs font-medium cursor-pointer"
-              title="Sign Out / Switch Account"
-            >
-              <LogOut className="w-3.5 h-3.5 text-[#64748b]" />
-              <span className="hidden sm:inline">Sign Out</span>
-            </button>
+            <div className="hidden md:block h-5 w-px bg-[#E2E7ED] shrink-0" />
 
-            {/* Notifications Bell */}
+            {/* User Controls: Notifications + Profile + Sign Out */}
             <div className="relative">
               <button
                 onClick={() => setShowNotifs((v) => !v)}
-                className="relative p-1.5 rounded-md bg-[#f8fafc] hover:bg-[#eef2f6] border border-[#cbd5e1] cursor-pointer"
+                className="relative p-1.5 rounded-md hover:bg-[#F4F6F8] text-[#64748B] hover:text-[#202B38] cursor-pointer transition-colors"
                 title="Notifications"
               >
-                <Bell className="w-4 h-4 text-[#475569]" />
+                <Bell className="w-4 h-4" />
                 {unreadCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#d5002b] text-white text-[10px] font-bold flex items-center justify-center">
+                  <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#C34D4D] text-white text-[10px] font-bold flex items-center justify-center">
                     {unreadCount}
                   </span>
                 )}
               </button>
 
               {showNotifs && (
-                <div className="absolute right-0 mt-2 w-80 bg-white text-slate-900 rounded-lg shadow-xl border border-[#cfd5dc] z-50 overflow-hidden">
-                  <div className="px-3.5 py-2 bg-[#f4f6f8] border-b border-[#cfd5dc] flex justify-between items-center gap-2">
-                    <span className="text-xs font-bold uppercase tracking-wide text-slate-700">
-                      Notification Center
+                <div className="absolute right-0 mt-2 w-80 bg-white text-[#202B38] rounded-lg shadow-lg border border-[#E2E7ED] z-50 overflow-hidden">
+                  <div className="px-3.5 py-2.5 bg-[#F4F6F8] border-b border-[#E2E7ED] flex justify-between items-center gap-2">
+                    <span className="text-[13px] font-semibold text-[#202B38]">
+                      Notifications
                     </span>
                     <div className="flex items-center gap-2">
                       {unreadCount > 0 && (
@@ -1061,35 +1085,32 @@ export function App() {
                           onClick={() =>
                             setNotifications((prev) => prev.map((n) => ({ ...n, read: true })))
                           }
-                          className="text-[11px] font-semibold text-[#137333] hover:underline cursor-pointer"
+                          className="text-xs font-medium text-[#16845B] hover:underline cursor-pointer"
                         >
                           Mark all read
                         </button>
                       )}
                       <button
                         onClick={() => setShowNotifs(false)}
-                        className="text-xs text-[#0072ed] hover:underline cursor-pointer"
+                        className="text-xs text-[#244A73] hover:underline cursor-pointer"
                       >
                         Close
                       </button>
                     </div>
                   </div>
-                  <div className="max-h-64 overflow-y-auto divide-y divide-slate-100">
+                  <div className="max-h-64 overflow-y-auto divide-y divide-[#E2E7ED]/60">
                     {visibleNotifications.length === 0 ? (
-                      <div className="p-4 text-xs text-center text-slate-500">
+                      <div className="p-4 text-[13px] text-center text-[#64748B]">
                         No notifications for your account.
                       </div>
                     ) : (
                       visibleNotifications.map((n) => (
-                        <div key={n.id} className="p-3 text-xs hover:bg-slate-50">
+                        <div key={n.id} className="p-3 text-xs hover:bg-[#F4F6F8]">
                           <div className="flex justify-between items-center mb-0.5">
-                            <span className="font-bold text-slate-800">{n.title}</span>
-                            <span className="text-[10px] text-slate-400">{n.timestamp}</span>
+                            <span className="font-semibold text-[#202B38]">{n.title}</span>
+                            <span className="text-[11px] text-[#64748B]">{n.timestamp}</span>
                           </div>
-                          <p className="text-slate-600">{n.message}</p>
-                          <span className="inline-block mt-1 text-[10px] font-semibold px-1.5 py-0.5 bg-blue-50 text-[#0072ed] border border-blue-200">
-                            To: {n.recipientRole}
-                          </span>
+                          <p className="text-[#64748B]">{n.message}</p>
                         </div>
                       ))
                     )}
@@ -1097,20 +1118,44 @@ export function App() {
                 </div>
               )}
             </div>
+
+            <div className="flex items-center gap-1.5 px-1.5 py-1 text-[13px] whitespace-nowrap shrink-0">
+              <UserCheck className="w-4 h-4 text-[#244A73] shrink-0" />
+              <span className="font-medium text-[#202B38] hidden md:inline">{liveUser.fullName}</span>
+              <span className="text-xs text-[#64748B] hidden xl:inline">({activeRole})</span>
+            </div>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="inline-flex items-center gap-1 px-2 py-1.5 text-[#64748B] hover:text-[#C34D4D] hover:bg-[#FDF1F1] rounded-md text-[13px] font-medium cursor-pointer transition-colors whitespace-nowrap shrink-0"
+              title="Sign Out / Switch Account"
+            >
+              <LogOut className="w-4 h-4 shrink-0" />
+              <span className="hidden sm:inline">Sign Out</span>
+            </button>
           </div>
         </header>
 
         {/* Main Layout: Left SunSystems Sidebar + Content Workspace */}
         <div className="flex-1 flex relative">
-          {/* Desktop Left Navigation Rail */}
-          {sidebarOpen && (
-            <aside className="hidden lg:flex flex-col w-60 bg-white text-[#334155] border-r border-[#dce2ec] shrink-0">
-              <div className="px-3.5 py-2.5 border-b border-[#eef2f6] flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
+          {/* Desktop Collapsible Left Navigation Rail */}
+          <aside
+            className={`hidden lg:flex flex-col bg-white text-slate-700 border-r border-slate-200 shrink-0 transition-all duration-200 ${
+              sidebarOpen ? 'w-64' : 'w-16'
+            }`}
+          >
+            <div className={`px-3 py-2.5 border-b border-slate-100 flex items-center ${sidebarOpen ? 'justify-between' : 'justify-center'}`}>
+              {sidebarOpen && (
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                   Navigation
                 </span>
-                <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 bg-[#eff6ff] text-[#1d4ed8] border border-[#bfdbfe] rounded">
-                  {activeRole === 'Applicant/Requestor'
+              )}
+              <span
+                title={`Active Role: ${activeRole}`}
+                className="text-[10px] font-mono font-semibold px-1.5 py-0.5 bg-blue-50 text-blue-700 border border-blue-200 rounded"
+              >
+                {sidebarOpen
+                  ? activeRole === 'Applicant/Requestor'
                     ? 'REQUESTOR'
                     : activeRole === 'REQ Approver'
                       ? 'REQ APPR'
@@ -1120,97 +1165,128 @@ export function App() {
                           ? 'PURCHASER'
                           : activeRole === 'Admin'
                             ? 'ADMIN'
-                            : 'WAREHOUSE'}
-                </span>
+                            : 'WAREHOUSE'
+                  : activeRole.slice(0, 3).toUpperCase()}
+              </span>
+            </div>
+            {sidebarOpen && (
+              <div className="px-2.5 pt-2.5 pb-1">
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-2.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    value={navSearch}
+                    onChange={(e) => setNavSearch(e.target.value)}
+                    placeholder="Search navigation..."
+                    className="w-full h-8 pl-8 pr-2.5 text-xs bg-[#F4F6F8] border border-[#E2E7ED] rounded-md text-[#202B38] placeholder:text-[#64748B] focus:outline-none focus:border-[#244A73]"
+                  />
+                </div>
               </div>
-              <nav className="flex-1 overflow-y-auto py-2.5 px-2 space-y-2.5">
-                {/* Pinned Favorites */}
-                {visibleNavItems.some((it) => favoriteModules.includes(it.key)) && (
-                  <div>
-                    <div className="px-2 py-1 mb-0.5 flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-amber-600">
-                      <Star className="w-3 h-3 fill-amber-400 text-amber-500" />
+            )}
+            <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-3.5">
+              {/* Pinned Favorites */}
+              {!navSearch.trim() && visibleNavItems.some((it) => favoriteModules.includes(it.key)) && (
+                <div className="pb-2 border-b border-[#E2E7ED]/70">
+                  {sidebarOpen && (
+                    <div className="px-2 py-1 mb-1 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#C58A32]">
+                      <Star className="w-3.5 h-3.5 fill-[#C58A32] text-[#C58A32]" />
                       <span>Pinned</span>
                     </div>
-                    <div className="space-y-0.5">
-                      {visibleNavItems
-                        .filter((it) => favoriteModules.includes(it.key))
-                        .map((item) => {
-                          const Icon = item.icon;
-                          const isActive = activeModule === item.key;
-                          return (
-                            <button
-                              key={`fav-${item.key}`}
-                              onClick={() => setActiveModule(item.key)}
-                              className={`w-full flex items-center gap-2 px-2.5 py-1.5 text-xs text-left rounded-md cursor-pointer ${isActive
-                                ? 'bg-[#eff6ff] text-[#1e3a8a] font-semibold'
-                                : 'text-[#475569] hover:bg-[#f8fafc]'
-                                }`}
-                            >
-                              <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-[#1976d2]' : 'text-[#64748b]'}`} />
-                              <span className="truncate">{item.label}</span>
-                            </button>
-                          );
-                        })}
-                    </div>
+                  )}
+                  <div className="space-y-0.5">
+                    {visibleNavItems
+                      .filter((it) => favoriteModules.includes(it.key))
+                      .map((item) => {
+                        const Icon = item.icon;
+                        const isActive = activeModule === item.key;
+                        return (
+                          <button
+                            key={`fav-${item.key}`}
+                            onClick={() => setActiveModule(item.key)}
+                            title={item.label}
+                            className={`w-full flex items-center ${sidebarOpen ? 'gap-2.5 px-2.5' : 'justify-center px-1.5'} py-2 text-[13px] text-left rounded-md cursor-pointer transition-colors ${
+                              isActive
+                                ? 'bg-[#EEF3F8] text-[#244A73] font-semibold border-l-2 border-[#244A73]'
+                                : 'text-[#64748B] hover:bg-[#F4F6F8] hover:text-[#202B38]'
+                            }`}
+                          >
+                            <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#244A73]' : 'text-[#64748B]'}`} />
+                            {sidebarOpen && <span className="truncate">{item.label}</span>}
+                          </button>
+                        );
+                      })}
                   </div>
-                )}
+                </div>
+              )}
 
-                {visibleNavGroups.map((group) => {
-                  const hasActive = group.items.some((i) => i.key === activeModule);
-                  const isCollapsed = !hasActive && !!collapsedGroups[group.group];
+              {visibleNavGroups
+                .map((group) => {
+                  const q = navSearch.trim().toLowerCase();
+                  const filteredItems = q
+                    ? group.items.filter(
+                        (i) =>
+                          i.label.toLowerCase().includes(q) ||
+                          i.code.toLowerCase().includes(q)
+                      )
+                    : group.items.filter((i) => !favoriteModules.includes(i.key));
+                  if (filteredItems.length === 0) return null;
+                  const hasActive = filteredItems.some((i) => i.key === activeModule);
+                  const isCollapsed = !q && sidebarOpen && !hasActive && !!collapsedGroups[group.group];
                   return (
                     <div key={group.group}>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setCollapsedGroups((prev) => ({
-                            ...prev,
-                            [group.group]: !prev[group.group],
-                          }))
-                        }
-                        className="w-full px-2 py-1 mb-0.5 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[#94a3b8] hover:text-[#475569] cursor-pointer"
-                      >
-                        <span>{group.group}</span>
-                        {isCollapsed ? (
-                          <ChevronRight className="w-3 h-3" />
-                        ) : (
-                          <ChevronDown className="w-3 h-3" />
-                        )}
-                      </button>
+                      {sidebarOpen ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCollapsedGroups((prev) => ({
+                              ...prev,
+                              [group.group]: !prev[group.group],
+                            }))
+                          }
+                          className="w-full px-2 py-1 mb-1 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[#64748B] hover:text-[#202B38] cursor-pointer"
+                        >
+                          <span>{group.group}</span>
+                          {isCollapsed ? (
+                            <ChevronRight className="w-3.5 h-3.5" />
+                          ) : (
+                            <ChevronDown className="w-3.5 h-3.5" />
+                          )}
+                        </button>
+                      ) : (
+                        <div className="my-1.5 border-t border-[#E2E7ED]/70" />
+                      )}
                       {!isCollapsed && (
                         <div className="space-y-0.5">
-                          {group.items.map((item) => {
+                          {filteredItems.map((item) => {
                             const Icon = item.icon;
                             const isActive = activeModule === item.key;
                             return (
                               <div key={item.key} className="group flex items-center gap-0.5">
                                 <button
                                   onClick={() => setActiveModule(item.key)}
-                                  className={`flex-1 min-w-0 flex items-center gap-2 px-2.5 py-2 text-xs text-left transition-colors cursor-pointer rounded-md border-l-3 ${isActive
-                                    ? 'bg-[#eff6ff] text-[#1e3a8a] border-[#1976d2] font-semibold'
-                                    : 'text-[#475569] border-transparent hover:bg-[#f8fafc] hover:text-[#1e293b]'
-                                    }`}
+                                  title={item.label}
+                                  className={`flex-1 min-w-0 flex items-center ${sidebarOpen ? 'gap-2.5 px-2.5' : 'justify-center px-1.5'} py-2 text-[13px] text-left transition-colors cursor-pointer rounded-md ${
+                                    isActive
+                                      ? 'bg-[#EEF3F8] text-[#244A73] font-semibold border-l-2 border-[#244A73]'
+                                      : 'text-[#64748B] hover:bg-[#F4F6F8] hover:text-[#202B38]'
+                                  }`}
                                 >
-                                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#1976d2]' : 'text-[#64748b]'}`} />
-                                  <span className={`font-mono text-[10.5px] px-1.5 py-0.5 rounded border ${isActive
-                                    ? 'bg-white text-[#1976d2] border-[#bfdbfe]'
-                                    : 'bg-[#f1f5f9] text-[#475569] border-[#e2e8f0]'
-                                    }`}>
-                                    {item.code}
-                                  </span>
-                                  <span className="truncate">{item.label}</span>
+                                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#244A73]' : 'text-[#64748B]'}`} />
+                                  {sidebarOpen && <span className="truncate">{item.label}</span>}
                                 </button>
-                                <button
-                                  type="button"
-                                  onClick={() => toggleFavoriteModule(item.key)}
-                                  title={favoriteModules.includes(item.key) ? 'Unpin module' : 'Pin module'}
-                                  className={`p-1 rounded cursor-pointer ${favoriteModules.includes(item.key)
-                                    ? 'text-amber-500 opacity-100'
-                                    : 'text-[#94a3b8] opacity-0 group-hover:opacity-100 hover:text-amber-500'
+                                {sidebarOpen && (
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleFavoriteModule(item.key)}
+                                    title={favoriteModules.includes(item.key) ? 'Unpin module' : 'Pin module'}
+                                    className={`p-1 rounded cursor-pointer ${
+                                      favoriteModules.includes(item.key)
+                                        ? 'text-[#C58A32] opacity-100'
+                                        : 'text-[#64748B] opacity-0 group-hover:opacity-100 hover:text-[#C58A32]'
                                     }`}
-                                >
-                                  <Star className={`w-3 h-3 ${favoriteModules.includes(item.key) ? 'fill-amber-400' : ''}`} />
-                                </button>
+                                  >
+                                    <Star className={`w-3.5 h-3.5 ${favoriteModules.includes(item.key) ? 'fill-[#C58A32]' : ''}`} />
+                                  </button>
+                                )}
                               </div>
                             );
                           })}
@@ -1219,34 +1295,50 @@ export function App() {
                     </div>
                   );
                 })}
-              </nav>
-            </aside>
-          )}
+            </nav>
+            <div className="p-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setSidebarOpen((prev) => !prev)}
+                title={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
+                className={`w-full flex items-center ${sidebarOpen ? 'gap-2 px-2.5' : 'justify-center px-1.5'} py-1.5 rounded-md text-xs text-slate-500 hover:text-slate-800 hover:bg-slate-50 transition-colors cursor-pointer`}
+              >
+                {sidebarOpen ? (
+                  <>
+                    <PanelLeftClose className="w-4 h-4 shrink-0" />
+                    <span>Collapse Sidebar</span>
+                  </>
+                ) : (
+                  <PanelLeftOpen className="w-4 h-4 shrink-0" />
+                )}
+              </button>
+            </div>
+          </aside>
 
           {/* Mobile Navigation Drawer */}
           {mobileMenuOpen && (
             <div className="fixed inset-0 z-50 lg:hidden flex">
-              <div className="w-72 max-w-[85vw] bg-white text-[#334155] h-full flex flex-col shadow-2xl border-r border-[#dce2ec]">
-                <div className="px-4 py-3 bg-[#2c3e96] text-white flex items-center justify-between">
+              <div className="w-72 max-w-[85vw] bg-white text-[#202B38] h-full flex flex-col shadow-2xl border-r border-[#E2E7ED]">
+                <div className="px-4 py-3.5 bg-[#244A73] text-white flex items-center justify-between">
                   <div className="min-w-0">
-                    <div className="text-xs font-bold truncate">{liveUser.fullName}</div>
-                    <div className="text-[10px] text-blue-200">{activeRole} • {businessUnit}</div>
+                    <div className="text-sm font-semibold truncate">{liveUser.fullName}</div>
+                    <div className="text-xs text-slate-200">{activeRole} • {businessUnit}</div>
                   </div>
-                  <button onClick={() => setMobileMenuOpen(false)} className="p-1 text-blue-100 hover:text-white cursor-pointer">
-                    <X className="w-4 h-4" />
+                  <button onClick={() => setMobileMenuOpen(false)} className="p-1.5 text-slate-200 hover:text-white cursor-pointer">
+                    <X className="w-5 h-5" />
                   </button>
                 </div>
 
                 {/* Mobile Project Switcher */}
-                <div className="px-3 py-2.5 bg-[#f8fafc] border-b border-[#e2e8f0] space-y-1.5">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
+                <div className="px-3.5 py-3 bg-[#F4F6F8] border-b border-[#E2E7ED] space-y-2">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
                     Active Project
                   </div>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-2">
                     <select
                       value={businessUnit}
                       onChange={(e) => handleProjectChange(e.target.value)}
-                      className="flex-1 h-8 px-2 text-xs font-semibold bg-white border border-[#cbd5e1] rounded-md text-[#1e293b]"
+                      className="flex-1 h-10 px-2.5 text-xs font-semibold bg-white border border-[#E2E7ED] rounded-lg text-[#202B38]"
                     >
                       {projects
                         .filter((p) => canAccessSite(liveUser, p.code))
@@ -1264,58 +1356,75 @@ export function App() {
                           setNewProjError(null);
                           setShowNewProjectModal(true);
                         }}
-                        className="h-8 px-2.5 bg-[#eff6ff] text-[#1976d2] border border-[#bfdbfe] rounded-md text-xs font-semibold cursor-pointer"
+                        className="h-10 px-3 bg-[#EEF3F8] text-[#244A73] border border-[#CBD8E6] rounded-lg text-xs font-semibold cursor-pointer"
                       >
                         + New
                       </button>
                     )}
                   </div>
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-2.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      value={navSearch}
+                      onChange={(e) => setNavSearch(e.target.value)}
+                      placeholder="Search menu..."
+                      className="w-full h-9 pl-8 pr-2.5 text-xs bg-white border border-[#E2E7ED] rounded-lg text-[#202B38]"
+                    />
+                  </div>
                 </div>
 
-                <nav className="flex-1 overflow-y-auto py-2.5 px-2.5 space-y-4">
-                  {visibleNavGroups.map((group) => (
-                    <div key={group.group}>
-                      <div className="px-2 mb-1 text-[10px] font-bold uppercase tracking-wider text-[#94a3b8]">
-                        {group.group}
+                <nav className="flex-1 overflow-y-auto py-3 px-2.5 space-y-4">
+                  {visibleNavGroups.map((group) => {
+                    const q = navSearch.trim().toLowerCase();
+                    const items = q
+                      ? group.items.filter((i) => i.label.toLowerCase().includes(q))
+                      : group.items;
+                    if (items.length === 0) return null;
+                    return (
+                      <div key={group.group}>
+                        <div className="px-2.5 mb-1 text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
+                          {group.group}
+                        </div>
+                        <div className="space-y-0.5">
+                          {items.map((item) => {
+                            const Icon = item.icon;
+                            const isActive = activeModule === item.key;
+                            return (
+                              <button
+                                key={item.key}
+                                onClick={() => {
+                                  setActiveModule(item.key);
+                                  setMobileMenuOpen(false);
+                                }}
+                                className={`w-full flex items-center gap-3 px-3 py-2.5 text-[13px] text-left rounded-lg transition-colors ${isActive
+                                  ? 'bg-[#EEF3F8] text-[#244A73] font-semibold border-l-3 border-[#244A73]'
+                                  : 'text-[#64748B] hover:bg-[#F4F6F8] hover:text-[#202B38]'
+                                  }`}
+                              >
+                                <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#244A73]' : 'text-[#64748B]'}`} />
+                                <span>{item.label}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
-                      {group.items.map((item) => {
-                        const Icon = item.icon;
-                        const isActive = activeModule === item.key;
-                        return (
-                          <button
-                            key={item.key}
-                            onClick={() => {
-                              setActiveModule(item.key);
-                              setMobileMenuOpen(false);
-                            }}
-                            className={`w-full flex items-center gap-2.5 px-2.5 py-2.5 text-xs text-left rounded-md border-l-3 ${isActive
-                              ? 'bg-[#eff6ff] text-[#1e3a8a] border-[#1976d2] font-semibold'
-                              : 'text-[#475569] border-transparent hover:bg-[#f8fafc]'
-                              }`}
-                          >
-                            <Icon className="w-4 h-4 shrink-0" />
-                            <span className="font-mono text-[10.5px] px-1.5 py-0.5 bg-[#f1f5f9] rounded border border-[#e2e8f0]">
-                              {item.code}
-                            </span>
-                            <span>{item.label}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  ))}
+                    );
+                  })}
                 </nav>
 
                 <div className="p-3 border-t border-[#e2e8f0] bg-[#f8fafc] flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMobileMenuOpen(false);
-                      handleResetDemoDb();
-                    }}
-                    className="flex-1 h-9 inline-flex items-center justify-center gap-1.5 bg-white border border-[#cbd5e1] rounded-md text-xs font-semibold text-slate-700 cursor-pointer"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5" /> Reset Data
-                  </button>
+                  {canResetData(activeRole) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        handleConfirmedReset();
+                      }}
+                      className="flex-1 h-9 inline-flex items-center justify-center gap-1.5 bg-white border border-[#cbd5e1] rounded-md text-xs font-semibold text-slate-700 cursor-pointer"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" /> Reset Data
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => {
@@ -1334,15 +1443,18 @@ export function App() {
 
           {/* Right Workspace Area */}
           <div className="flex-1 flex flex-col min-w-0">
-            {/* Indigo Process Context Bar */}
-            <div className="bg-[#2c3e96] text-white px-4 py-2 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-xs text-blue-100">
-                <span className="font-semibold text-white">{businessUnit}</span>
-                <ChevronRight className="w-3.5 h-3.5 text-blue-300" />
-                <span className="font-mono font-bold text-white bg-[#3b4fa8] px-1.5 py-0.5 rounded">{activeNavItem.code}</span>
-                <span className="font-semibold text-white">{activeNavItem.label}</span>
+            {/* Clean Breadcrumb & Context Bar */}
+            <div className="bg-white border-b border-[#E2E7ED] px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs text-[#64748B]">
+                <span className="font-semibold text-[#202B38]">{businessUnit}</span>
+                <ChevronRight className="w-3.5 h-3.5 text-[#64748B]" />
+                <span className="text-[#64748B]">
+                  {visibleNavGroups.find((g) => g.items.some((i) => i.key === activeModule))?.group || 'Workspace'}
+                </span>
+                <ChevronRight className="w-3.5 h-3.5 text-[#64748B]" />
+                <span className="font-semibold text-[#244A73]">{activeNavItem.label}</span>
               </div>
-              <div className="text-[11px] text-blue-100 font-mono">
+              <div className="text-[11px] text-[#64748B] font-mono">
                 Period: 2026/011 • Role: {activeRole}
               </div>
             </div>
@@ -1380,7 +1492,7 @@ export function App() {
             </div>
 
             {/* Active Form Canvas */}
-            <main className="flex-1 p-3 sm:p-4 pb-22 md:pb-4 overflow-x-hidden">
+            <main className="flex-1 p-3 sm:p-5 pb-24 md:pb-6 overflow-x-hidden">
               {activeModule === 'dashboard' && (
                 <DashboardModule
                   activeRole={activeRole}
@@ -1406,7 +1518,7 @@ export function App() {
                       return m ? Math.max(max, Number(m[1])) : max;
                     }, 0);
                     const nextRef = `REF-REQ-${String(maxNum + 1).padStart(3, '0')}`;
-                    const prNo = `PR-2026-${Math.floor(Math.random() * 800 + 200)}`;
+                    const prNo = nextDocNo('PR', prs.map((p) => p.prNo));
                     const draftPr: PrRecord = {
                       id: `pr-reorder-${Date.now()}`,
                       prNo,
@@ -1485,7 +1597,7 @@ export function App() {
                       return m ? Math.max(max, Number(m[1])) : max;
                     }, 0);
                     const refDocNo = `REF-REQ-${String(maxNum + 1).padStart(3, '0')}`;
-                    const prNo = `PR-2026-${Math.floor(Math.random() * 400 + 700)}`;
+                    const prNo = nextDocNo('PR', prs.map((p) => p.prNo));
                     const newPr: PrRecord = {
                       id: `pr-pqto-${Date.now()}`,
                       prNo,
@@ -1535,7 +1647,12 @@ export function App() {
                 <PrModule
                   pqtos={pqtos}
                   prs={visiblePrs}
+                  existingDocNos={prs.map((p) => p.prNo)}
                   setPrs={setPrs}
+                  pos={pos}
+                  logs={logs}
+                  itemMaster={itemMaster}
+                  businessUnit={businessUnit}
                   config={config}
                   activeRole={activeRole}
                   requesterName={currentFullName}
@@ -1575,6 +1692,7 @@ export function App() {
                 <PoModule
                   prs={visiblePrs}
                   pos={visiblePos}
+                  existingDocNos={pos.map((p) => p.poNo)}
                   setPos={setPos}
                   itemMaster={itemMaster}
                   futurePrices={futurePrices}
@@ -1591,6 +1709,9 @@ export function App() {
                     setActiveModule('receiving');
                   }}
                   onAddLog={addLog}
+                  onPrStatusChange={(prNo, status) =>
+                    setPrs((prev) => prev.map((p) => (p.prNo === prNo ? { ...p, status } : p)))
+                  }
                 />
               )}
 
@@ -1621,6 +1742,7 @@ export function App() {
                   key={currentUser?.id || activeRole}
                   stock={stock}
                   withdrawals={visibleWithdrawals}
+                  existingDocNos={withdrawals.map((w) => w.wdNo)}
                   config={config}
                   activeRole={activeRole}
                   requesterName={currentFullName}
@@ -1764,14 +1886,16 @@ export function App() {
                 </span>
                 <span className="hidden sm:inline">•</span>
                 <span className="hidden sm:inline">Business Unit: {businessUnit}</span>
-                <button
-                  type="button"
-                  onClick={handleResetDemoDb}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 bg-white hover:bg-[#f1f3f5] border border-[#b9c0c8] rounded-[2px] text-[10px] font-semibold text-slate-700 cursor-pointer"
-                  title="Clear browser session storage and restore default test data"
-                >
-                  <RotateCcw className="w-2.5 h-2.5" /> Reset Test Data
-                </button>
+                {canResetData(activeRole) && (
+                  <button
+                    type="button"
+                    onClick={handleConfirmedReset}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 bg-white hover:bg-[#f1f3f5] border border-[#b9c0c8] rounded-[2px] text-[10px] font-semibold text-slate-700 cursor-pointer"
+                    title="Admin only: erase all data in this browser and restore default test data"
+                  >
+                    <RotateCcw className="w-2.5 h-2.5" /> Reset Test Data
+                  </button>
+                )}
               </div>
               <div className="font-mono">
                 1 License : 1 User • Mobile Ready
@@ -1779,21 +1903,22 @@ export function App() {
             </footer>
 
             {/* Native Mobile Bottom Navigation Bar */}
-            <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#dce2ec] shadow-[0_-4px_16px_rgba(15,23,42,0.08)] mobile-bottom-nav">
-              <div className="grid grid-cols-5 items-center h-15 px-1">
+            <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#E2E7ED] shadow-[0_-4px_16px_rgba(32,43,56,0.08)] mobile-bottom-nav">
+              <div className="grid grid-cols-5 items-center h-16 px-1">
                 {visibleNavItems.slice(0, 2).map((item) => {
                   const Icon = item.icon;
                   const isActive = activeModule === item.key;
+                  const shortLabel = item.key === 'dashboard' ? 'Home' : item.code;
                   return (
                     <button
                       key={item.key}
                       type="button"
                       onClick={() => setActiveModule(item.key)}
-                      className={`flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-semibold cursor-pointer ${isActive ? 'text-[#1976d2]' : 'text-[#64748b]'
+                      className={`flex flex-col items-center justify-center gap-1 py-1.5 text-[11px] font-medium cursor-pointer ${isActive ? 'text-[#244A73] font-semibold' : 'text-[#64748B]'
                         }`}
                     >
-                      <Icon className="w-4.5 h-4.5" />
-                      <span className="truncate max-w-[60px]">{item.code}</span>
+                      <Icon className="w-5 h-5" />
+                      <span className="truncate max-w-[64px]">{shortLabel}</span>
                     </button>
                   );
                 })}
@@ -1803,7 +1928,7 @@ export function App() {
                   <button
                     type="button"
                     onClick={() => setShowNewRequestChooser(true)}
-                    className="flex flex-col items-center justify-center -mt-4 w-13 h-13 rounded-full bg-[#1976d2] hover:bg-[#1565c0] text-white shadow-lg border-4 border-[#f5f7fb] cursor-pointer"
+                    className="flex flex-col items-center justify-center -mt-4 w-14 h-14 rounded-full bg-[#244A73] hover:bg-[#1E354D] text-white shadow-lg border-4 border-[#F4F6F8] cursor-pointer"
                     title="New Request"
                   >
                     <Plus className="w-5 h-5" />
@@ -1815,11 +1940,11 @@ export function App() {
                 <button
                   type="button"
                   onClick={() => setShowMyRequestsModal(true)}
-                  className="relative flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-semibold text-[#64748b] cursor-pointer"
+                  className="relative flex flex-col items-center justify-center gap-1 py-1.5 text-[11px] font-medium text-[#64748B] cursor-pointer"
                 >
-                  <ClipboardList className="w-4.5 h-4.5" />
-                  <span>My Req</span>
-                  <span className="absolute top-0.5 right-3 px-1 min-w-[16px] h-4 rounded-full bg-[#eff6ff] text-[#1976d2] border border-[#bfdbfe] text-[9px] font-bold flex items-center justify-center">
+                  <ClipboardList className="w-5 h-5" />
+                  <span>Requests</span>
+                  <span className="absolute top-1 right-3 px-1 min-w-[16px] h-4 rounded-full bg-[#EEF3F8] text-[#244A73] border border-[#CBD8E6] text-[9px] font-bold flex items-center justify-center">
                     {visiblePrs.length + visibleWithdrawals.length + visiblePos.length}
                   </span>
                 </button>
@@ -1828,9 +1953,9 @@ export function App() {
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(true)}
-                  className="flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-semibold text-[#64748b] cursor-pointer"
+                  className="flex flex-col items-center justify-center gap-1 py-1.5 text-[11px] font-medium text-[#64748B] cursor-pointer"
                 >
-                  <Menu className="w-4.5 h-4.5" />
+                  <Menu className="w-5 h-5" />
                   <span>Menu</span>
                 </button>
               </div>
@@ -1898,6 +2023,7 @@ export function App() {
               return `REF-REQ-${String(maxNum + 1).padStart(3, '0')}`;
             })()}
             existingRefDocNos={prs.map((p) => p.refDocNo.trim().toLowerCase()).filter(Boolean)}
+            existingDocNos={[...prs.map((p) => p.prNo), ...withdrawals.map((w) => w.wdNo), ...transfers.map((t) => t.transferNo)]}
             businessUnit={businessUnit}
             pqtos={pqtos}
             stock={stock}

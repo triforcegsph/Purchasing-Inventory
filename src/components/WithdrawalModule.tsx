@@ -20,6 +20,7 @@ import { ItemLink, TxnLink } from './QuickTrackContext';
 import { WithdrawalPrintModal } from './WithdrawalPrintModal';
 import { ColumnResizer } from './ResizableColumns';
 import { useColumnWidths } from '../utils/useColumnWidths';
+import { nextDocNo } from '../utils/docNumbers';
 
 const WD_STK_DEFAULTS: Record<string, number> = {
   sel: 42,
@@ -46,6 +47,8 @@ const WD_REG_KEYS = Object.keys(WD_REG_DEFAULTS);
 interface WithdrawalModuleProps {
   stock: WarehouseStock[];
   withdrawals: WithdrawalRecord[];
+  /** Every existing number of this document type (unfiltered), for sequential numbering. */
+  existingDocNos?: string[];
   config: RequiredFieldConfig;
   activeRole?: UserRole;
   requesterName?: string;
@@ -57,6 +60,7 @@ interface WithdrawalModuleProps {
 export function WithdrawalModule({
   stock,
   withdrawals,
+  existingDocNos,
   config,
   activeRole,
   requesterName,
@@ -109,7 +113,7 @@ export function WithdrawalModule({
 
     const hasStock = activeStock.availableStock >= requestQty;
     const isRequestor = activeRole === 'Applicant/Requestor';
-    const wdNo = `WD-2026-${Math.floor(Math.random() * 500 + 310)}`;
+    const wdNo = nextDocNo('WD', existingDocNos ?? withdrawals.map((w) => w.wdNo));
     const newWd: WithdrawalRecord = {
       id: `wd-${Date.now()}`,
       wdNo,

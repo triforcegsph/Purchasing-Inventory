@@ -3,6 +3,7 @@
  * Tests all major business logic using seed data
  * Run with: npx tsx tests/erp-scenarios.test.ts
  */
+import { createHash } from 'node:crypto';
 
 import {
   INITIAL_BOQ_ITEMS,
@@ -72,13 +73,17 @@ function assertEqual<T>(actual: T, expected: T, label = '') {
 // ─── Re-implement pure business logic (extracted from App.tsx/components) ─────
 
 /** Login logic from LoginPage.tsx */
+/** Sync mirror of src/utils/passwords.ts hashPassword (same salt format). */
+function hashPasswordSync(username: string, password: string): string {
+  return createHash('sha256').update(`pis:v1:${username.trim().toLowerCase()}:${password}`).digest('hex');
+}
+
 function attemptLogin(username: string, password: string) {
   const trimmedUser = username.trim().toLowerCase();
   return SYSTEM_ACCOUNTS.find(
     (acc) =>
-      (acc.username.toLowerCase() === trimmedUser ||
-        acc.role.toLowerCase() === trimmedUser) &&
-      acc.password === password
+      acc.username.toLowerCase() === trimmedUser &&
+      acc.passwordHash === hashPasswordSync(acc.username, password)
   ) ?? null;
 }
 

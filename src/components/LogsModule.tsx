@@ -6,6 +6,7 @@ import { EmptyState, PaginationBar } from './SharedUI';
 import { exportRowsToCsv } from '../utils/exportCsv';
 import { ColumnResizer } from './ResizableColumns';
 import { useColumnWidths } from '../utils/useColumnWidths';
+import { sortLogsNewestFirst } from '../utils/audit';
 
 const LOG_COL_DEFAULTS: Record<string, number> = {
   ts: 145,
@@ -41,7 +42,7 @@ export function LogsModule({ logs, activeRole }: { logs: TransactionLog[]; activ
   );
 
   const visibleModules = ROLE_VISIBLE_MODULES[activeRole];
-  const roleLogs = logs.filter((l) => visibleModules.includes(l.module.toUpperCase()));
+  const roleLogs = sortLogsNewestFirst(logs).filter((l) => visibleModules.includes(l.module.toUpperCase()));
 
   const filtered = roleLogs.filter(
     (l) =>

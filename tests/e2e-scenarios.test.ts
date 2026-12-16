@@ -5,6 +5,7 @@
  *
  * Run with: npx tsx tests/e2e-scenarios.test.ts
  */
+import { createHash } from 'node:crypto';
 
 import {
   INITIAL_BOQ_ITEMS,
@@ -72,10 +73,15 @@ function assertEqual<T>(actual: T, expected: T, label = '') {
 
 // ─── Re-implement business logic (mirrors App.tsx) ─────────────────────────────
 
+/** Sync mirror of src/utils/passwords.ts hashPassword (same salt format). */
+function hashPasswordSync(username: string, password: string): string {
+  return createHash('sha256').update(`pis:v1:${username.trim().toLowerCase()}:${password}`).digest('hex');
+}
+
 function login(email: string, password: string): UserAccount | null {
   const q = email.trim().toLowerCase();
   return SYSTEM_ACCOUNTS.find(
-    (acc) => acc.username.toLowerCase() === q && acc.password === password
+    (acc) => acc.username.toLowerCase() === q && acc.passwordHash === hashPasswordSync(acc.username, password)
   ) ?? null;
 }
 

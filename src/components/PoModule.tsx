@@ -24,6 +24,8 @@ import { LiveTypeAhead } from './workflow/LiveTypeAhead';
 import { TxnLink } from './QuickTrackContext';
 import { ColumnResizer } from './ResizableColumns';
 import { useColumnWidths } from '../utils/useColumnWidths';
+import { nextDocNo } from '../utils/docNumbers';
+import { getRemainingPoLines, prStatusAfterPo, resolvePoUnitPrice } from '../utils/procurement';
 
 const PO_LINE_DEFAULTS: Record<string, number> = {
   code: 135,
@@ -51,6 +53,8 @@ const PO_REG_KEYS = Object.keys(PO_REG_DEFAULTS);
 interface PoModuleProps {
   prs: PrRecord[];
   pos: PoRecord[];
+  /** Every existing number of this document type (unfiltered), for sequential numbering. */
+  existingDocNos?: string[];
   setPos: React.Dispatch<React.SetStateAction<PoRecord[]>>;
   itemMaster?: ItemMasterRecord[];
   futurePrices?: FuturePriceRule[];
@@ -63,11 +67,14 @@ interface PoModuleProps {
   onApprovePo: (poId: string) => void;
   onNavigateToReceiving: (poNo: string) => void;
   onAddLog: (module: string, docNo: string, action: string, comments: string) => void;
+  /** Called after a PO is created so the PR can move to "Converted to PO" once fully ordered. */
+  onPrStatusChange?: (prNo: string, status: PrRecord['status']) => void;
 }
 
 export function PoModule({
   prs,
   pos,
+  existingDocNos,
   setPos,
   itemMaster = [],
   futurePrices = [],
@@ -80,6 +87,7 @@ export function PoModule({
   onApprovePo,
   onNavigateToReceiving,
   onAddLog,
+  onPrStatusChange,
 }: PoModuleProps) {
   const approvedPrs = prs.filter((p) => p.status === 'Approved' || p.status === 'Converted to PO');
   const [selectedPrNo, setSelectedPrNo] = useState(initialPrNo || approvedPrs[0]?.prNo || '');
@@ -107,36 +115,22 @@ export function PoModule({
   const lineCols = useColumnWidths('po-lines', PO_LINE_DEFAULTS);
   const regCols = useColumnWidths('po-register', PO_REG_DEFAULTS);
 
-  const resolvePriceInfo = (it: PrRecord['items'][number]) => {
-    const code = it.itemCode.trim().toUpperCase();
-    const matchingRules = futurePrices.filter((fp) => fp.itemCode.trim().toUpperCase() === code);
-    const activeVendorRules = matchingRules
-      .filter((fp) => fp.effectiveDate <= orderDate && fp.vendorName === vendor)
-      .sort((a, b) => b.effectiveDate.localeCompare(a.effectiveDate));
-    const activeGeneralRules = matchingRules
-      .filter((fp) => fp.effectiveDate <= orderDate && !fp.vendorName)
-      .sort((a, b) => b.effectiveDate.localeCompare(a.effectiveDate));
-    const activeRule = activeVendorRules[0] || activeGeneralRules[0];
-    const nextFutureRule = matchingRules
-      .filter((fp) => fp.effectiveDate > orderDate && (!fp.vendorName || fp.vendorName === vendor))
-      .sort((a, b) => a.effectiveDate.localeCompare(b.effectiveDate))[0];
+  const resolvePriceInfo = (it: PrRecord['items'][number]) =>
+    resolvePoUnitPrice({
+      itemCode: it.itemCode,
+      vendor,
+      orderDate,
+      futurePrices,
+      itemMaster,
+      override: unitPrices[it.id],
+    });
 
-    const master = itemMaster.find((m) => m.itemCode.trim().toUpperCase() === code);
-    const fallback =
-      activeRule?.unitPrice ??
-      (master?.unitCost !== undefined && master.unitCost > 0 ? master.unitCost : 1200);
-    return {
-      price: unitPrices[it.id] !== undefined ? unitPrices[it.id] : fallback,
-      activeRule,
-      nextFutureRule,
-    };
-  };
-
-  const getUnitPrice = (it: PrRecord['items'][number]) => resolvePriceInfo(it).price;
   const [printPo, setPrintPo] = useState<PoRecord | null>(null);
   const [viewingAttachments, setViewingAttachments] = useState<{ docNo: string; attachments: FileAttachment[] } | null>(null);
 
   const selectedPr = prs.find((p) => p.prNo === selectedPrNo) || approvedPrs[0];
+  // Only quantities not already on a PO can be ordered (prevents duplicate POs for the same PR line).
+  const openLines = selectedPr ? getRemainingPoLines(selectedPr, pos).filter((l) => l.remainingQty > 0) : [];
 
   const searchablePos = pos.filter(
     (p) =>
@@ -160,13 +154,25 @@ export function PoModule({
       setErrorMsg('IAAS2 Reference Number is required.');
       return;
     }
+    if (openLines.length === 0) {
+      setErrorMsg(`${selectedPr.prNo} is already fully on PO. Nothing left to order.`);
+      return;
+    }
+    const unpriced = openLines.filter((l) => {
+      const price = resolvePriceInfo(l.prItem).price;
+      return price === null || price <= 0;
+    });
+    if (unpriced.length > 0) {
+      setErrorMsg(`Enter a unit price for: ${unpriced.map((l) => l.prItem.itemCode).join(', ')}.`);
+      return;
+    }
 
     const carriedAttachments = [
       ...selectedPr.attachments,
       ...attachments.filter((a) => !selectedPr.attachments.some((pa) => pa.id === a.id)),
     ];
 
-    const poNo = `PO-2026-${Math.floor(Math.random() * 500 + 460)}`;
+    const poNo = nextDocNo('PO', existingDocNos ?? pos.map((p) => p.poNo));
     const newPo: PoRecord = {
       id: `po-${Date.now()}`,
       poNo,
@@ -180,20 +186,22 @@ export function PoModule({
       status: 'Pending Approval',
       createdAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
       attachments: carriedAttachments,
-      items: selectedPr.items.map((it, idx) => ({
+      items: openLines.map(({ prItem: it, remainingQty }, idx) => ({
         id: `po-it-${Date.now()}-${idx}`,
         itemCode: it.itemCode,
         description: it.description,
         uom: it.uom,
         prQty: it.requestedQty,
-        poQty: it.requestedQty,
+        poQty: remainingQty,
         receivedQty: 0,
-        unitPrice: getUnitPrice(it),
+        unitPrice: resolvePriceInfo(it).price ?? 0,
         assignedLocation: it.assignedLocation,
       })),
     };
 
     setPos((prev) => [newPo, ...prev]);
+    const nextPrStatus = prStatusAfterPo(selectedPr, [newPo, ...pos]);
+    if (nextPrStatus !== selectedPr.status) onPrStatusChange?.(selectedPr.prNo, nextPrStatus);
     onAddLog('PO', poNo, 'Created PO from PR', `Linked ${selectedPr.prNo} | Ref: ${refDocNo} | IAAS2: ${iaas2RefNo}`);
     setSuccessMsg(`${poNo} created and routed for Approval.`);
     setTimeout(() => setSuccessMsg(null), 3000);
@@ -340,7 +348,7 @@ export function PoModule({
                     ['code', 'Item Code', ''],
                     ['desc', 'Description', ''],
                     ['loc', 'Location', ''],
-                    ['qty', 'PR Qty', 'text-right'],
+                    ['qty', 'Qty to Order', 'text-right'],
                     ['uom', 'UOM', ''],
                     ['price', 'Unit Price (₱)', 'text-right bg-[#f4f8ff] text-[#004a99]'],
                   ].map(([k, lbl, extra]) => (
@@ -353,30 +361,51 @@ export function PoModule({
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#d5dbe2]">
-                {selectedPr.items.map((it, idx) => {
+                {openLines.length === 0 && (
+                  <tr>
+                    <td colSpan={7} className="px-2.5 py-3 text-center text-[#5c646d]">
+                      Every line of {selectedPr.prNo} is already on a PO. Nothing left to order.
+                    </td>
+                  </tr>
+                )}
+                {openLines.map(({ prItem: it, remainingQty, orderedQty }, idx) => {
                   const { price: uPrice, activeRule, nextFutureRule } = resolvePriceInfo(it);
-                  const lineTotal = uPrice * it.requestedQty;
+                  const missingPrice = uPrice === null || uPrice <= 0;
+                  const lineTotal = (uPrice ?? 0) * remainingQty;
                   return (
                     <tr key={it.id} className={idx % 2 === 1 ? 'bg-[#fafbfd]' : 'bg-white'}>
                       <td className="px-2.5 py-1.5 font-mono border-r border-[#e5e8ec]">{it.itemCode}</td>
                       <td className="px-2.5 py-1.5 border-r border-[#e5e8ec]">{it.description}</td>
                       <td className="px-2.5 py-1.5 text-[#5c646d] border-r border-[#e5e8ec]">{it.assignedLocation}</td>
-                      <td className="px-2.5 py-1.5 text-right font-semibold border-r border-[#e5e8ec]">{it.requestedQty}</td>
+                      <td className="px-2.5 py-1.5 text-right font-semibold border-r border-[#e5e8ec]">
+                        {remainingQty}
+                        {orderedQty > 0 && (
+                          <div className="text-[10px] font-normal text-[#5c646d]">of {it.requestedQty} ({orderedQty} on PO)</div>
+                        )}
+                      </td>
                       <td className="px-2.5 py-1.5 border-r border-[#e5e8ec]">{it.uom}</td>
                       <td className="p-0 excel-cell border-r border-[#e5e8ec] bg-[#f4f8ff]">
                         <input
                           type="number"
                           min={0}
                           step="0.01"
-                          value={uPrice}
+                          value={uPrice ?? ''}
+                          placeholder="Enter price"
+                          aria-label={`Unit price for ${it.itemCode}`}
+                          aria-invalid={missingPrice}
                           onChange={(e) =>
                             setUnitPrices((prev) => ({
                               ...prev,
                               [it.id]: Math.max(0, Number(e.target.value) || 0),
                             }))
                           }
-                          className="w-full px-2 py-1 text-right font-mono text-xs font-semibold text-[#004a99] bg-transparent focus:outline-none"
+                          className={`w-full px-2 py-1 text-right font-mono text-xs font-semibold text-[#004a99] bg-transparent focus:outline-none ${
+                            missingPrice ? 'ring-1 ring-inset ring-[#c34d4d]' : ''
+                          }`}
                         />
+                        {missingPrice && (
+                          <div className="px-2 pb-1 text-[9px] text-[#c34d4d] text-right">Price required</div>
+                        )}
                         {activeRule && (
                           <div className="px-2 pb-1 text-[9px] text-[#137333] text-right truncate">
                             Eff. {activeRule.effectiveDate}
@@ -443,7 +472,79 @@ export function PoModule({
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Mobile PO Card List */}
+        <div className="md:hidden divide-y divide-[#E2E7ED]/70">
+          {searchablePos.map((po) => {
+            const poTotal = po.items.reduce((s, i) => s + i.poQty * i.unitPrice, 0);
+            return (
+              <div key={po.id} className="p-4 space-y-2.5 text-xs">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="font-mono text-sm font-semibold text-[#244A73]">
+                      <TxnLink docNo={po.poNo} />
+                    </div>
+                    <div className="text-[11px] text-[#64748B] mt-0.5">
+                      PR: <TxnLink docNo={po.prNo} className="font-mono" /> • {po.refDocNo}
+                    </div>
+                  </div>
+                  <StatusBadge status={po.status} />
+                </div>
+
+                <div className="bg-[#F4F6F8] rounded-lg p-2.5 space-y-1 text-[11px]">
+                  <div className="font-semibold text-[#202B38]">{po.vendor}</div>
+                  <div className="flex items-center justify-between text-[#64748B]">
+                    <span>{po.items.length} item(s) • {po.iaas2RefNo}</span>
+                    <span className="font-mono font-semibold text-[#202B38]">₱{poTotal.toLocaleString()}</span>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setPrintPo(po)}
+                    className="flex-1 min-w-[100px] h-9 inline-flex items-center justify-center gap-1.5 bg-white hover:bg-[#F4F6F8] text-[#202B38] border border-[#E2E7ED] rounded-lg text-xs font-medium cursor-pointer"
+                  >
+                    <Printer className="w-3.5 h-3.5 text-[#244A73]" /> Print / PDF
+                  </button>
+                  {po.status === 'Pending Approval' && activeRole === 'PO Approver' && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => onApprovePo(po.id)}
+                        className="h-9 px-3 bg-[#16845B] text-white rounded-lg text-xs font-semibold cursor-pointer"
+                      >
+                        Approve
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRejectTargetPo(po);
+                          setRejectComment('');
+                          setRejectError(null);
+                        }}
+                        className="h-9 px-3 bg-[#C34D4D] text-white rounded-lg text-xs font-semibold cursor-pointer"
+                      >
+                        Reject
+                      </button>
+                    </>
+                  )}
+                  {(po.status === 'Approved' || po.status === 'Partially Received') && canNavigateToReceiving && (
+                    <button
+                      type="button"
+                      onClick={() => onNavigateToReceiving(po.poNo)}
+                      className="h-9 px-3 inline-flex items-center justify-center gap-1 bg-[#244A73] text-white rounded-lg text-xs font-semibold cursor-pointer"
+                    >
+                      Receive <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Desktop PO Table */}
+        <div className="hidden md:block overflow-x-auto">
           <table
             className="text-left border-collapse text-xs min-w-full"
             style={{ tableLayout: 'fixed', width: regCols.totalWidth(PO_REG_KEYS) }}

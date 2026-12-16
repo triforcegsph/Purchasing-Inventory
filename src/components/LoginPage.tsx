@@ -8,12 +8,13 @@ import {
   User,
 } from 'lucide-react';
 import type { UserAccount } from '../types/erp';
+import { verifyPassword } from '../utils/passwords';
 
 export const SYSTEM_ACCOUNTS: UserAccount[] = [
   {
     id: 'usr-applicant',
     username: 'applicant@triforcegs.com.ph',
-    password: '1234',
+    passwordHash: 'df66a73d608e6354fa23f09d0919be98288a2d71de8e8e3239a303b7df7a4c33',
     fullName: 'Engr. John Doe',
     role: 'Applicant/Requestor',
     department: 'Site Engineering & Operations',
@@ -21,7 +22,7 @@ export const SYSTEM_ACCOUNTS: UserAccount[] = [
   {
     id: 'usr-applicant-2',
     username: 'applicant2@triforcegs.com.ph',
-    password: '1234',
+    passwordHash: '7d13eb5b0140081714002cae8b3b8bb5023d44747af6db19370e25767dc1ffaa',
     fullName: 'Engr. Maria Santos',
     role: 'Applicant/Requestor',
     department: 'Civil & Structural Engineering',
@@ -29,7 +30,7 @@ export const SYSTEM_ACCOUNTS: UserAccount[] = [
   {
     id: 'usr-applicant-3',
     username: 'applicant3@triforcegs.com.ph',
-    password: '1234',
+    passwordHash: '7d94c7427ee4b6662bcb9463f6c01c61ac9726ff68a10bfb7ae4d82c71f43621',
     fullName: 'Engr. Carlos Reyes',
     role: 'Applicant/Requestor',
     department: 'Electrical & MEPF Operations',
@@ -37,7 +38,7 @@ export const SYSTEM_ACCOUNTS: UserAccount[] = [
   {
     id: 'usr-req-approver',
     username: 'req.approver@triforcegs.com.ph',
-    password: '1234',
+    passwordHash: '67d71c1ebcbe94928bbdc1205bd3b89f03b945d6061da46e79477623118c56cd',
     fullName: 'Engr. Alex Smith',
     role: 'REQ Approver',
     department: 'Engineering Cost & Requisition Control',
@@ -45,7 +46,7 @@ export const SYSTEM_ACCOUNTS: UserAccount[] = [
   {
     id: 'usr-po-approver',
     username: 'po.approver@triforcegs.com.ph',
-    password: '1234',
+    passwordHash: '75a100cade68185ef844828201df01a8d23ba3d19ca187175c92ac5c7e6d0cee',
     fullName: 'Dir. Jane Doe',
     role: 'PO Approver',
     department: 'Executive Purchasing Authorization',
@@ -53,7 +54,7 @@ export const SYSTEM_ACCOUNTS: UserAccount[] = [
   {
     id: 'usr-warehouse',
     username: 'warehouse@triforcegs.com.ph',
-    password: '1234',
+    passwordHash: '34b8ced02c3f2212964d3efdb327292fd1c2f7f35fa4e930c1331401d25e2184',
     fullName: 'Warehouse Manager',
     role: 'Warehouse Manager',
     department: 'Central Warehouse & Inventory Control',
@@ -61,7 +62,7 @@ export const SYSTEM_ACCOUNTS: UserAccount[] = [
   {
     id: 'usr-purchaser',
     username: 'purchaser@triforcegs.com.ph',
-    password: '1234',
+    passwordHash: '6cacdbe20628e760bc4ae4fa60f50e60aee434e88ad12786a3a8aab37e64cd86',
     fullName: 'Purchaser',
     role: 'Purchaser',
     department: 'Procurement & Purchasing',
@@ -69,7 +70,7 @@ export const SYSTEM_ACCOUNTS: UserAccount[] = [
   {
     id: 'usr-admin',
     username: 'admin@triforcegs.com.ph',
-    password: '1234',
+    passwordHash: 'd3ddb815d04b6e6c5857be62436ad8bbcf54c7ed543f6e4921489ce7d108776b',
     fullName: 'System Admin',
     role: 'Admin',
     department: 'System Administration & Control',
@@ -77,7 +78,7 @@ export const SYSTEM_ACCOUNTS: UserAccount[] = [
   {
     id: 'usr-admin-2',
     username: 'admin2@triforcegs.com.ph',
-    password: '1234',
+    passwordHash: '77dc70cf5e6e6934b464c6b79da26452032be04a3e4b35bc4200545fe93a7a8a',
     fullName: 'Admin 2',
     role: 'Admin',
     department: 'Workflow & Process Administration',
@@ -95,16 +96,16 @@ export function LoginPage({ accounts = SYSTEM_ACCOUNTS, onLogin }: LoginPageProp
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     const trimmedUser = username.trim().toLowerCase();
-    const match = accounts.find(
-      (acc) =>
-        (acc.username.toLowerCase() === trimmedUser ||
-          acc.role.toLowerCase() === trimmedUser) &&
-        acc.password === password
-    );
+    if (!trimmedUser || !password) {
+      setError('Enter your account email and password.');
+      return;
+    }
+    const candidate = accounts.find((acc) => acc.username.toLowerCase() === trimmedUser);
+    const match = candidate && (await verifyPassword(candidate, password)) ? candidate : undefined;
     if (!match) {
       setError('Invalid credentials. Please check your account email and password.');
       return;

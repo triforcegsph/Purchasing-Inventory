@@ -21,6 +21,7 @@ import type {
 import { AttachmentUploader } from './SharedUI';
 import { LiveTypeAhead } from './workflow/LiveTypeAhead';
 import { AutoGrowTextarea } from './ResizableColumns';
+import { nextDocNo } from '../utils/docNumbers';
 
 type RequestType = 'PR' | 'ISS' | 'STR';
 
@@ -31,6 +32,8 @@ interface NewRequestModalProps {
   maxPendingRequests?: number;
   nextRefDocNo?: string;
   existingRefDocNos?: string[];
+  /** Existing PR/WD/TR numbers, used to issue the next sequential number. */
+  existingDocNos?: string[];
   businessUnit: string;
   pqtos: PqtoRecord[];
   stock: WarehouseStock[];
@@ -114,6 +117,7 @@ export function NewRequestModal({
   maxPendingRequests = 3,
   nextRefDocNo = 'REF-REQ-001',
   existingRefDocNos = [],
+  existingDocNos = [],
   businessUnit,
   pqtos,
   stock,
@@ -274,7 +278,7 @@ export function NewRequestModal({
         }
       }
 
-      const prNo = `PR-2026-${Math.floor(Math.random() * 800 + 200)}`;
+      const prNo = nextDocNo('PR', existingDocNos);
       const items: PrLineItem[] = rows.map((r) => ({
         id: `pr-li-${Date.now()}-${r.id}`,
         itemCode: r.itemCode.trim(),
@@ -319,7 +323,7 @@ export function NewRequestModal({
       const firstRow = rows[0];
       const tr: StockTransferRecord = {
         id: `tr-${Date.now()}`,
-        transferNo: `TR-2026-${Math.floor(Math.random() * 800 + 100)}`,
+        transferNo: nextDocNo('TR', existingDocNos),
         type: transferType,
         fromLocation: fromLocation.trim() || 'Zone A - Pump Room',
         toLocation: transferType === 'Excess Return to Warehouse' ? 'Central Warehouse' : toLocation.trim(),
@@ -340,7 +344,7 @@ export function NewRequestModal({
     const matchedStock = stock.find((s) => s.itemCode === firstRow.itemCode);
     const availableAtRequest = matchedStock ? matchedStock.availableStock : 0;
     const hasStock = availableAtRequest >= firstRow.qty;
-    const wdNo = `WD-2026-${Math.floor(Math.random() * 500 + 310)}`;
+    const wdNo = nextDocNo('WD', existingDocNos);
 
     const newWd: WithdrawalRecord = {
       id: `wd-${Date.now()}`,

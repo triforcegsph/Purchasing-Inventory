@@ -6,7 +6,6 @@ import {
   Download,
   FilePen,
   Heading,
-  Link2,
   Plus,
   RotateCcw,
   Search,
@@ -70,6 +69,7 @@ export function PqtoModule({
 }: PqtoModuleProps) {
   const [selectedPqtoId, setSelectedPqtoId] = useState<string>(pqtos[0]?.id || '');
   const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'done' | 'pending' | 'rejected' | 'none'>('ALL');
   const [selectedLines, setSelectedLines] = useState<string[]>([]);
   const [targetPrId, setTargetPrId] = useState('');
   const [editingPrId, setEditingPrId] = useState<string | null>(null);
@@ -113,7 +113,7 @@ export function PqtoModule({
     );
   };
 
-  const filteredItems =
+  const searchFilteredItems =
     activePqto?.items.filter((it) => {
       const q = searchQuery.toLowerCase();
       return (
@@ -124,13 +124,8 @@ export function PqtoModule({
       );
     }) || [];
 
-  const allVisibleSelected = filteredItems.length > 0 && filteredItems.every((it) => selectedLines.includes(it.boqItemId));
-  const selectedPqtoItems = activePqto
-    ? activePqto.items.filter((it) => selectedLines.includes(it.boqItemId))
-    : [];
-
   const getLinePrStatus = (it: PqtoRecord['items'][number]) => {
-    if (!activePqto) return { kind: 'none' as const, label: 'No PR yet', badgeClass: 'bg-[#fff4e5] text-[#8a4b00] border-[#f5c27a]' };
+    if (!activePqto) return { kind: 'none' as const, label: 'No PR yet', badgeClass: 'bg-[#FDF6EA] text-[#8F6018] border-[#F0D9AE]' };
     const matchingPrs = prs.filter(
       (p) =>
         p.pqtoNo === activePqto.pqtoNo &&
@@ -140,28 +135,28 @@ export function PqtoModule({
       return {
         kind: 'none' as const,
         label: 'Left Behind (No PR)',
-        badgeClass: 'bg-[#fff4e5] text-[#8a4b00] border-[#f5c27a]',
+        badgeClass: 'bg-[#FDF6EA] text-[#8F6018] border-[#F0D9AE]',
       };
     }
     const prio: PrRecord['status'][] = ['Converted to PO', 'Approved', 'Pending Approval', 'Draft', 'Rejected'];
     const best =
       prio.map((st) => matchingPrs.find((p) => p.status === st)).find(Boolean) || matchingPrs[0];
     if (best.status === 'Converted to PO') {
-      return { kind: 'done' as const, label: `Done · PO (${best.prNo})`, badgeClass: 'bg-[#e6f4ea] text-[#137333] border-[#a8dab5]' };
+      return { kind: 'done' as const, label: `Done · PO (${best.prNo})`, badgeClass: 'bg-[#ECF7F2] text-[#16845B] border-[#BBE2D2]' };
     }
     if (best.status === 'Approved') {
-      return { kind: 'done' as const, label: `Approved (${best.prNo})`, badgeClass: 'bg-[#e6f4ea] text-[#137333] border-[#a8dab5]' };
+      return { kind: 'done' as const, label: `Approved (${best.prNo})`, badgeClass: 'bg-[#ECF7F2] text-[#16845B] border-[#BBE2D2]' };
     }
     if (best.status === 'Pending Approval') {
-      return { kind: 'pending' as const, label: `Pending Appr (${best.prNo})`, badgeClass: 'bg-[#fef7e0] text-[#b06000] border-[#f6d48a]' };
+      return { kind: 'pending' as const, label: `Pending Appr (${best.prNo})`, badgeClass: 'bg-[#FDF6EA] text-[#8F6018] border-[#F0D9AE]' };
     }
     if (best.status === 'Draft') {
-      return { kind: 'pending' as const, label: `Draft PR (${best.prNo})`, badgeClass: 'bg-[#e7f1ff] text-[#004a99] border-[#90c2ff]' };
+      return { kind: 'pending' as const, label: `Draft PR (${best.prNo})`, badgeClass: 'bg-[#EEF3F8] text-[#244A73] border-[#CBD8E6]' };
     }
-    return { kind: 'rejected' as const, label: `Rejected (${best.prNo})`, badgeClass: 'bg-[#fce8e6] text-[#c5221f] border-[#f5c2c0]' };
+    return { kind: 'rejected' as const, label: `Rejected (${best.prNo})`, badgeClass: 'bg-[#FDF1F1] text-[#C34D4D] border-[#ECC8C8]' };
   };
 
-  const statusCounts = filteredItems.reduce(
+  const statusCounts = searchFilteredItems.reduce(
     (acc, it) => {
       const st = getLinePrStatus(it);
       acc[st.kind] += 1;
@@ -169,6 +164,16 @@ export function PqtoModule({
     },
     { done: 0, pending: 0, rejected: 0, none: 0 }
   );
+
+  const filteredItems =
+    statusFilter === 'ALL'
+      ? searchFilteredItems
+      : searchFilteredItems.filter((it) => getLinePrStatus(it).kind === statusFilter);
+
+  const allVisibleSelected = filteredItems.length > 0 && filteredItems.every((it) => selectedLines.includes(it.boqItemId));
+  const selectedPqtoItems = activePqto
+    ? activePqto.items.filter((it) => selectedLines.includes(it.boqItemId))
+    : [];
   const needsActionLines = filteredItems.filter((it) => {
     const k = getLinePrStatus(it).kind;
     return k === 'none' || k === 'rejected';
@@ -300,65 +305,73 @@ export function PqtoModule({
   );
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {toast && (
         <div
-          className={`px-3 py-1.5 rounded-[2px] text-xs font-medium flex items-center gap-2 border ${
+          className={`px-4 py-2.5 rounded-lg text-xs font-medium flex items-center gap-2 border ${
             toast.kind === 'ok'
-              ? 'bg-[#e6f4ea] border-[#a8dab5] text-[#137333]'
-              : 'bg-[#fce8e6] border-[#f6aea9] text-[#c5221f]'
+              ? 'bg-[#ECF7F2] border-[#BBE2D2] text-[#16845B]'
+              : 'bg-[#FDF1F1] border-[#ECC8C8] text-[#C34D4D]'
           }`}
         >
-          {toast.kind === 'ok' ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />}
+          {toast.kind === 'ok' ? <CheckCircle2 className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />}
           {toast.msg}
         </div>
       )}
 
-      <div className="bg-white border border-[#cfd5dc] rounded-[2px]">
-        <div className="px-3 py-2 bg-[#f4f6f8] border-b border-[#cfd5dc] flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-bold uppercase tracking-wide text-[#1f2328]">
-              PQTO — Project Quantity Take-Off
-            </span>
+      {/* A. PAGE HEADER */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h1 className="text-2xl font-semibold tracking-tight text-[#202B38]">
+              Project Quantity Take-Off
+            </h1>
             {activePqto && <StatusBadge status={activePqto.status} />}
           </div>
-          {activePqto && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setShowAddItem((v) => !v)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#e7f1ff] hover:bg-[#d0e6ff] text-[#004a99] text-xs font-semibold rounded-[2px] border border-[#90c2ff] cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5" /> Add Item
-              </button>
-              <button
-                onClick={handleExtract}
-                className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-[#eef0f3] text-[#1f2328] text-xs font-semibold rounded-[2px] border border-[#b9c0c8] cursor-pointer"
-                title="Download all PQTO lines to Excel for batch editing"
-              >
-                <Download className="w-3.5 h-3.5 text-[#137333]" /> Batch Extract (Excel)
-              </button>
-              <label
-                className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-[#eef0f3] text-[#1f2328] text-xs font-semibold rounded-[2px] border border-[#b9c0c8] cursor-pointer"
-                title="Upload the edited batch extract — you will see a preview before anything changes"
-              >
-                <Upload className="w-3.5 h-3.5 text-[#137333]" /> Re-upload Edited
-                <input type="file" accept=".xlsx,.xls,.csv" onChange={handleReupload} className="hidden" />
-              </label>
-              <button
-                onClick={() => onNavigateToPr(activePqto.pqtoNo)}
-                className="inline-flex items-center gap-1 px-3 py-1 bg-[#0072ed] hover:bg-[#005ec4] text-white text-xs font-semibold rounded-[2px] cursor-pointer"
-              >
-                Create PR ({activePqto.pqtoNo}) <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          )}
+          <p className="mt-1 text-[13px] text-[#64748B]">
+            Review converted purchasing quantities, monitor remaining project balances, and create Purchase Requisitions.
+          </p>
         </div>
 
-        {/* Filter / Lookup Header */}
-        <div className="px-3 py-2 bg-[#fafbfd] border-b border-[#cfd5dc] flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-1.5">
-            <span className="text-[11px] font-semibold text-[#495057]">PQTO Doc:</span>
+        {activePqto && (
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowAddItem((v) => !v)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-[#F4F6F8] text-[#202B38] text-xs font-medium rounded-lg border border-[#E2E7ED] cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5 text-[#244A73]" /> Add Item
+            </button>
+            <button
+              type="button"
+              onClick={handleExtract}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-[#F4F6F8] text-[#202B38] text-xs font-medium rounded-lg border border-[#E2E7ED] cursor-pointer"
+              title="Download all PQTO lines to Excel for batch editing"
+            >
+              <Download className="w-3.5 h-3.5 text-[#16845B]" /> Export
+            </button>
+            <label
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-[#F4F6F8] text-[#202B38] text-xs font-medium rounded-lg border border-[#E2E7ED] cursor-pointer"
+              title="Upload the edited batch extract — you will see a preview before anything changes"
+            >
+              <Upload className="w-3.5 h-3.5 text-[#16845B]" /> Re-upload Edited
+              <input type="file" accept=".xlsx,.xls,.csv" onChange={handleReupload} className="hidden" />
+            </label>
+            <button
+              type="button"
+              onClick={() => onNavigateToPr(activePqto.pqtoNo)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#244A73] hover:bg-[#1E354D] text-white text-xs font-semibold rounded-lg cursor-pointer"
+            >
+              Create PR <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div className="bg-white border border-[#E2E7ED] rounded-lg overflow-hidden">
+        {/* B. DOCUMENT & FILTER BAR */}
+        <div className="px-4 py-3 bg-[#F8FAFC] border-b border-[#E2E7ED] flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-0">
             <select
               value={activePqto?.id || ''}
               onChange={(e) => {
@@ -366,7 +379,8 @@ export function PqtoModule({
                 setSelectedLines([]);
                 setTargetPrId('');
               }}
-              className="h-7 text-xs border border-[#b9c0c8] rounded-[2px] px-2 bg-white font-medium"
+              aria-label="PQTO Document"
+              className="h-8 text-xs border border-[#E2E7ED] rounded-lg px-2.5 bg-white font-semibold text-[#202B38]"
             >
               {pqtos.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -374,30 +388,52 @@ export function PqtoModule({
                 </option>
               ))}
             </select>
+
+            <div className="relative flex-1 min-w-[180px] max-w-xs">
+              <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search item code, description, location..."
+                className="w-full h-8 pl-8 pr-2.5 text-xs border border-[#E2E7ED] rounded-lg bg-white text-[#202B38]"
+              />
+            </div>
+
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
+              aria-label="Filter by PR Status"
+              className="h-8 text-xs border border-[#E2E7ED] rounded-lg px-2.5 bg-white text-[#202B38]"
+            >
+              <option value="ALL">All Statuses ({searchFilteredItems.length})</option>
+              <option value="done">Approved / Done ({statusCounts.done})</option>
+              <option value="pending">In PR ({statusCounts.pending})</option>
+              {statusCounts.rejected > 0 && (
+                <option value="rejected">Rejected ({statusCounts.rejected})</option>
+              )}
+              <option value="none">Left Behind ({statusCounts.none})</option>
+            </select>
           </div>
 
-          <div className="relative flex-1 min-w-[200px] max-w-sm">
-            <Search className="w-3.5 h-3.5 text-[#6b7280] absolute left-2 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Lookup Item Code, Description, Location, Section..."
-              className="w-full h-7 pl-7 pr-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white focus:outline-none focus:border-[#0072ed]"
-            />
-          </div>
-
-          <button
-            onClick={cols.resetWidths}
-            className="inline-flex items-center gap-1 px-2 py-1 bg-white hover:bg-[#eef0f3] border border-[#b9c0c8] text-[#1f2328] rounded-[2px] text-[11px] font-medium cursor-pointer"
-            title="Columns are adjustable — drag a column edge in the header. Click to restore default widths."
-          >
-            <RotateCcw className="w-3 h-3" /> Reset Columns
-          </button>
-
-          <div className="ml-auto flex items-center gap-1 text-[11px] text-[#005ec4] font-semibold">
-            <Link2 className="w-3.5 h-3.5" />
-            <span>PR Lookup Active</span>
+          <div className="flex items-center gap-3">
+            {needsActionLines.length > 0 && selectedLines.length === 0 && (
+              <button
+                type="button"
+                onClick={() => setSelectedLines(needsActionLines.map((it) => it.boqItemId))}
+                className="text-xs font-medium text-[#244A73] hover:underline cursor-pointer whitespace-nowrap"
+              >
+                Select Left-Behind ({needsActionLines.length})
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={cols.resetWidths}
+              className="inline-flex items-center gap-1 text-xs font-medium text-[#64748B] hover:text-[#202B38] cursor-pointer whitespace-nowrap"
+              title="Restore default column widths"
+            >
+              <RotateCcw className="w-3.5 h-3.5" /> Reset Columns
+            </button>
           </div>
         </div>
 
@@ -405,7 +441,7 @@ export function PqtoModule({
         {showAddItem && activePqto && (
           <form
             onSubmit={handleAddPqtoItem}
-            className="px-3 py-2.5 bg-[#f4f8ff] border-b border-[#cfd5dc] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2"
+            className="px-4 py-3 bg-[#EEF3F8]/60 border-b border-[#E2E7ED] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2"
           >
             <div className="lg:col-span-2">
               <LiveTypeAhead
@@ -444,7 +480,7 @@ export function PqtoModule({
                     keywords: [m.itemCode, m.description, m.uom, m.brand || ''],
                   })
                 )}
-                inputClassName="h-7 text-xs bg-white"
+                inputClassName="h-8 text-xs bg-white"
               />
             </div>
             <input
@@ -452,7 +488,7 @@ export function PqtoModule({
               placeholder="Description (auto-filled or custom)"
               value={newDesc}
               onChange={(e) => setNewDesc(e.target.value)}
-              className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white"
+              className="h-8 px-2.5 text-xs border border-[#E2E7ED] rounded-lg bg-white"
             />
             <input
               type="number"
@@ -460,24 +496,24 @@ export function PqtoModule({
               placeholder="PQTO Qty"
               value={newQty}
               onChange={(e) => setNewQty(e.target.value)}
-              className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white text-right"
+              className="h-8 px-2.5 text-xs border border-[#E2E7ED] rounded-lg bg-white text-right"
             />
             <input
               placeholder="Location"
               value={newLoc}
               onChange={(e) => setNewLoc(e.target.value)}
-              className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white"
+              className="h-8 px-2.5 text-xs border border-[#E2E7ED] rounded-lg bg-white"
             />
             <div className="flex gap-1.5 lg:col-span-2">
               <input
                 placeholder="Section (opt)"
                 value={newSection}
                 onChange={(e) => setNewSection(e.target.value)}
-                className="flex-1 min-w-0 h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white"
+                className="flex-1 min-w-0 h-8 px-2.5 text-xs border border-[#E2E7ED] rounded-lg bg-white"
               />
               <button
                 type="submit"
-                className="px-2.5 h-7 bg-[#137333] text-white text-xs font-semibold rounded-[2px] cursor-pointer"
+                className="px-3 h-8 bg-[#16845B] hover:bg-[#116948] text-white text-xs font-semibold rounded-lg cursor-pointer"
               >
                 Add
               </button>
@@ -485,84 +521,62 @@ export function PqtoModule({
           </form>
         )}
 
-        {/* Edit PR bar */}
-        {setPrs && activePqto && (
-          <div className="px-3 py-2 bg-[#f4f8ff] border-b border-[#cfd5dc] flex flex-wrap items-center gap-2 text-[11px]">
-            <FilePen className="w-3.5 h-3.5 text-[#004a99]" />
-            <span className="font-semibold text-[#004a99]">Edit PR / add items:</span>
-            <select
-              value={targetPrId}
-              onChange={(e) => setTargetPrId(e.target.value)}
-              className="h-7 text-xs border border-[#b9c0c8] rounded-[2px] px-2 bg-white font-medium min-w-[220px]"
-            >
-              <option value="">
-                {editablePrs.length
-                  ? 'Select PR (Draft / Pending / Rejected)…'
-                  : `No Draft/Pending/Rejected PR on ${activePqto.pqtoNo} yet — create a PR first`}
-              </option>
-              {editablePrs.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.prNo} — {p.status} ({p.items.length} lines)
-                </option>
-              ))}
-            </select>
-            <button
-              disabled={!targetPrId}
-              onClick={() => openEditPr(targetPrId)}
-              className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#0072ed] hover:bg-[#005ec4] disabled:bg-[#9fb7d6] text-white font-semibold rounded-[2px] cursor-pointer disabled:cursor-not-allowed"
-            >
-              {selectedLines.length > 0 ? `Add ${selectedLines.length} Selected to PR` : 'Edit PR'}
-            </button>
-            {onCreatePrFromPqto && (
-              <button
-                type="button"
-                disabled={selectedPqtoItems.length === 0}
-                onClick={() => {
-                  onCreatePrFromPqto(activePqto, selectedPqtoItems);
-                  setSelectedLines([]);
-                }}
-                className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#137333] hover:bg-[#0f5c29] disabled:bg-[#a3c2ad] text-white font-semibold rounded-[2px] cursor-pointer disabled:cursor-not-allowed"
-              >
-                <Plus className="w-3 h-3" /> New PR from Selected ({selectedPqtoItems.length})
-              </button>
-            )}
-            <span className="text-[#5c646d]">
-              Tick lines below, choose a PR, then add — or open the PR to edit lines directly.
-            </span>
-          </div>
-        )}
-
-        {/* Per-item Process Status Summary Strip */}
-        {activePqto && filteredItems.length > 0 && (
-          <div className="px-3 py-1.5 bg-[#fafbfd] border-b border-[#cfd5dc] flex flex-wrap items-center justify-between gap-2 text-[11px]">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-semibold text-[#1f2328]">Item Status:</span>
-              <span className="px-1.5 py-0.5 rounded-[2px] border bg-[#e6f4ea] text-[#137333] border-[#a8dab5] font-semibold">
-                {statusCounts.done} Approved / Done
+        {/* C. CONTEXTUAL SELECTION ACTIONS (Only visible when rows are selected) */}
+        {activePqto && selectedLines.length > 0 && (
+          <div className="px-4 py-2.5 bg-[#EEF3F8] border-b border-[#D7E2EE] flex flex-wrap items-center justify-between gap-2.5 text-xs">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="font-semibold text-[#244A73]">
+                {selectedLines.length} item{selectedLines.length === 1 ? '' : 's'} selected
               </span>
-              <span className="px-1.5 py-0.5 rounded-[2px] border bg-[#e7f1ff] text-[#004a99] border-[#90c2ff] font-semibold">
-                {statusCounts.pending} In PR (Draft/Pending)
-              </span>
-              {statusCounts.rejected > 0 && (
-                <span className="px-1.5 py-0.5 rounded-[2px] border bg-[#fce8e6] text-[#c5221f] border-[#f5c2c0] font-semibold">
-                  {statusCounts.rejected} Not Approved (Rejected)
-                </span>
+              {onCreatePrFromPqto && (
+                <button
+                  type="button"
+                  disabled={selectedPqtoItems.length === 0}
+                  onClick={() => {
+                    onCreatePrFromPqto(activePqto, selectedPqtoItems);
+                    setSelectedLines([]);
+                  }}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#16845B] hover:bg-[#116948] text-white font-semibold rounded-lg cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Create PR from Selected ({selectedPqtoItems.length})
+                </button>
               )}
-              {statusCounts.none > 0 && (
-                <span className="px-1.5 py-0.5 rounded-[2px] border bg-[#fff4e5] text-[#8a4b00] border-[#f5c27a] font-semibold">
-                  {statusCounts.none} Left Behind (No PR)
-                </span>
+              {setPrs && (
+                <div className="flex items-center gap-1.5">
+                  <select
+                    value={targetPrId}
+                    onChange={(e) => setTargetPrId(e.target.value)}
+                    className="h-8 text-xs border border-[#CBD8E6] rounded-lg px-2 bg-white font-medium text-[#202B38]"
+                  >
+                    <option value="">
+                      {editablePrs.length
+                        ? 'Add to existing PR…'
+                        : 'No editable PR available'}
+                    </option>
+                    {editablePrs.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.prNo} — {p.status} ({p.items.length} lines)
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    disabled={!targetPrId}
+                    onClick={() => openEditPr(targetPrId)}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#244A73] hover:bg-[#1E354D] disabled:opacity-50 text-white font-semibold rounded-lg cursor-pointer disabled:cursor-not-allowed"
+                  >
+                    <FilePen className="w-3.5 h-3.5" /> Edit PR
+                  </button>
+                </div>
               )}
             </div>
-            {needsActionLines.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setSelectedLines(needsActionLines.map((it) => it.boqItemId))}
-                className="px-2 py-0.5 bg-[#fff4e5] hover:bg-[#ffe8c7] text-[#8a4b00] border border-[#f5c27a] rounded-[2px] font-semibold cursor-pointer"
-              >
-                Select Left-Behind / Rejected ({needsActionLines.length})
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => setSelectedLines([])}
+              className="text-xs font-medium text-[#64748B] hover:text-[#202B38] cursor-pointer"
+            >
+              Clear Selection
+            </button>
           </div>
         )}
 

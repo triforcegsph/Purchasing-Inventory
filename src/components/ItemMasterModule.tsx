@@ -268,10 +268,77 @@ export function ItemMasterModule({ items, setItems, sources, canEdit, businessUn
           </button>
         </div>
 
-        <div className="overflow-x-auto">
-          {filtered.length === 0 ? (
-            <EmptyState title="No items" description="Upload an Item Master file or adjust the filters." />
-          ) : (
+        {filtered.length === 0 ? (
+          <EmptyState title="No items" description="Upload an Item Master file or adjust the filters." />
+        ) : (
+          <>
+            {/* Mobile Item Master Cards */}
+            <div className="md:hidden divide-y divide-[#E2E7ED]/70">
+              {filtered.map((i) => (
+                <div key={i.id} className="p-4 space-y-2 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setReportCode(i.itemCode)}
+                      className="font-mono text-sm font-semibold text-[#244A73] hover:underline cursor-pointer text-left"
+                    >
+                      {i.itemCode}
+                    </button>
+                    <span
+                      className={`px-2 py-0.5 text-[10px] font-semibold rounded-md border ${
+                        i.status === 'Active'
+                          ? 'bg-[#ECF7F2] text-[#16845B] border-[#BBE2D2]'
+                          : 'bg-slate-100 text-slate-600 border-[#E2E7ED]'
+                      }`}
+                    >
+                      {i.status}
+                    </span>
+                  </div>
+                  <p className="text-xs text-[#202B38] leading-snug">{i.description}</p>
+                  <div className="grid grid-cols-3 gap-2 bg-[#F4F6F8] rounded-lg p-2.5 text-[11px]">
+                    <div>
+                      <div className="text-[#64748B]">Category</div>
+                      <div className="font-medium text-[#202B38] truncate">{i.category}</div>
+                    </div>
+                    <div>
+                      <div className="text-[#64748B]">On Hand</div>
+                      <div className="font-mono font-semibold text-[#202B38]">{onHand(i.itemCode)} {i.uom}</div>
+                    </div>
+                    <div>
+                      <div className="text-[#64748B]">Unit Cost</div>
+                      <div className="font-mono font-medium text-[#202B38]">
+                        {i.unitCost !== undefined ? peso(i.unitCost) : '—'}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-end gap-2 pt-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setReportCode(i.itemCode)}
+                      className="flex-1 h-9 inline-flex items-center justify-center gap-1.5 bg-white hover:bg-[#F4F6F8] border border-[#E2E7ED] rounded-lg text-xs font-medium text-[#244A73] cursor-pointer"
+                    >
+                      <FileBarChart2 className="w-3.5 h-3.5" /> Item Report
+                    </button>
+                    {canEdit && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setItems((prev) => prev.filter((x) => x.id !== i.id));
+                          onAddLog('Item Master', i.itemCode, 'Item Removed', i.description);
+                        }}
+                        className="h-9 px-3 text-[#64748B] hover:text-[#C34D4D] border border-[#E2E7ED] rounded-lg cursor-pointer"
+                        title="Remove from Item Master"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Item Master Table */}
+            <div className="hidden md:block overflow-x-auto">
             <table
               className="text-left border-collapse text-xs min-w-full"
               style={{ tableLayout: 'fixed', width: cols.totalWidth(COL_KEYS) }}
@@ -378,8 +445,9 @@ export function ItemMasterModule({ items, setItems, sources, canEdit, businessUn
                 ))}
               </tbody>
             </table>
-          )}
-        </div>
+            </div>
+          </>
+        )}
       </div>
 
       {preview && (

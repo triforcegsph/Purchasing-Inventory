@@ -24,7 +24,9 @@ export interface UserGroup {
 export interface UserAccount {
   id: string;
   username: string;
-  password: string;
+  /** Legacy plaintext; migrated to passwordHash on load. */
+  password?: string;
+  passwordHash?: string;
   fullName: string;
   role: UserRole;
   department: string;
@@ -145,6 +147,7 @@ export interface PrLineItem {
   pqtoQty: number;
   requestedQty: number;
   assignedLocation: string; // Different locations allowed in 1 PR
+  estimatedUnitPrice?: number;
   isNewItem?: boolean;
   systemAssignedCode?: string;
 }
@@ -160,6 +163,9 @@ export interface PrRecord {
   spName?: string;
   status: 'Draft' | 'Pending Approval' | 'Approved' | 'Rejected' | 'Converted to PO';
   createdAt: string;
+  requiredDate?: string;
+  purpose?: string;
+  remarks?: string;
   attachments: FileAttachment[];
   items: PrLineItem[];
   requiresBoqApproval?: boolean;

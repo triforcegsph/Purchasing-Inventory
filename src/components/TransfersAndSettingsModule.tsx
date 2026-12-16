@@ -37,6 +37,7 @@ import { parseSpreadsheetFile, pickCell } from '../utils/excelUpload';
 import { ColumnResizer } from './ResizableColumns';
 import { useColumnWidths } from '../utils/useColumnWidths';
 import { testSmtpConnection } from '../utils/smtpClient';
+import { nextDocNo } from '../utils/docNumbers';
 
 const OTH_STK_DEFAULTS: Record<string, number> = {
   code: 135,
@@ -330,7 +331,7 @@ export function TransfersAndSettingsModule({
     if (!selectedStock || qty <= 0) return;
     const tr: StockTransferRecord = {
       id: `tr-${Date.now()}`,
-      transferNo: `TR-2026-${Math.floor(Math.random() * 800 + 100)}`,
+      transferNo: nextDocNo('TR', transfers.map((t) => t.transferNo)),
       type,
       fromLocation,
       toLocation: type === 'Excess Return to Warehouse' ? 'Central Warehouse' : toLocation,

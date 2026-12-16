@@ -19,6 +19,7 @@ import { PoPrintModal } from './PoPrintModal';
 import { TxnLink } from './QuickTrackContext';
 import { ColumnResizer } from './ResizableColumns';
 import { useColumnWidths } from '../utils/useColumnWidths';
+import { nextDocNo } from '../utils/docNumbers';
 
 const RCV_LINE_DEFAULTS: Record<string, number> = {
   code: 130,
@@ -134,7 +135,7 @@ export function ReceivingModule({
 
     const stillHasOutstanding = lineItems.some((i) => i.actualReceivedQty < i.toReceiveQty);
 
-    const grnNo = `GRN-2026-${Math.floor(Math.random() * 200 + 720)}`;
+    const grnNo = nextDocNo('GRN', receivings.map((r) => r.grnNo));
     const newRec: ReceivingRecord = {
       id: `grn-${Date.now()}`,
       grnNo,

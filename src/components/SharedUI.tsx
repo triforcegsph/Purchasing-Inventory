@@ -5,28 +5,28 @@ import { Download, Eye, FileText, Image as ImageIcon, Paperclip, Printer, Trash2
 import type { FileAttachment } from '../types/erp';
 
 export function StatusBadge({ status }: { status: string }) {
-  const styles: Record<string, string> = {
-    Draft: 'bg-[#f1f3f5] text-[#495057] border-[#ced4da]',
-    Posted: 'bg-[#e7f1ff] text-[#005ec4] border-[#b6d4fe]',
-    'Linked to PR': 'bg-[#e8eaf6] text-[#283593] border-[#c5cae9]',
-    'Pending Approval': 'bg-[#fff8e1] text-[#8d6e00] border-[#ffe082]',
-    Approved: 'bg-[#e6f4ea] text-[#137333] border-[#a8dab5]',
-    Rejected: 'bg-[#fce8e6] text-[#c5221f] border-[#f6aea9]',
-    'Returned to Applicant': 'bg-[#fce8e6] text-[#c5221f] border-[#f6aea9]',
-    'Partially Received': 'bg-[#fef3e2] text-[#b06000] border-[#fdd69b]',
-    Completed: 'bg-[#e6f4ea] text-[#137333] border-[#a8dab5]',
-    'Converted to PO': 'bg-[#e0f2f1] text-[#00695c] border-[#80cbc4]',
-    'With Stock': 'bg-[#e6f4ea] text-[#137333] border-[#a8dab5]',
-    'Without Stock': 'bg-[#fce8e6] text-[#c5221f] border-[#f6aea9]',
-    Issued: 'bg-[#e7f1ff] text-[#005ec4] border-[#b6d4fe]',
+  const styles: Record<string, { pill: string; dot: string }> = {
+    Draft: { pill: 'bg-slate-100 text-slate-700 border-[#E2E7ED]', dot: 'bg-slate-400' },
+    Posted: { pill: 'bg-[#EEF3F8] text-[#244A73] border-[#CBD8E6]', dot: 'bg-[#244A73]' },
+    'Linked to PR': { pill: 'bg-[#EEF3F8] text-[#244A73] border-[#CBD8E6]', dot: 'bg-[#244A73]' },
+    'Pending Approval': { pill: 'bg-[#FDF6EA] text-[#8F6018] border-[#F0D9AE]', dot: 'bg-[#C58A32]' },
+    Approved: { pill: 'bg-[#ECF7F2] text-[#16845B] border-[#BBE2D2]', dot: 'bg-[#16845B]' },
+    Rejected: { pill: 'bg-[#FDF1F1] text-[#C34D4D] border-[#ECC8C8]', dot: 'bg-[#C34D4D]' },
+    'Returned to Applicant': { pill: 'bg-[#FDF1F1] text-[#C34D4D] border-[#ECC8C8]', dot: 'bg-[#C34D4D]' },
+    'Partially Received': { pill: 'bg-[#FDF6EA] text-[#8F6018] border-[#F0D9AE]', dot: 'bg-[#C58A32]' },
+    Completed: { pill: 'bg-[#ECF7F2] text-[#16845B] border-[#BBE2D2]', dot: 'bg-[#16845B]' },
+    'Converted to PO': { pill: 'bg-[#ECF7F2] text-[#16845B] border-[#BBE2D2]', dot: 'bg-[#16845B]' },
+    'With Stock': { pill: 'bg-[#ECF7F2] text-[#16845B] border-[#BBE2D2]', dot: 'bg-[#16845B]' },
+    'Without Stock': { pill: 'bg-[#FDF1F1] text-[#C34D4D] border-[#ECC8C8]', dot: 'bg-[#C34D4D]' },
+    Issued: { pill: 'bg-[#EEF3F8] text-[#244A73] border-[#CBD8E6]', dot: 'bg-[#244A73]' },
   };
+  const cfg = styles[status] || { pill: 'bg-slate-100 text-slate-700 border-[#E2E7ED]', dot: 'bg-slate-400' };
 
   return (
     <span
-      className={`inline-block px-1.5 py-0.5 rounded-[2px] text-[10px] font-semibold uppercase tracking-wide border ${
-        styles[status] || 'bg-[#f1f3f5] text-[#495057] border-[#ced4da]'
-      }`}
+      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium border whitespace-nowrap ${cfg.pill}`}
     >
+      <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${cfg.dot}`} />
       {status}
     </span>
   );
@@ -540,17 +540,92 @@ export function AttachmentCellButton({ attachments, onOpen }: AttachmentCellButt
 export function EmptyState({
   title,
   description,
+  icon,
   action,
 }: {
   title: string;
   description?: string;
+  icon?: React.ReactNode;
   action?: React.ReactNode;
 }) {
   return (
-    <div className="px-4 py-8 text-center space-y-1.5">
-      <div className="text-xs font-semibold text-[#334155]">{title}</div>
-      {description && <div className="text-[11px] text-[#64748b] max-w-md mx-auto">{description}</div>}
-      {action && <div className="pt-1.5">{action}</div>}
+    <div className="px-4 py-8 text-center flex flex-col items-center justify-center space-y-2">
+      {icon && (
+        <div className="w-9 h-9 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400">
+          {icon}
+        </div>
+      )}
+      <div className="text-xs font-semibold text-slate-800">{title}</div>
+      {description && <div className="text-[11px] text-slate-500 max-w-md mx-auto leading-relaxed">{description}</div>}
+      {action && <div className="pt-1">{action}</div>}
+    </div>
+  );
+}
+
+export function KpiCard({
+  label,
+  value,
+  subtext,
+  icon,
+  accent = 'blue',
+  progressPct,
+  onClick,
+}: {
+  label: string;
+  value: React.ReactNode;
+  subtext: string;
+  icon: React.ReactNode;
+  accent?: 'blue' | 'amber' | 'emerald' | 'rose' | 'slate';
+  progressPct?: number;
+  onClick?: () => void;
+}) {
+  const accentMap = {
+    blue: { bar: 'bg-[#244A73]', iconBg: 'bg-[#EEF3F8] text-[#244A73] border-[#D7E2EE]' },
+    amber: { bar: 'bg-[#C58A32]', iconBg: 'bg-[#FDF6EA] text-[#9A681B] border-[#F0D9AE]' },
+    emerald: { bar: 'bg-[#16845B]', iconBg: 'bg-[#ECF7F2] text-[#16845B] border-[#BBE2D2]' },
+    rose: { bar: 'bg-[#C34D4D]', iconBg: 'bg-[#FDF1F1] text-[#C34D4D] border-[#ECC8C8]' },
+    slate: { bar: 'bg-[#64748B]', iconBg: 'bg-[#F4F6F8] text-[#475569] border-[#E2E7ED]' },
+  }[accent];
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={!onClick}
+      className={`group relative overflow-hidden text-left bg-white border border-[#E2E7ED] rounded-lg p-4 transition-colors ${
+        onClick
+          ? 'hover:border-[#244A73]/40 hover:bg-[#FAFBFD] cursor-pointer'
+          : 'cursor-default'
+      }`}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <span className="text-xs font-medium text-[#64748B]">
+          {label}
+        </span>
+        <span className={`w-7 h-7 rounded-md border flex items-center justify-center shrink-0 ${accentMap.iconBg}`}>
+          {icon}
+        </span>
+      </div>
+      <div className="mt-2 text-2xl font-semibold tracking-tight text-[#202B38] tabular-nums">{value}</div>
+      <div className="mt-1 text-xs text-[#64748B] truncate">{subtext}</div>
+      {progressPct !== undefined && (
+        <div className="mt-2.5 w-full h-1.5 bg-[#F4F6F8] rounded-full overflow-hidden">
+          <div
+            className={`h-full rounded-full transition-all duration-300 ${accentMap.bar}`}
+            style={{ width: `${Math.min(100, Math.max(0, progressPct))}%` }}
+          />
+        </div>
+      )}
+    </button>
+  );
+}
+
+export function SkeletonRows({ rows = 3 }: { rows?: number }) {
+  return (
+    <div className="p-3 space-y-2 animate-pulse">
+      {Array.from({ length: rows }).map((_, i) => (
+        <div key={i} className="h-9 bg-slate-100 rounded-lg border border-slate-200/60" />
+      ))}
     </div>
   );
 }

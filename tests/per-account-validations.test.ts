@@ -3,6 +3,7 @@
  * Tests exactly what each of the 4 user accounts can see and do
  * Run with: npx tsx tests/per-account-validations.test.ts
  */
+import { createHash } from 'node:crypto';
 
 import {
   INITIAL_BOQ_ITEMS,
@@ -86,12 +87,17 @@ function canAccess(role: UserRole, module: string): boolean {
   return ROLE_MODULES[role].includes(module);
 }
 
+/** Sync mirror of src/utils/passwords.ts hashPassword (same salt format). */
+function hashPasswordSync(username: string, password: string): string {
+  return createHash('sha256').update(`pis:v1:${username.trim().toLowerCase()}:${password}`).digest('hex');
+}
+
 function attemptLogin(username: string, password: string) {
   const q = username.trim().toLowerCase();
   return SYSTEM_ACCOUNTS.find(
     (acc) =>
-      (acc.username.toLowerCase() === q || acc.role.toLowerCase() === q) &&
-      acc.password === password
+      acc.username.toLowerCase() === q &&
+      acc.passwordHash === hashPasswordSync(acc.username, password)
   ) ?? null;
 }
 

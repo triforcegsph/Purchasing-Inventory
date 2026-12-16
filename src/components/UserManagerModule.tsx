@@ -17,6 +17,9 @@ import { UserSitesPanel, type SiteDefinition } from './UserSitesPanel';
 import { getUserSites } from '../utils/sites';
 import { ColumnResizer } from './ResizableColumns';
 import { useColumnWidths } from '../utils/useColumnWidths';
+import { generateTempPassword, hashPassword } from '../utils/passwords';
+
+const MIN_PASSWORD_LENGTH = 8;
 
 const USR_COL_DEFAULTS: Record<string, number> = {
   user: 225,
@@ -140,7 +143,8 @@ export function UserManagerModule({
   // Create User form state
   const [fullName, setFullName] = useState('');
   const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('1234');
+  const [password, setPassword] = useState('');
+  const [tempPasswordNotice, setTempPasswordNotice] = useState<{ name: string; password: string } | null>(null);
   const [role, setRole] = useState<UserRole>('Applicant/Requestor');
   const [groupId, setGroupId] = useState('grp-req');
   const [department, setDepartment] = useState('');
@@ -187,12 +191,16 @@ export function UserManagerModule({
     setNewModules(g ? [...g.allowedModules] : [...roleDefaults[nextRole]]);
   };
 
-  const handleCreateUser = (e: React.FormEvent) => {
+  const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
     const email = username.trim().toLowerCase();
     if (!fullName.trim() || !email || !password.trim()) {
       setErrorMsg('Full Name, Email, and Password are required.');
+      return;
+    }
+    if (password.trim().length < MIN_PASSWORD_LENGTH) {
+      setErrorMsg(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
       return;
     }
     if (accounts.some((a) => a.username.toLowerCase() === email)) {
@@ -208,7 +216,7 @@ export function UserManagerModule({
       id: `usr-${Date.now()}`,
       fullName: fullName.trim(),
       username: email,
-      password: password.trim(),
+      passwordHash: await hashPassword(email, password.trim()),
       role,
       groupId,
       status: 'Active',
@@ -226,7 +234,7 @@ export function UserManagerModule({
     notify(`Created user ${created.fullName}.`);
     setFullName('');
     setUsername('');
-    setPassword('1234');
+    setPassword('');
     setDepartment('');
     setShowCreateUser(false);
   };
@@ -347,6 +355,28 @@ export function UserManagerModule({
           {errorMsg}
         </div>
       )}
+      {tempPasswordNotice && (
+        <div
+          role="alert"
+          className="bg-[#fff8e6] border border-[#e8c873] text-[#7a5200] px-3 py-2 rounded-[2px] text-xs flex flex-wrap items-center gap-2"
+        >
+          <span>
+            Temporary password for <strong>{tempPasswordNotice.name}</strong>:{' '}
+            <code className="font-mono font-semibold select-all bg-white border border-[#e8c873] px-1.5 py-0.5 rounded-[2px]">
+              {tempPasswordNotice.password}
+            </code>{' '}
+            Share it securely. It is shown only once.
+          </span>
+          <button
+            type="button"
+            onClick={() => setTempPasswordNotice(null)}
+            className="ml-auto px-2 py-0.5 bg-white border border-[#e8c873] rounded-[2px] font-semibold cursor-pointer"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
       {toast && (
         <div className="bg-[#e6f4ea] border border-[#a8dab5] text-[#137333] px-3 py-1.5 rounded-[2px] text-xs font-medium flex items-center gap-2">
           <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
@@ -442,8 +472,11 @@ export function UserManagerModule({
                     Password <span className="text-[#d5002b]">*</span>
                   </label>
                   <input
+                    type="password"
+                    autoComplete="new-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
+                    placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`}
                     className="w-full h-7 px-2 border border-[#b9c0c8] rounded-[2px] bg-white font-mono"
                   />
                 </div>
@@ -663,12 +696,17 @@ export function UserManagerModule({
                           </button>
                           <button
                             type="button"
-                            onClick={() => {
-                              updateUserField(acc.id, { password: '1234' }, `Reset password for ${acc.fullName}`);
-                              notify(`Password for ${acc.fullName} reset to 1234.`);
+                            onClick={async () => {
+                              const temp = generateTempPassword();
+                              updateUserField(
+                                acc.id,
+                                { password: undefined, passwordHash: await hashPassword(acc.username, temp) },
+                                `Reset password for ${acc.fullName}`
+                              );
+                              setTempPasswordNotice({ name: acc.fullName, password: temp });
                             }}
                             className="w-full inline-flex items-center justify-center gap-1 px-2 py-0.5 bg-white hover:bg-[#eef0f3] border border-[#b9c0c8] rounded-[2px] text-[10.5px] font-semibold text-[#1f2328] cursor-pointer"
-                            title="Reset password to 1234"
+                            title="Generate a new temporary password"
                           >
                             <KeyRound className="w-3 h-3" /> Reset PW
                           </button>
