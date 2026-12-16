@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import {
-  AlertTriangle,
   CheckCircle2,
   FileBarChart2,
   PackageMinus,
@@ -15,7 +14,7 @@ import type {
   WarehouseStock,
   WithdrawalRecord,
 } from '../types/erp';
-import { AttachmentUploader, StatusBadge, SummaryReportModal } from './SharedUI';
+import { AttachmentUploader, FloatingToast, StatusBadge, SummaryReportModal } from './SharedUI';
 import { ItemLink, TxnLink } from './QuickTrackContext';
 import { WithdrawalPrintModal } from './WithdrawalPrintModal';
 import { ColumnResizer } from './ResizableColumns';
@@ -184,10 +183,7 @@ export function WithdrawalModule({
   return (
     <div className="space-y-3">
       {errorMsg && (
-        <div className="bg-danger-soft border border-danger-line text-danger px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-2">
-          <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-          {errorMsg}
-        </div>
+        <FloatingToast kind="err" message={errorMsg} onDismiss={() => setErrorMsg(null)} />
       )}
       {successMsg && (
         <div className="bg-success-soft border border-success-line text-success px-3 py-1.5 rounded-md text-xs font-medium flex flex-wrap items-center justify-between gap-2">

@@ -144,26 +144,26 @@ const NAV_GROUPS: NavGroup[] = [
   {
     group: 'Project Management',
     items: [
-      { key: 'boq', code: 'BOQ', label: 'Bill of Quantities', icon: FileSpreadsheet },
-      { key: 'pqto', code: 'PQTO', label: 'Project Quantity Take-Off', icon: Calculator },
+      { key: 'boq', code: 'BOQ', label: 'Bill of Quantities (BOQ)', icon: FileSpreadsheet },
+      { key: 'pqto', code: 'PQTO', label: 'Material Take-Off (PQTO)', icon: Calculator },
     ],
   },
   {
     group: 'Procurement',
     items: [
-      { key: 'pr', code: 'PR', label: 'Purchase Requisitions', icon: ClipboardList },
+      { key: 'pr', code: 'PR', label: 'Purchase Requests', icon: ClipboardList },
       // { key: 'rfq', code: 'RFQ', label: 'Vendors & RFQ', icon: Search },
       { key: 'po', code: 'PO', label: 'Purchase Orders', icon: ShoppingCart },
       // { key: 'invoices', code: 'AP', label: 'AP Invoices (3-Way)', icon: FilePlus2 },
-      { key: 'tracking', code: 'TRK', label: 'End-to-End Tracking', icon: Route },
+      { key: 'tracking', code: 'TRK', label: 'Order Tracking', icon: Route },
     ],
   },
   {
     group: 'Inventory & Warehouse',
     items: [
       { key: 'items', code: 'ITM', label: 'Item Master', icon: Boxes },
-      { key: 'receiving', code: 'RCV', label: 'Receiving', icon: PackageCheck },
-      { key: 'withdrawal', code: 'WD', label: 'Withdrawal', icon: PackageMinus },
+      { key: 'receiving', code: 'RCV', label: 'Delivery Receiving', icon: PackageCheck },
+      { key: 'withdrawal', code: 'WD', label: 'Material Withdrawal', icon: PackageMinus },
       { key: 'transfers', code: 'OTH', label: 'Stock & Transfers', icon: ArrowLeftRight },
     ],
   },
@@ -172,7 +172,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { key: 'masterdata', code: 'MDR', label: 'Master Data', icon: Database },
       { key: 'workflow', code: 'WFL', label: 'Process Designer', icon: GitFork },
-      { key: 'logs', code: 'LOG', label: 'Transaction Logs', icon: History },
+      { key: 'logs', code: 'LOG', label: 'Activity History', icon: History },
       { key: 'users', code: 'USR', label: 'User Management', icon: Users },
       { key: 'settings', code: 'SET', label: 'System Settings', icon: Settings },
     ],
@@ -1333,21 +1333,27 @@ export function App() {
 
         {/* Main Layout: Left SunSystems Sidebar + Content Workspace */}
         <div className="flex-1 flex relative">
-          {/* Desktop Collapsible Left Navigation Rail */}
+          {/* Desktop Collapsible Left Navigation Rail — Architectural Navy */}
           <aside
-            className={`hidden lg:flex flex-col bg-white text-ink border-r border-line shrink-0 transition-all duration-200 ${
+            className={`hidden lg:flex flex-col text-white border-r border-[#162a3d] shrink-0 transition-all duration-200 ${
               sidebarOpen ? 'w-64' : 'w-16'
             }`}
+            style={{
+              backgroundColor: '#1E354D',
+              backgroundImage:
+                'linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px), linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px), linear-gradient(175deg, #132638 0%, #1E354D 55%, #244A73 100%)',
+              backgroundSize: '36px 36px, 36px 36px, 100% 100%',
+            }}
           >
-            <div className={`px-3 py-2.5 border-b border-line-soft flex items-center ${sidebarOpen ? 'justify-between' : 'justify-center'}`}>
+            <div className={`px-3 py-2.5 border-b border-white/10 flex items-center ${sidebarOpen ? 'justify-between' : 'justify-center'}`}>
               {sidebarOpen && (
-                <span className="text-2xs font-medium text-ink-subtle">
+                <span className="text-2xs font-medium text-slate-300/80 uppercase tracking-wider">
                   Menu
                 </span>
               )}
               <span
                 title={`Active Role: ${activeRole}`}
-                className="text-2xs font-medium px-2 py-0.5 bg-brand-soft text-brand-strong rounded-full"
+                className="text-2xs font-medium px-2 py-0.5 bg-white/15 text-white border border-white/20 rounded-full"
               >
                 {sidebarOpen
                   ? activeRole === 'Applicant/Requestor'
@@ -1367,12 +1373,12 @@ export function App() {
             {sidebarOpen && (
               <div className="px-2.5 pt-2.5 pb-1">
                 <div className="relative">
-                  <Search className="w-3.5 h-3.5 text-ink-muted absolute left-2.5 top-1/2 -translate-y-1/2" />
+                  <Search className="w-3.5 h-3.5 text-slate-300/75 absolute left-2.5 top-1/2 -translate-y-1/2" />
                   <input
                     value={navSearch}
                     onChange={(e) => setNavSearch(e.target.value)}
                     placeholder="Search navigation..."
-                    className="w-full h-8 pl-8 pr-2.5 text-xs bg-surface-sunken border border-line rounded-md text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand"
+                    className="w-full h-8 pl-8 pr-2.5 text-xs bg-white/10 border border-white/15 rounded-md text-white placeholder:text-slate-300/70 focus:outline-none focus:border-white/40 focus:bg-white/15"
                   />
                 </div>
               </div>
@@ -1380,10 +1386,10 @@ export function App() {
             <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-3.5">
               {/* Pinned Favorites */}
               {!navSearch.trim() && visibleNavItems.some((it) => favoriteModules.includes(it.key)) && (
-                <div className="pb-2 border-b border-line/70">
+                <div className="pb-2 border-b border-white/10">
                   {sidebarOpen && (
-                    <div className="px-2 py-1 mb-1 flex items-center gap-1.5 text-2xs font-semibold text-warning">
-                      <Star className="w-3.5 h-3.5 fill-warning text-warning" />
+                    <div className="px-2 py-1 mb-1 flex items-center gap-1.5 text-2xs font-semibold text-amber-300">
+                      <Star className="w-3.5 h-3.5 fill-amber-300 text-amber-300" />
                       <span>Pinned</span>
                     </div>
                   )}
@@ -1400,11 +1406,11 @@ export function App() {
                             title={item.label}
                             className={`w-full flex items-center ${sidebarOpen ? 'gap-2.5 px-2.5' : 'justify-center px-1.5'} py-2 text-sm text-left rounded-md cursor-pointer transition-colors ${
                               isActive
-                                ? 'bg-brand-soft text-brand-strong font-semibold'
-                                : 'text-ink-muted hover:bg-surface-sunken hover:text-ink'
+                                ? 'bg-white/15 text-white font-semibold border-l-2 border-white'
+                                : 'text-slate-200/85 hover:bg-white/10 hover:text-white'
                             }`}
                           >
-                            <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-brand' : 'text-ink-muted'}`} />
+                            <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-slate-300/80'}`} />
                             {sidebarOpen && <span className="truncate">{item.label}</span>}
                           </button>
                         );
@@ -1437,7 +1443,7 @@ export function App() {
                               [group.group]: !prev[group.group],
                             }))
                           }
-                          className="w-full px-2.5 py-1 mb-1 flex items-center justify-between text-2xs font-medium text-ink-subtle hover:text-ink cursor-pointer"
+                          className="w-full px-2.5 py-1 mb-1 flex items-center justify-between text-2xs font-semibold uppercase tracking-wider text-slate-300/70 hover:text-white cursor-pointer"
                         >
                           <span>{group.group}</span>
                           {isCollapsed ? (
@@ -1447,7 +1453,7 @@ export function App() {
                           )}
                         </button>
                       ) : (
-                        <div className="my-1.5 border-t border-line/70" />
+                        <div className="my-1.5 border-t border-white/10" />
                       )}
                       {!isCollapsed && (
                         <div className="space-y-0.5">
@@ -1461,11 +1467,11 @@ export function App() {
                                   title={item.label}
                                   className={`flex-1 min-w-0 flex items-center ${sidebarOpen ? 'gap-2.5 px-2.5' : 'justify-center px-1.5'} py-2 text-sm text-left transition-colors cursor-pointer rounded-md ${
                                     isActive
-                                      ? 'bg-brand-soft text-brand-strong font-semibold'
-                                      : 'text-ink-muted hover:bg-surface-sunken hover:text-ink'
+                                      ? 'bg-white/15 text-white font-semibold border-l-2 border-white'
+                                      : 'text-slate-200/85 hover:bg-white/10 hover:text-white'
                                   }`}
                                 >
-                                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-brand' : 'text-ink-subtle'}`} />
+                                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-slate-300/80'}`} />
                                   {sidebarOpen && <span className="truncate">{item.label}</span>}
                                 </button>
                                 {sidebarOpen && (
@@ -1475,11 +1481,11 @@ export function App() {
                                     title={favoriteModules.includes(item.key) ? 'Unpin module' : 'Pin module'}
                                     className={`p-1 rounded cursor-pointer ${
                                       favoriteModules.includes(item.key)
-                                        ? 'text-warning opacity-100'
-                                        : 'text-ink-muted opacity-0 group-hover:opacity-100 hover:text-warning'
+                                        ? 'text-amber-300 opacity-100'
+                                        : 'text-slate-300/70 opacity-0 group-hover:opacity-100 hover:text-amber-300'
                                     }`}
                                   >
-                                    <Star className={`w-3.5 h-3.5 ${favoriteModules.includes(item.key) ? 'fill-warning' : ''}`} />
+                                    <Star className={`w-3.5 h-3.5 ${favoriteModules.includes(item.key) ? 'fill-amber-300' : ''}`} />
                                   </button>
                                 )}
                               </div>
@@ -1491,12 +1497,12 @@ export function App() {
                   );
                 })}
             </nav>
-            <div className="p-2 border-t border-line-soft">
+            <div className="p-2 border-t border-white/10">
               <button
                 type="button"
                 onClick={() => setSidebarOpen((prev) => !prev)}
                 title={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
-                className={`w-full flex items-center ${sidebarOpen ? 'gap-2 px-2.5' : 'justify-center px-1.5'} py-1.5 rounded-md text-xs text-ink-muted hover:text-ink hover:bg-surface-subtle transition-colors cursor-pointer`}
+                className={`w-full flex items-center ${sidebarOpen ? 'gap-2 px-2.5' : 'justify-center px-1.5'} py-1.5 rounded-md text-xs text-slate-300/85 hover:text-white hover:bg-white/10 transition-colors cursor-pointer`}
               >
                 {sidebarOpen ? (
                   <>
@@ -1514,7 +1520,7 @@ export function App() {
           {mobileMenuOpen && (
             <div className="fixed inset-0 z-50 lg:hidden flex">
               <div className="w-72 max-w-[85vw] bg-white text-ink h-full flex flex-col shadow-2xl border-r border-line">
-                <div className="px-4 py-3.5 bg-brand text-white flex items-center justify-between">
+                <div className="px-4 py-3.5 erp-arch-header flex items-center justify-between">
                   <div className="min-w-0">
                     <div className="text-sm font-semibold truncate">{liveUser.fullName}</div>
                     <div className="text-xs text-slate-200">{activeRole} • {businessUnit}</div>
@@ -1653,37 +1659,37 @@ export function App() {
               <h1 className="mt-1.5 text-[28px] leading-9 font-semibold tracking-tight text-ink">{activeNavItem.label}</h1>
               <p className="mt-1 text-sm text-ink-muted max-w-4xl">
               {activeModule === 'dashboard' &&
-                'Executive overview of pending approvals, low-stock alerts, committed PO spend, and recent transactions.'}
+                'Overview of items waiting for approval, low-stock alerts, committed spending, and recent activity.'}
               {activeModule === 'boq' &&
-                'Step 1: Upload a CSV or enter project items manually, then click "Post to PQTO" to lock quantities for purchasing.'}
+                'Step 1: Enter or upload your project bill of quantities, then click "Post to Take-Off" to prepare items for purchasing.'}
               {activeModule === 'pqto' &&
-                'Step 2: Review converted purchasing units and remaining project budget, then click "Create requisition".'}
+                'Step 2: Check planned quantities and remaining project budget, then click "Create PR" to request materials.'}
               {activeModule === 'pr' &&
-                'Step 3: Submit Purchase Requisitions (checked against PQTO balance). REQ Approver can Approve or Reject, then click "Create PO".'}
+                'Step 3: Create and submit Purchase Requests. Approvers can review and approve them before creating a Purchase Order.'}
               {activeModule === 'po' &&
-                'Step 4: Generate Purchase Orders from approved PRs. PO Approver authorizes orders before they move to Receiving.'}
+                'Step 4: Create Purchase Orders from approved requests and send them for approval before delivery.'}
               {activeModule === 'receiving' &&
-                'Step 5: Select an approved PO, enter the Delivery Receipt (DR) details and actual received quantities, then post to add stock.'}
+                'Step 5: Select an approved Purchase Order, enter the delivery receipt details and received quantities, then post to add stock.'}
               {activeModule === 'withdrawal' &&
-                'Step 6: Search warehouse stock by system or item and process site material withdrawals (automatically checks available stock).'}
+                'Step 6: Search warehouse stock and issue materials to your project site (automatically checks available stock).'}
               {activeModule === 'transfers' &&
                 (activeRole === 'Purchaser'
-                  ? 'View live warehouse inventory stock, add new inventory items, and monitor PO vs. issuance cost.'
-                  : 'Manage inventory stock, site-to-site transfers, excess returns to warehouse, and cost completion.')}
+                  ? 'View live warehouse inventory stock, add new inventory items, and monitor purchase vs. issuance cost.'
+                  : 'Manage inventory stock, site-to-site transfers, and excess returns to warehouse.')}
               {activeModule === 'settings' &&
-                'Configure required-field validation rules and SMTP email notifications.'}
+                'Configure required-field validation rules and email notifications.'}
               {activeModule === 'tracking' &&
-                'Track any order from start to finish (BOQ → PQTO → PR → PO → Receiving → Site Withdrawal) with live status steps.'}
+                'Track any order from start to finish (Plan → Take-Off → Request → Order → Delivery → Site Issue) with live status.'}
               {activeModule === 'items' &&
-                'Item Master catalogue: upload/update items from Excel and open a detail report per item (BOQ → PR → PO → Receiving → Withdrawal).'}
+                'Item catalogue: upload or update items from Excel and open a detail report for any item.'}
               {activeModule === 'masterdata' &&
-                'Items stocked per location, suppliers, warehouses, future pricing, projects and units of measure.'}
+                'Manage items per location, suppliers, warehouses, future pricing, projects, and units of measure.'}
               {activeModule === 'logs' &&
-                'Audit trail of all actions, approvals, rejections, stock updates, and notifications across modules.'}
+                'Activity history of all requests, approvals, rejections, stock updates, and notifications.'}
               {activeModule === 'users' &&
-                'Create user accounts, assign roles, and customize exactly which modules each user can access.'}
+                'Create user accounts, assign roles, and choose which modules each user can access.'}
               {activeModule === 'workflow' &&
-                'Visual phase-by-phase process designer: click any route or + to configure approval gateways, conditions, and recipients.'}
+                'Visual workflow designer: click any route or + to configure approval steps and recipients.'}
               </p>
             </div>
 
@@ -2198,14 +2204,14 @@ export function App() {
           </div>
         </div>
         {showNewRequestChooser && (
-          <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
-            <div className="bg-white border border-ink-subtle rounded-md shadow-xl w-full max-w-md overflow-hidden">
-              <div className="px-4 py-2.5 bg-ink text-white flex items-center justify-between">
-                <span className="text-xs font-bold">Start New Request</span>
+          <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4">
+            <div className="bg-white border border-line rounded-xl shadow-2xl w-full max-w-md overflow-hidden">
+              <div className="px-4 py-3 erp-arch-header flex items-center justify-between">
+                <span className="text-xs font-semibold tracking-wide">Start New Request</span>
                 <button
                   type="button"
                   onClick={() => setShowNewRequestChooser(false)}
-                  className="p-1 text-ink-subtle hover:text-white cursor-pointer"
+                  className="p-1 text-white/80 hover:text-white cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -2317,21 +2323,21 @@ export function App() {
 
         {showNewProjectModal && (
           <div
-            className="fixed inset-0 z-50 bg-slate-900/45 flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4"
             onClick={() => setShowNewProjectModal(false)}
           >
             <div
-              className="bg-white border border-line rounded-[4px] shadow-xl w-full max-w-md overflow-hidden"
+              className="bg-white border border-line rounded-xl shadow-2xl w-full max-w-md overflow-hidden"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="px-4 py-2.5 bg-surface-sunken border-b border-line flex items-center justify-between">
-                <span className="text-xs font-bold text-ink">
+              <div className="px-4 py-3 erp-arch-header flex items-center justify-between">
+                <span className="text-xs font-semibold tracking-wide">
                   Create New Project (Admin)
                 </span>
                 <button
                   type="button"
                   onClick={() => setShowNewProjectModal(false)}
-                  className="p-1 text-ink-muted hover:text-ink cursor-pointer"
+                  className="p-1 text-white/80 hover:text-white cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>

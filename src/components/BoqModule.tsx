@@ -31,6 +31,7 @@ import {
 import { AutoGrowTextarea, ColumnResizer } from './ResizableColumns';
 import { useColumnWidths } from '../utils/useColumnWidths';
 import { LiveTypeAhead, type TypeAheadOption } from './workflow/LiveTypeAhead';
+import { buildLocationOptions } from '../utils/locationOptions';
 
 const BOQ_COL_DEFAULTS: Record<string, number> = {
   line: 44,
@@ -1085,12 +1086,18 @@ export function BoqModule({
                       />
                     </td>
                     <td className="p-0 excel-cell border-r border-line-soft">
-                      <input
-                        readOnly={!canEditRow}
-                        value={item.assignedLocation}
-                        onChange={(e) => canEditRow && updateItem(item.id, { assignedLocation: e.target.value })}
-                        className={`w-full px-2.5 py-1.5 bg-transparent text-xs focus:outline-none ${!canEditRow ? 'cursor-default' : ''}`}
-                      />
+                      {canEditRow ? (
+                        <LiveTypeAhead
+                          value={item.assignedLocation}
+                          onChange={(val) => updateItem(item.id, { assignedLocation: val })}
+                          allowManual
+                          placeholder="Location..."
+                          options={buildLocationOptions(items.map((x) => x.assignedLocation))}
+                          inputClassName="h-7 text-xs bg-transparent border-0 rounded-none"
+                        />
+                      ) : (
+                        <span className="block px-2.5 py-1.5 text-xs">{item.assignedLocation}</span>
+                      )}
                     </td>
                     {showCostCenter && (
                       <td className="p-0 excel-cell border-r border-line-soft">

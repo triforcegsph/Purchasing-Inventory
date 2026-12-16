@@ -30,9 +30,9 @@
   --color-surface-sunken: #f2f4f7;
   --color-canvas: #f7f8fa;
 
-  /* Brand */
-  --color-brand: #2f5b8f;
-  --color-brand-strong: #1e3f66;
+  /* Brand (matched to ProcuSure Architectural Login) */
+  --color-brand: #244a73;
+  --color-brand-strong: #1e354d;
   --color-brand-soft: #eef3f9;
   --color-brand-line: #c7d6e8;
 
@@ -62,6 +62,11 @@
   :where(button, a, input, select, textarea, [tabindex]):focus-visible {
     outline: 2px solid var(--color-brand);
     outline-offset: 1px;
+  }
+
+  /* Tactile pressed feel across all buttons and tabs */
+  button:not(:disabled):active {
+    transform: translateY(0.5px);
   }
 
   main table thead th {
@@ -138,6 +143,57 @@ table[data-sticky-actions] > thead > tr > th:last-child {
   }
   main .overflow-x-auto {
     -webkit-overflow-scrolling: touch;
+  }
+}
+
+/* ProcuSure Architectural Navy Header (used by modals, drawers, and popups) */
+.erp-arch-header {
+  background: linear-gradient(160deg, #1e354d 0%, #244a73 100%);
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(160deg, #1e354d 0%, #244a73 100%);
+  background-size: 36px 36px, 36px 36px, 100% 100%;
+  color: #ffffff;
+}
+
+/* Unify all popups, modals, tabs, and legacy primary buttons with the ProcuSure architectural design */
+@media screen {
+  div.fixed.inset-0:has(> div.bg-white) {
+    backdrop-filter: blur(2px);
+  }
+  div.fixed.inset-0 > div.bg-white {
+    border-radius: 0.75rem;
+    border-color: var(--color-line);
+    box-shadow: 0 24px 48px rgba(16, 24, 40, 0.22);
+    overflow: hidden;
+  }
+  div.fixed.inset-0 > div.bg-white > div:first-child.bg-\[\#23262b\],
+  div.fixed.inset-0 > div.bg-white > div:first-child.bg-\[\#2c3e96\],
+  div.fixed.inset-0 > div.bg-white > div:first-child.bg-ink,
+  div.fixed.inset-0 > div.bg-white > div:first-child.bg-slate-900 {
+    background:
+      linear-gradient(to right, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+      linear-gradient(160deg, #1e354d 0%, #244a73 100%) !important;
+    background-size: 36px 36px, 36px 36px, 100% 100% !important;
+    color: #ffffff !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  /* Unify legacy primary buttons and active tabs */
+  .bg-\[\#0072ed\],
+  .bg-\[\#1976d2\],
+  .bg-\[\#2c3e96\] {
+    background-color: var(--color-brand);
+  }
+  .hover\:bg-\[\#005ec4\]:hover,
+  .hover\:bg-\[\#1565c0\]:hover {
+    background-color: var(--color-brand-strong);
+  }
+  /* Restrain legacy sharp 2px/4px corners inside app & popups */
+  .rounded-\[2px\],
+  .rounded-\[4px\] {
+    border-radius: 0.5rem;
   }
 }
 

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
+  ChevronDown,
   Download,
   FilePen,
   Heading,
@@ -17,6 +18,7 @@ import { ItemLink } from './QuickTrackContext';
 import { ColumnResizer } from './ResizableColumns';
 import { useColumnWidths } from '../utils/useColumnWidths';
 import { LiveTypeAhead, type TypeAheadOption } from './workflow/LiveTypeAhead';
+import { buildLocationOptions } from '../utils/locationOptions';
 import { PqtoEditPrModal } from './PqtoEditPrModal';
 import { PR_EDITABLE_STATUSES } from '../utils/prEdit';
 import { exportRowsToExcel } from '../utils/exportCsv';
@@ -75,6 +77,7 @@ export function PqtoModule({
   const [uploadPreview, setUploadPreview] = useState<{ fileName: string; preview: PqtoUploadPreview } | null>(null);
   const [toast, setToast] = useState<{ kind: 'ok' | 'err'; msg: string } | null>(null);
   const [showAddItem, setShowAddItem] = useState(false);
+  const [showToolsMenu, setShowToolsMenu] = useState(false);
   const [selectedMasterId, setSelectedMasterId] = useState('');
   const [newCode, setNewCode] = useState('');
   const [newDesc, setNewDesc] = useState('');
@@ -331,6 +334,56 @@ export function PqtoModule({
 
         {activePqto && (
           <div className="flex flex-wrap items-center gap-2">
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setShowToolsMenu((v) => !v)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-surface-sunken text-ink text-xs font-medium rounded-lg border border-line cursor-pointer"
+              >
+                <span>Excel &amp; Tools</span>
+                <ChevronDown className="w-3.5 h-3.5 text-ink-muted" />
+              </button>
+              {showToolsMenu && (
+                <div className="absolute right-0 mt-1.5 w-48 bg-white border border-line rounded-lg shadow-lg z-30 py-1 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowToolsMenu(false);
+                      handleExtract();
+                    }}
+                    className="w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-surface-sunken text-ink cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5 text-success" />
+                    <span>Export to Excel</span>
+                  </button>
+                  <label className="w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-surface-sunken text-ink cursor-pointer">
+                    <Upload className="w-3.5 h-3.5 text-success" />
+                    <span>Import edited file</span>
+                    <input
+                      type="file"
+                      accept=".xlsx,.xls,.csv"
+                      onChange={(e) => {
+                        setShowToolsMenu(false);
+                        handleReupload(e);
+                      }}
+                      className="hidden"
+                    />
+                  </label>
+                  <div className="my-1 border-t border-line-soft" />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowToolsMenu(false);
+                      cols.resetWidths();
+                    }}
+                    className="w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-surface-sunken text-ink-muted cursor-pointer"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>Reset column widths</span>
+                  </button>
+                </div>
+              )}
+            </div>
             <button
               type="button"
               onClick={() => setShowAddItem((v) => !v)}
@@ -340,25 +393,10 @@ export function PqtoModule({
             </button>
             <button
               type="button"
-              onClick={handleExtract}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-surface-sunken text-ink text-xs font-medium rounded-lg border border-line cursor-pointer"
-              title="Download all PQTO lines to Excel for batch editing"
-            >
-              <Download className="w-3.5 h-3.5 text-success" /> Export
-            </button>
-            <label
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-surface-sunken text-ink text-xs font-medium rounded-lg border border-line cursor-pointer"
-              title="Upload the edited batch extract — you will see a preview before anything changes"
-            >
-              <Upload className="w-3.5 h-3.5 text-success" /> Import edited file
-              <input type="file" accept=".xlsx,.xls,.csv" onChange={handleReupload} className="hidden" />
-            </label>
-            <button
-              type="button"
               onClick={() => onNavigateToPr(activePqto.pqtoNo)}
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-brand hover:bg-brand-strong text-white text-xs font-semibold rounded-lg cursor-pointer"
             >
-              Create requisition
+              Create purchase request
             </button>
           </div>
         )}
@@ -422,14 +460,6 @@ export function PqtoModule({
                 Select not yet requested ({needsActionLines.length})
               </button>
             )}
-            <button
-              type="button"
-              onClick={cols.resetWidths}
-              className="inline-flex items-center gap-1 text-xs font-medium text-ink-muted hover:text-ink cursor-pointer whitespace-nowrap"
-              title="Restore default column widths"
-            >
-              <RotateCcw className="w-3.5 h-3.5" /> Reset columns
-            </button>
           </div>
         </div>
 
@@ -494,11 +524,13 @@ export function PqtoModule({
               onChange={(e) => setNewQty(e.target.value)}
               className="h-8 px-2.5 text-xs border border-line rounded-lg bg-white text-right"
             />
-            <input
-              placeholder="Location"
+            <LiveTypeAhead
               value={newLoc}
-              onChange={(e) => setNewLoc(e.target.value)}
-              className="h-8 px-2.5 text-xs border border-line rounded-lg bg-white"
+              onChange={setNewLoc}
+              allowManual
+              placeholder="Location..."
+              options={buildLocationOptions(activePqto.items.map((i) => i.assignedLocation))}
+              inputClassName="h-8 text-xs bg-white"
             />
             <div className="flex gap-1.5 lg:col-span-2">
               <input

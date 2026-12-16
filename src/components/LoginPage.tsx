@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   AlertTriangle,
+  Eye,
+  EyeOff,
   Lock,
-  LogIn,
   User,
 } from 'lucide-react';
 import type { UserAccount } from '../types/erp';
@@ -90,29 +91,10 @@ interface LoginPageProps {
   onLogin: (account: UserAccount) => void;
 }
 
-/**
- * Sign-in panel photos (public/brand/). Free-licensed; sources and licences are listed in
- * public/brand/PHOTO_CREDITS.md. Missing files fall back to the plain navy panel.
- */
-const SIGNIN_PHOTOS = ['/brand/signin-1.jpg', '/brand/signin-2.jpg'];
-const PHOTO_INTERVAL_MS = 7000;
-
-/** Index of the photo to show; advances slowly unless the person prefers reduced motion. */
-function usePhotoRotation(count: number) {
-  const [index, setIndex] = useState(0);
-  useEffect(() => {
-    if (count < 2) return;
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    const timer = window.setInterval(() => setIndex((i) => (i + 1) % count), PHOTO_INTERVAL_MS);
-    return () => window.clearInterval(timer);
-  }, [count]);
-  return index;
-}
-
 export function LoginPage({ accounts = SYSTEM_ACCOUNTS, onLogin }: LoginPageProps) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const photoIndex = usePhotoRotation(SIGNIN_PHOTOS.length);
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -138,105 +120,114 @@ export function LoginPage({ accounts = SYSTEM_ACCOUNTS, onLogin }: LoginPageProp
 
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-white text-ink">
-      {/* Brand panel: full-bleed site photo under a dark scrim so the text stays readable */}
-      <aside className="hidden lg:flex relative overflow-hidden lg:w-[44%] xl:w-[46%] flex-col justify-between bg-brand-strong text-white px-12 xl:px-16 py-12">
-        {/* Photos crossfade slowly; each layer is a background so a missing file just shows navy */}
-        {SIGNIN_PHOTOS.map((src, i) => (
-          <div
-            key={src}
-            aria-hidden="true"
-            className="absolute inset-0 bg-cover bg-center transition-opacity duration-[1500ms] ease-in-out motion-reduce:transition-none"
-            style={{ backgroundImage: `url(${src})`, opacity: i === photoIndex ? 1 : 0 }}
-          />
-        ))}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0"
-          style={{
-            background:
-              'linear-gradient(180deg, rgba(16,24,40,0.68) 0%, rgba(16,24,40,0.22) 38%, rgba(16,24,40,0.90) 100%)',
-          }}
-        />
-        <div className="relative z-10">
-          <BrandLogo size={34} tone="light" />
-        </div>
+    <div
+      className="min-h-screen relative overflow-hidden flex flex-col items-center justify-center px-4 py-10"
+      style={{
+        background: 'linear-gradient(150deg, #132638 0%, #1E354D 55%, #244A73 100%)',
+      }}
+    >
+      {/* Subtle ProcuSure architectural blueprint gridlines */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-[0.07]"
+        style={{
+          backgroundImage:
+            'linear-gradient(to right, #ffffff 1px, transparent 1px), linear-gradient(to bottom, #ffffff 1px, transparent 1px)',
+          backgroundSize: '36px 36px',
+        }}
+      />
 
-        <div className="relative z-10 max-w-md">
-          <h2 className="text-[34px] leading-[42px] font-semibold tracking-tight">
-            Procurement and inventory for project sites.
-          </h2>
-          <p className="mt-3 text-sm text-white/90 leading-6">
-            Requisitions, purchase orders and warehouse stock in one place.
-          </p>
-        </div>
-      </aside>
-
-      {/* Sign-in form */}
-      <main className="flex-1 flex items-center justify-center px-6 py-12">
-        <div className="w-full max-w-sm">
-          <div className="lg:hidden mb-10">
-            <BrandLogo size={32} />
+      {/* Centered ProcuSure Sign-In Card */}
+      <main className="relative z-10 w-full max-w-[410px] bg-white rounded-xl shadow-[0_24px_60px_rgba(10,20,30,0.45)] overflow-hidden">
+        <div className="h-1.5 bg-[#244A73]" />
+        <div className="p-7 sm:p-8">
+          <div className="mb-6">
+            <BrandLogo size={32} tone="dark" />
+            <h1 className="mt-5 text-xl font-semibold tracking-tight text-[#202B38]">
+              Sign in to ProcuSure
+            </h1>
+            <p className="mt-1 text-[13px] text-[#64748B]">
+              Use your company email and password to continue.
+            </p>
           </div>
 
-          <h1 className="text-[28px] leading-9 font-semibold tracking-tight text-ink">Sign in</h1>
-          <p className="mt-1.5 text-sm text-ink-muted">Use your company email and password.</p>
-
           {error && (
-            <div role="alert" className="mt-6 bg-danger-soft border border-danger-line text-danger px-3 py-2.5 rounded-md text-sm flex items-start gap-2">
+            <div
+              role="alert"
+              className="mb-5 bg-[#FDF1F1] border border-[#ECC8C8] text-[#C34D4D] px-3 py-2.5 rounded-lg text-xs flex items-start gap-2"
+            >
               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="mt-8 space-y-5" noValidate>
+          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
             <div>
-              <label htmlFor="signin-email" className="block text-sm font-medium text-ink mb-1.5">
+              <label htmlFor="signin-email" className="block text-xs font-medium text-[#202B38] mb-1.5">
                 Email
               </label>
               <div className="relative">
-                <User className="w-4 h-4 text-ink-subtle absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                <User
+                  className="w-4 h-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  aria-hidden="true"
+                />
                 <input
                   id="signin-email"
                   type="email"
                   inputMode="email"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="name@company.com"
+                  placeholder="name@triforcegs.com.ph"
                   autoComplete="username"
-                  className="w-full h-11 pl-10 pr-3 text-sm border border-line rounded-md bg-white focus:outline-none focus:border-brand"
+                  className="w-full h-10 pl-9 pr-3 text-sm text-[#202B38] placeholder:text-[#94A3B8] border border-[#E2E7ED] rounded-lg bg-white focus:outline-none focus:border-[#244A73] focus:ring-2 focus:ring-[#244A73]/15 transition-colors"
                 />
               </div>
             </div>
 
             <div>
-              <label htmlFor="signin-password" className="block text-sm font-medium text-ink mb-1.5">
+              <label htmlFor="signin-password" className="block text-xs font-medium text-[#202B38] mb-1.5">
                 Password
               </label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-ink-subtle absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                <Lock
+                  className="w-4 h-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  aria-hidden="true"
+                />
                 <input
                   id="signin-password"
-                  type="password"
+                  type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your password"
                   autoComplete="current-password"
-                  className="w-full h-11 pl-10 pr-3 text-sm border border-line rounded-md bg-white focus:outline-none focus:border-brand"
+                  className="w-full h-10 pl-9 pr-10 text-sm text-[#202B38] placeholder:text-[#94A3B8] border border-[#E2E7ED] rounded-lg bg-white focus:outline-none focus:border-[#244A73] focus:ring-2 focus:ring-[#244A73]/15 transition-colors"
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#64748B] hover:text-[#202B38] cursor-pointer"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
               </div>
             </div>
 
-            <button
-              type="submit"
-              className="w-full h-11 bg-brand hover:bg-brand-strong text-white text-sm font-semibold rounded-md inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
-            >
-              <LogIn className="w-4 h-4" aria-hidden="true" />
-              Sign in
-            </button>
+            <div className="pt-2">
+              <button
+                type="submit"
+                className="w-full h-10 bg-[#244A73] hover:bg-[#1E354D] text-white text-sm font-semibold rounded-lg cursor-pointer transition-colors"
+              >
+                Sign in
+              </button>
+            </div>
           </form>
-
         </div>
       </main>
+
+      <footer className="relative z-10 mt-6 text-center text-xs text-slate-300/80">
+        ProcuSure ERP &nbsp;•&nbsp; Construction Purchasing &amp; Inventory
+      </footer>
     </div>
   );
 }

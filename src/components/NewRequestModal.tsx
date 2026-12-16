@@ -20,6 +20,7 @@ import type {
 } from '../types/erp';
 import { AttachmentUploader } from './SharedUI';
 import { LiveTypeAhead } from './workflow/LiveTypeAhead';
+import { buildLocationOptions } from '../utils/locationOptions';
 import { AutoGrowTextarea } from './ResizableColumns';
 import { nextDocNo } from '../utils/docNumbers';
 
@@ -383,7 +384,7 @@ export function NewRequestModal({
             <span className="text-xs font-bold">
               {roleCfg.title}
             </span>
-            <span className="text-2xs font-mono bg-[#181a1e] border border-[#3c414a] px-2 py-0.5 rounded-md text-ink-subtle">
+            <span className="text-2xs font-mono bg-white/15 border border-white/25 px-2 py-0.5 rounded-md text-white">
               {businessUnit}
             </span>
           </div>
@@ -711,10 +712,13 @@ export function NewRequestModal({
                         />
                       </td>
                       <td className="p-0 excel-cell border-r border-line-soft">
-                        <input
+                        <LiveTypeAhead
                           value={r.assignedLocation}
-                          onChange={(e) => updateRow(r.id, { assignedLocation: e.target.value })}
-                          className="w-full px-2 py-1.5 text-xs bg-transparent focus:outline-none"
+                          onChange={(val) => updateRow(r.id, { assignedLocation: val })}
+                          allowManual
+                          placeholder="Location..."
+                          options={buildLocationOptions(stock.map((s) => s.assignedLocation))}
+                          inputClassName="h-7 text-xs bg-transparent border-0 rounded-none"
                         />
                       </td>
                       <td className="p-0 excel-cell border-r border-line-soft">

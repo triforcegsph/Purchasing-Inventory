@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import * as XLSX from 'xlsx';
-import { ChevronDown, ChevronRight, Download, Eye, FileText, Image as ImageIcon, Paperclip, Printer, Trash2, Upload, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, Download, Eye, FileText, Image as ImageIcon, MoreHorizontal, Paperclip, Printer, Trash2, Upload, X } from 'lucide-react';
 import type { FileAttachment } from '../types/erp';
 import { formatLocalTimestamp } from '../utils/audit';
 
@@ -894,5 +894,162 @@ export function BrandLogo({
       )}
       <span className="sr-only">ProcuSure</span>
     </span>
+  );
+}
+
+/** Floating bottom-right toast so status messages never push page content down. */
+export function FloatingToast({
+  kind = 'ok',
+  message,
+  onDismiss,
+}: {
+  kind?: 'ok' | 'err';
+  message: string;
+  onDismiss?: () => void;
+}) {
+  return createPortal(
+    <div
+      role="status"
+      className={`fixed bottom-20 md:bottom-5 right-4 left-4 sm:left-auto sm:max-w-md z-[60] px-4 py-3 rounded-xl shadow-xl border flex items-center justify-between gap-3 text-xs font-medium ${
+        kind === 'ok'
+          ? 'bg-white border-success-line text-success'
+          : 'bg-white border-danger-line text-danger'
+      }`}
+    >
+      <div className="flex items-center gap-2 min-w-0">
+        {kind === 'ok' ? (
+          <CheckCircle2 className="w-4 h-4 shrink-0 text-success" />
+        ) : (
+          <AlertTriangle className="w-4 h-4 shrink-0 text-danger" />
+        )}
+        <span className="leading-snug text-ink">{message}</span>
+      </div>
+      {onDismiss && (
+        <button
+          type="button"
+          onClick={onDismiss}
+          className="p-1 text-ink-subtle hover:text-ink cursor-pointer shrink-0"
+          aria-label="Dismiss notification"
+        >
+          <X className="w-3.5 h-3.5" />
+        </button>
+      )}
+    </div>,
+    document.body
+  );
+}
+
+/** Right-side slide-over detail drawer for inspecting PRs, POs, or Inventory records in context. */
+export function DetailDrawer({
+  title,
+  subtitle,
+  badge,
+  onClose,
+  headerActions,
+  children,
+}: {
+  title: React.ReactNode;
+  subtitle?: React.ReactNode;
+  badge?: React.ReactNode;
+  onClose: () => void;
+  headerActions?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/45 backdrop-blur-[2px]" onClick={onClose}>
+      <div
+        className="w-full max-w-2xl bg-white h-full shadow-2xl border-l border-line flex flex-col overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="px-5 py-4 erp-arch-header flex items-start justify-between gap-3 shrink-0">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h2 className="text-base font-semibold tracking-tight text-white">{title}</h2>
+              {badge}
+            </div>
+            {subtitle && <div className="mt-1 text-xs text-slate-200/90">{subtitle}</div>}
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            {headerActions}
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-1.5 rounded-md text-white/80 hover:text-white hover:bg-white/10 cursor-pointer"
+              aria-label="Close drawer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+        <div className="flex-1 overflow-y-auto p-5 space-y-5 bg-canvas">{children}</div>
+      </div>
+    </div>,
+    document.body
+  );
+}
+
+/** Compact overflow menu (`⋯`) for secondary table row actions. */
+export interface RowMenuAction {
+  label: string;
+  icon?: React.ReactNode;
+  danger?: boolean;
+  onClick: () => void;
+}
+
+export function RowActionMenu({ actions }: { actions: RowMenuAction[] }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [open]);
+
+  if (actions.length === 0) return null;
+
+  return (
+    <div ref={ref} className="relative inline-block text-left">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="p-1.5 rounded-md text-ink-muted hover:text-ink hover:bg-surface-sunken border border-transparent hover:border-line cursor-pointer"
+        title="More actions"
+        aria-label="More actions"
+      >
+        <MoreHorizontal className="w-4 h-4" />
+      </button>
+      {open && (
+        <div className="absolute right-0 mt-1 w-44 bg-white border border-line rounded-lg shadow-lg z-40 py-1 text-xs">
+          {actions.map((act, idx) => (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                act.onClick();
+              }}
+              className={`w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-surface-sunken cursor-pointer ${
+                act.danger ? 'text-danger' : 'text-ink'
+              }`}
+            >
+              {act.icon}
+              <span>{act.label}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

@@ -1,10 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import {
-  AlertTriangle,
   ArrowLeft,
   ArrowUpDown,
   Calendar,
   CheckCircle2,
+  ChevronDown,
   ClipboardList,
   Clock,
   Copy,
@@ -39,12 +39,15 @@ import {
   AttachmentUploader,
   AttachmentViewerModal,
   EmptyState,
+  FloatingToast,
   PipelineStrip,
   PaginationBar,
+  RowActionMenu,
   StatusBadge,
   SummaryReportModal,
 } from './SharedUI';
 import { LiveTypeAhead } from './workflow/LiveTypeAhead';
+import { buildLocationOptions } from '../utils/locationOptions';
 import { TxnLink } from './QuickTrackContext';
 import { AutoGrowTextarea, ColumnResizer } from './ResizableColumns';
 import { useColumnWidths } from '../utils/useColumnWidths';
@@ -195,6 +198,7 @@ export function PrModule({
     attachments: FileAttachment[];
   } | null>(null);
   const [showSummary, setShowSummary] = useState(false);
+  const [showToolsMenu, setShowToolsMenu] = useState(false);
   const [editingPrId, setEditingPrId] = useState<string | null>(null);
   const editingPr = editingPrId ? prs.find((p) => p.id === editingPrId) : undefined;
   const editingPrPqto = editingPr
@@ -632,27 +636,12 @@ export function PrModule({
 
   return (
     <div className="space-y-5">
-      {/* Alerts */}
+      {/* Floating Toast Alerts */}
       {errorMsg && (
-        <div className="bg-danger-soft border border-danger-line text-danger px-4 py-2.5 rounded-xl text-xs font-medium flex items-center justify-between gap-2 shadow-2xs">
-          <div className="flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 shrink-0" />
-            <span>{errorMsg}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setErrorMsg(null)}
-            className="text-danger hover:text-danger text-xs font-semibold cursor-pointer"
-          >
-            Dismiss
-          </button>
-        </div>
+        <FloatingToast kind="err" message={errorMsg} onDismiss={() => setErrorMsg(null)} />
       )}
       {successMsg && (
-        <div className="bg-success-soft border border-success-line text-success px-4 py-2.5 rounded-xl text-xs font-medium flex items-center gap-2 shadow-2xs">
-          <CheckCircle2 className="w-4 h-4 shrink-0" />
-          <span>{successMsg}</span>
-        </div>
+        <FloatingToast kind="ok" message={successMsg} onDismiss={() => setSuccessMsg(null)} />
       )}
 
       {/* Page Header */}
@@ -679,31 +668,58 @@ export function PrModule({
               }}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-surface-sunken text-ink border border-line rounded-md text-xs font-medium cursor-pointer"
             >
-              <ArrowLeft className="w-3.5 h-3.5" /> Back to Requisitions
+              <ArrowLeft className="w-3.5 h-3.5" /> Back to Requests
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => setShowSummary(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-surface-sunken text-ink border border-line rounded-md text-xs font-medium cursor-pointer"
-          >
-            <FileBarChart2 className="w-3.5 h-3.5 text-ink-subtle" /> Summary report
-          </button>
-          <button
-            type="button"
-            onClick={() => handleExtractPrExcel()}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-surface-sunken text-ink border border-line rounded-md text-xs font-medium cursor-pointer"
-            title="Extract current PR draft to Excel"
-          >
-            <Download className="w-3.5 h-3.5 text-ink-subtle" /> Export to Excel
-          </button>
-          <label
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-surface-sunken text-ink border border-line rounded-md text-xs font-medium cursor-pointer"
-            title="Upload edited PR Excel (.xlsx/.csv)"
-          >
-            <Upload className="w-3.5 h-3.5 text-ink-subtle" /> Import from Excel
-            <input type="file" accept=".csv,.xlsx,.xls" onChange={handleActivityUpload} className="hidden" />
-          </label>
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setShowToolsMenu((v) => !v)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-surface-sunken text-ink border border-line rounded-md text-xs font-medium cursor-pointer"
+            >
+              <span>Excel &amp; Reports</span>
+              <ChevronDown className="w-3.5 h-3.5 text-ink-muted" />
+            </button>
+            {showToolsMenu && (
+              <div className="absolute right-0 mt-1.5 w-48 bg-white border border-line rounded-lg shadow-lg z-30 py-1 text-xs">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowToolsMenu(false);
+                    setShowSummary(true);
+                  }}
+                  className="w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-surface-sunken text-ink cursor-pointer"
+                >
+                  <FileBarChart2 className="w-3.5 h-3.5 text-ink-subtle" />
+                  <span>Summary report</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowToolsMenu(false);
+                    handleExtractPrExcel();
+                  }}
+                  className="w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-surface-sunken text-ink cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5 text-success" />
+                  <span>Export to Excel</span>
+                </button>
+                <label className="w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-surface-sunken text-ink cursor-pointer">
+                  <Upload className="w-3.5 h-3.5 text-success" />
+                  <span>Import from Excel</span>
+                  <input
+                    type="file"
+                    accept=".csv,.xlsx,.xls"
+                    onChange={(e) => {
+                      setShowToolsMenu(false);
+                      handleActivityUpload(e);
+                    }}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+            )}
+          </div>
           {viewMode !== 'create' && (
             <button
               type="button"
@@ -713,7 +729,7 @@ export function PrModule({
               }}
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-brand hover:bg-brand-strong text-white rounded-md text-xs font-semibold transition-colors cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5" /> New requisition
+              <Plus className="w-3.5 h-3.5" /> New purchase request
             </button>
           )}
         </div>
@@ -1044,76 +1060,89 @@ export function PrModule({
                             <StatusBadge status={pr.status} />
                           </td>
                           <td className="px-3 py-2.5 text-right">
-                            <div className="inline-flex items-center justify-end gap-1 whitespace-nowrap">
-                              <button
-                                type="button"
-                                onClick={() => openPrDetail(pr)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white hover:bg-surface-sunken text-ink border border-line rounded-md text-2xs font-medium cursor-pointer"
-                                title="View PR Details & Timeline"
-                              >
-                                View
-                              </button>
-                              {PR_EDITABLE_STATUSES.includes(pr.status) && (
+                            <div className="inline-flex items-center justify-end gap-1.5 whitespace-nowrap">
+                              {pr.status === 'Draft' ? (
                                 <button
                                   type="button"
-                                  onClick={() => setEditingPrId(pr.id)}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white hover:bg-surface-sunken text-ink border border-line rounded-md text-2xs font-medium cursor-pointer"
-                                  title="Edit or add items to this PR"
+                                  onClick={() => handleSubmitDraftPr(pr)}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-brand hover:bg-brand-strong text-white rounded-md text-2xs font-semibold cursor-pointer"
+                                  title="Submit draft for approval"
                                 >
-                                  Edit
+                                  <Send className="w-3 h-3" /> Submit
                                 </button>
-                              )}
-                              {pr.status === 'Draft' && (
-                                <>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleSubmitDraftPr(pr)}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-brand hover:bg-brand-strong text-white rounded-md text-2xs font-semibold cursor-pointer"
-                                    title="Submit draft for approval"
-                                  >
-                                    <Send className="w-3 h-3" /> Submit
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleDeleteDraftPr(pr)}
-                                    className="p-1.5 text-ink-subtle hover:text-danger hover:bg-danger-soft rounded-md cursor-pointer"
-                                    title="Delete draft PR"
-                                  >
-                                    <Trash2 className="w-3.5 h-3.5" />
-                                  </button>
-                                </>
-                              )}
-                              {pr.status === 'Pending Approval' && activeRole === 'REQ Approver' && (
-                                <>
-                                  <button
-                                    type="button"
-                                    onClick={() => onApprovePr(pr.id)}
-                                    className="px-2.5 py-1.5 bg-success hover:opacity-90 text-white rounded-md text-2xs font-semibold cursor-pointer"
-                                  >
-                                    Approve
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setRejectTargetPr(pr);
-                                      setRejectComment('');
-                                      setRejectError(null);
-                                    }}
-                                    className="px-2.5 py-1.5 bg-white hover:bg-danger-soft text-danger border border-danger-line rounded-md text-2xs font-medium cursor-pointer"
-                                  >
-                                    Reject
-                                  </button>
-                                </>
-                              )}
-                              {pr.status === 'Approved' && canNavigateToPo && (
+                              ) : pr.status === 'Pending Approval' && activeRole === 'REQ Approver' ? (
+                                <button
+                                  type="button"
+                                  onClick={() => onApprovePr(pr.id)}
+                                  className="px-2.5 py-1.5 bg-success hover:opacity-90 text-white rounded-md text-2xs font-semibold cursor-pointer"
+                                >
+                                  Approve
+                                </button>
+                              ) : pr.status === 'Approved' && canNavigateToPo ? (
                                 <button
                                   type="button"
                                   onClick={() => onNavigateToPo(pr.prNo)}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white hover:bg-brand-soft text-brand border border-brand rounded-md text-2xs font-semibold cursor-pointer"
+                                  className="px-2.5 py-1.5 bg-brand hover:bg-brand-strong text-white rounded-md text-2xs font-semibold cursor-pointer"
                                 >
                                   Create PO
                                 </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => openPrDetail(pr)}
+                                  className="px-2.5 py-1.5 bg-white hover:bg-surface-sunken text-ink border border-line rounded-md text-2xs font-medium cursor-pointer"
+                                  title="View PR Details & Timeline"
+                                >
+                                  View
+                                </button>
                               )}
+                              <RowActionMenu
+                                actions={[
+                                  {
+                                    label: 'View details',
+                                    icon: <Eye className="w-3.5 h-3.5 text-brand" />,
+                                    onClick: () => openPrDetail(pr),
+                                  },
+                                  ...(PR_EDITABLE_STATUSES.includes(pr.status)
+                                    ? [
+                                        {
+                                          label: 'Edit items',
+                                          icon: <Plus className="w-3.5 h-3.5 text-ink-muted" />,
+                                          onClick: () => setEditingPrId(pr.id),
+                                        },
+                                      ]
+                                    : []),
+                                  {
+                                    label: 'Export to Excel',
+                                    icon: <Download className="w-3.5 h-3.5 text-success" />,
+                                    onClick: () => handleExtractPrExcel(pr),
+                                  },
+                                  ...(pr.status === 'Pending Approval' && activeRole === 'REQ Approver'
+                                    ? [
+                                        {
+                                          label: 'Reject PR',
+                                          icon: <XCircle className="w-3.5 h-3.5" />,
+                                          danger: true,
+                                          onClick: () => {
+                                            setRejectTargetPr(pr);
+                                            setRejectComment('');
+                                            setRejectError(null);
+                                          },
+                                        },
+                                      ]
+                                    : []),
+                                  ...(pr.status === 'Draft'
+                                    ? [
+                                        {
+                                          label: 'Delete draft',
+                                          icon: <Trash2 className="w-3.5 h-3.5" />,
+                                          danger: true,
+                                          onClick: () => handleDeleteDraftPr(pr),
+                                        },
+                                      ]
+                                    : []),
+                                ]}
+                              />
                             </div>
                           </td>
                         </tr>
@@ -1368,16 +1397,22 @@ export function PrModule({
                     <div className="grid grid-cols-2 gap-2.5">
                       <div className="col-span-2">
                         <label className="block text-2xs font-medium text-ink-muted mb-1">Assigned Location</label>
-                        <input
+                        <LiveTypeAhead
                           value={it.assignedLocation}
-                          onChange={(e) =>
+                          onChange={(val) =>
                             setDraftItems((prev) =>
                               prev.map((row) =>
-                                row.id === it.id ? { ...row, assignedLocation: e.target.value } : row
+                                row.id === it.id ? { ...row, assignedLocation: val } : row
                               )
                             )
                           }
-                          className="w-full h-9 px-2.5 border border-line rounded-lg text-xs bg-white"
+                          allowManual
+                          placeholder="Select or type location..."
+                          options={buildLocationOptions([
+                            ...(activePqto?.items.map((i) => i.assignedLocation) || []),
+                            ...draftItems.map((d) => d.assignedLocation),
+                          ])}
+                          inputClassName="h-9 text-xs bg-white"
                         />
                       </div>
                       <div>
@@ -1472,16 +1507,22 @@ export function PrModule({
                           />
                         </td>
                         <td className="p-0 excel-cell border-r border-line-soft">
-                          <input
+                          <LiveTypeAhead
                             value={it.assignedLocation}
-                            onChange={(e) =>
+                            onChange={(val) =>
                               setDraftItems((prev) =>
                                 prev.map((row) =>
-                                  row.id === it.id ? { ...row, assignedLocation: e.target.value } : row
+                                  row.id === it.id ? { ...row, assignedLocation: val } : row
                                 )
                               )
                             }
-                            className="w-full px-2.5 py-1.5 bg-transparent text-xs focus:outline-none"
+                            allowManual
+                            placeholder="Location..."
+                            options={buildLocationOptions([
+                              ...(activePqto?.items.map((i) => i.assignedLocation) || []),
+                              ...draftItems.map((d) => d.assignedLocation),
+                            ])}
+                            inputClassName="h-8 text-xs bg-transparent border-0 rounded-none"
                           />
                         </td>
                         <td className="px-2.5 py-2 text-right font-mono tabular-nums text-ink-muted border-r border-line-soft">

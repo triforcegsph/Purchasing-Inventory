@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import {
-  AlertTriangle,
-  CheckCircle2,
+  Eye,
   FileBarChart2,
   Plus,
   Printer,
@@ -18,7 +17,17 @@ import type {
   UserRole,
   VendorRecord,
 } from '../types/erp';
-import { AttachmentCellButton, AttachmentUploader, AttachmentViewerModal, StatusBadge, SummaryReportModal, getPoStageLabel } from './SharedUI';
+import {
+  AttachmentCellButton,
+  AttachmentUploader,
+  AttachmentViewerModal,
+  DetailDrawer,
+  FloatingToast,
+  RowActionMenu,
+  StatusBadge,
+  SummaryReportModal,
+  getPoStageLabel,
+} from './SharedUI';
 import { PoPrintModal } from './PoPrintModal';
 import { LiveTypeAhead } from './workflow/LiveTypeAhead';
 import { TxnLink } from './QuickTrackContext';
@@ -105,6 +114,7 @@ export function PoModule({
   const [attachments, setAttachments] = useState<FileAttachment[]>([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [showEntry, setShowEntry] = useState(Boolean(initialPrNo));
+  const [detailPoId, setDetailPoId] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   const [rejectTargetPo, setRejectTargetPo] = useState<PoRecord | null>(null);
@@ -225,16 +235,10 @@ export function PoModule({
   return (
     <div className="space-y-3">
       {errorMsg && (
-        <div className="bg-danger-soft border border-danger-line text-danger px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-2">
-          <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-          {errorMsg}
-        </div>
+        <FloatingToast kind="err" message={errorMsg} onDismiss={() => setErrorMsg(null)} />
       )}
       {successMsg && (
-        <div className="bg-success-soft border border-success-line text-success px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-2">
-          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-          {successMsg}
-        </div>
+        <FloatingToast kind="ok" message={successMsg} onDismiss={() => setSuccessMsg(null)} />
       )}
 
       {/* Page actions: register first, entry form on demand */}
@@ -638,54 +642,62 @@ export function PoModule({
                   <td className="px-2.5 py-1.5 text-danger max-w-[180px] truncate border-r border-line-soft" title={po.rejectionComments}>
                     {po.rejectionComments || '—'}
                   </td>
-                  <td className="px-2.5 py-1.5 text-right space-x-1 whitespace-nowrap">
-                    <button
-                      onClick={() => setPrintPo(po)}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 bg-white hover:bg-line-soft text-ink border border-line rounded-md text-2xs font-semibold cursor-pointer"
-                      title="Print Official PO Report or Save as PDF"
-                    >
-                      <Printer className="w-3 h-3 text-brand" /> Print
-                    </button>
-                    {po.status === 'Pending Approval' && (
-                      activeRole === 'PO Approver' ? (
-                        <>
-                          <button
-                            onClick={() => onApprovePo(po.id)}
-                            className="px-2 py-0.5 bg-success hover:bg-success text-white rounded-md text-2xs font-semibold cursor-pointer"
-                          >
-                            Approve
-                          </button>
-                          <button
-                            onClick={() => {
-                              setRejectTargetPo(po);
-                              setRejectComment('');
-                              setRejectError(null);
-                            }}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 bg-danger hover:bg-[#b00023] text-white rounded-md text-2xs font-semibold cursor-pointer"
-                          >
-                            <XCircle className="w-3 h-3" /> Reject
-                          </button>
-                        </>
-                      ) : (
-                        <span className="text-2xs text-ink-muted font-medium">
-                          Pending PO Approver
-                        </span>
-                      )
-                    )}
-                    {(po.status === 'Approved' || po.status === 'Partially Received') && (
-                      canNavigateToReceiving ? (
+                  <td className="px-2.5 py-1.5 text-right whitespace-nowrap">
+                    <div className="inline-flex items-center justify-end gap-1.5">
+                      {po.status === 'Pending Approval' && activeRole === 'PO Approver' ? (
                         <button
+                          type="button"
+                          onClick={() => onApprovePo(po.id)}
+                          className="px-2.5 py-1 bg-success text-white rounded-md text-2xs font-semibold cursor-pointer"
+                        >
+                          Approve
+                        </button>
+                      ) : (po.status === 'Approved' || po.status === 'Partially Received') && canNavigateToReceiving ? (
+                        <button
+                          type="button"
                           onClick={() => onNavigateToReceiving(po.poNo)}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 bg-brand hover:bg-brand-strong text-white rounded-md text-2xs font-semibold cursor-pointer"
+                          className="px-2.5 py-1 bg-brand hover:bg-brand-strong text-white rounded-md text-2xs font-semibold cursor-pointer"
                         >
                           Receive
                         </button>
                       ) : (
-                        <span className="text-2xs text-success font-medium">
-                          Ready for Receiving
-                        </span>
-                      )
-                    )}
+                        <button
+                          type="button"
+                          onClick={() => setDetailPoId(po.id)}
+                          className="px-2.5 py-1 bg-white hover:bg-surface-sunken text-ink border border-line rounded-md text-2xs font-medium cursor-pointer"
+                        >
+                          Details
+                        </button>
+                      )}
+                      <RowActionMenu
+                        actions={[
+                          {
+                            label: 'View details',
+                            icon: <Eye className="w-3.5 h-3.5 text-brand" />,
+                            onClick: () => setDetailPoId(po.id),
+                          },
+                          {
+                            label: 'Print / PDF',
+                            icon: <Printer className="w-3.5 h-3.5 text-ink-muted" />,
+                            onClick: () => setPrintPo(po),
+                          },
+                          ...(po.status === 'Pending Approval' && activeRole === 'PO Approver'
+                            ? [
+                                {
+                                  label: 'Reject PO',
+                                  icon: <XCircle className="w-3.5 h-3.5" />,
+                                  danger: true,
+                                  onClick: () => {
+                                    setRejectTargetPo(po);
+                                    setRejectComment('');
+                                    setRejectError(null);
+                                  },
+                                },
+                              ]
+                            : []),
+                        ]}
+                      />
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -757,6 +769,138 @@ export function PoModule({
           onClose={() => setViewingAttachments(null)}
         />
       )}
+
+      {(() => {
+        const detailPo = detailPoId ? pos.find((p) => p.id === detailPoId) : undefined;
+        if (!detailPo) return null;
+        const poTotal = detailPo.items.reduce((s, i) => s + i.poQty * i.unitPrice, 0);
+        return (
+          <DetailDrawer
+            title={detailPo.poNo}
+            subtitle={`Vendor: ${detailPo.vendor} • PR: ${detailPo.prNo} • ${detailPo.createdAt}`}
+            badge={<StatusBadge status={detailPo.status} />}
+            onClose={() => setDetailPoId(null)}
+            headerActions={
+              <button
+                type="button"
+                onClick={() => setPrintPo(detailPo)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-white/15 hover:bg-white/25 text-white rounded-md text-xs font-medium cursor-pointer"
+              >
+                <Printer className="w-3.5 h-3.5" /> Print / PDF
+              </button>
+            }
+          >
+            <div className="bg-white border border-line rounded-lg p-4 grid grid-cols-2 sm:grid-cols-3 gap-4 text-xs">
+              <div>
+                <div className="text-2xs text-ink-muted">Ref Doc No.</div>
+                <div className="font-mono font-semibold text-ink mt-0.5">{detailPo.refDocNo}</div>
+              </div>
+              <div>
+                <div className="text-2xs text-ink-muted">IAAS2 Ref No.</div>
+                <div className="font-mono font-semibold text-ink mt-0.5">{detailPo.iaas2RefNo}</div>
+              </div>
+              <div>
+                <div className="text-2xs text-ink-muted">Total Order Value</div>
+                <div className="font-mono font-semibold text-success mt-0.5">
+                  ₱{poTotal.toLocaleString()}
+                </div>
+              </div>
+              <div>
+                <div className="text-2xs text-ink-muted">Applicant</div>
+                <div className="font-medium text-ink mt-0.5">{detailPo.applicant}</div>
+              </div>
+              <div>
+                <div className="text-2xs text-ink-muted">Approver</div>
+                <div className="font-medium text-ink mt-0.5">{detailPo.approver}</div>
+              </div>
+              <div>
+                <div className="text-2xs text-ink-muted">Stage</div>
+                <div className={`font-medium mt-0.5 ${getPoStageLabel(detailPo.status).colorClass}`}>
+                  {getPoStageLabel(detailPo.status).label}
+                </div>
+              </div>
+            </div>
+
+            {detailPo.rejectionComments && (
+              <div className="bg-danger-soft border border-danger-line rounded-lg p-3 text-xs text-danger">
+                <strong>Rejection Remarks:</strong> {detailPo.rejectionComments}
+              </div>
+            )}
+
+            <div className="bg-white border border-line rounded-lg overflow-hidden">
+              <div className="px-4 py-2.5 bg-surface-subtle border-b border-line text-xs font-semibold text-ink">
+                Order Line Items ({detailPo.items.length})
+              </div>
+              <div className="divide-y divide-line-soft">
+                {detailPo.items.map((it) => (
+                  <div key={it.id} className="px-4 py-3 flex items-start justify-between gap-3 text-xs">
+                    <div className="min-w-0">
+                      <div className="font-mono font-semibold text-ink">{it.itemCode}</div>
+                      <div className="text-ink-muted mt-0.5">{it.description}</div>
+                      <div className="text-2xs text-ink-subtle mt-0.5">
+                        {it.assignedLocation} • Received: {it.receivedQty} / {it.poQty} {it.uom}
+                      </div>
+                    </div>
+                    <div className="text-right font-mono shrink-0">
+                      <div className="font-semibold text-ink">
+                        ₱{(it.poQty * it.unitPrice).toLocaleString()}
+                      </div>
+                      <div className="text-2xs text-ink-muted">
+                        {it.poQty} × ₱{it.unitPrice.toLocaleString()}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {((detailPo.status === 'Pending Approval' && activeRole === 'PO Approver') ||
+              ((detailPo.status === 'Approved' || detailPo.status === 'Partially Received') &&
+                canNavigateToReceiving)) && (
+              <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
+                {detailPo.status === 'Pending Approval' && activeRole === 'PO Approver' && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRejectTargetPo(detailPo);
+                        setRejectComment('');
+                        setRejectError(null);
+                      }}
+                      className="px-3.5 py-2 bg-danger text-white rounded-lg text-xs font-semibold cursor-pointer"
+                    >
+                      Reject PO
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onApprovePo(detailPo.id);
+                        setDetailPoId(null);
+                      }}
+                      className="px-3.5 py-2 bg-success text-white rounded-lg text-xs font-semibold cursor-pointer"
+                    >
+                      Approve PO
+                    </button>
+                  </>
+                )}
+                {(detailPo.status === 'Approved' || detailPo.status === 'Partially Received') &&
+                  canNavigateToReceiving && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDetailPoId(null);
+                        onNavigateToReceiving(detailPo.poNo);
+                      }}
+                      className="px-4 py-2 bg-brand hover:bg-brand-strong text-white rounded-lg text-xs font-semibold cursor-pointer"
+                    >
+                      Proceed to Receiving
+                    </button>
+                  )}
+              </div>
+            )}
+          </DetailDrawer>
+        );
+      })()}
     </div>
   );
 }

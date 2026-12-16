@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react';
 import {
-  AlertTriangle,
-  CheckCircle2,
   Clock,
   FileBarChart2,
   PackageCheck,
@@ -15,7 +13,7 @@ import type {
   RequiredFieldConfig,
   WarehouseStock,
 } from '../types/erp';
-import { AttachmentCellButton, AttachmentUploader, AttachmentViewerModal, StatusBadge, SummaryReportModal } from './SharedUI';
+import { AttachmentCellButton, AttachmentUploader, AttachmentViewerModal, FloatingToast, StatusBadge, SummaryReportModal } from './SharedUI';
 import { PoPrintModal } from './PoPrintModal';
 import { TxnLink } from './QuickTrackContext';
 import { ColumnResizer } from './ResizableColumns';
@@ -173,16 +171,10 @@ export function ReceivingModule({
   return (
     <div className="space-y-3">
       {errorMsg && (
-        <div className="bg-danger-soft border border-danger-line text-danger px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-2">
-          <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-          {errorMsg}
-        </div>
+        <FloatingToast kind="err" message={errorMsg} onDismiss={() => setErrorMsg(null)} />
       )}
       {successMsg && (
-        <div className="bg-success-soft border border-success-line text-success px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-2">
-          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-          {successMsg}
-        </div>
+        <FloatingToast kind="ok" message={successMsg} onDismiss={() => setSuccessMsg(null)} />
       )}
 
       {/* Page actions: register first, entry form on demand */}
