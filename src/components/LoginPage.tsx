@@ -1,9 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   Lock,
   LogIn,
-  ShieldCheck,
   User,
 } from 'lucide-react';
 import type { UserAccount } from '../types/erp';
@@ -91,9 +90,29 @@ interface LoginPageProps {
   onLogin: (account: UserAccount) => void;
 }
 
+/**
+ * Sign-in panel photos (public/brand/). Free-licensed; sources and licences are listed in
+ * public/brand/PHOTO_CREDITS.md. Missing files fall back to the plain navy panel.
+ */
+const SIGNIN_PHOTOS = ['/brand/signin-1.jpg', '/brand/signin-2.jpg'];
+const PHOTO_INTERVAL_MS = 7000;
+
+/** Index of the photo to show; advances slowly unless the person prefers reduced motion. */
+function usePhotoRotation(count: number) {
+  const [index, setIndex] = useState(0);
+  useEffect(() => {
+    if (count < 2) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const timer = window.setInterval(() => setIndex((i) => (i + 1) % count), PHOTO_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, [count]);
+  return index;
+}
+
 export function LoginPage({ accounts = SYSTEM_ACCOUNTS, onLogin }: LoginPageProps) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const photoIndex = usePhotoRotation(SIGNIN_PHOTOS.length);
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -117,96 +136,107 @@ export function LoginPage({ accounts = SYSTEM_ACCOUNTS, onLogin }: LoginPageProp
     onLogin(match);
   };
 
-  return (
-    <div className="min-h-screen bg-[#f5f7fb] flex flex-col justify-between text-ink">
-      {/* Clean White Top Navbar + Indigo Accent */}
-      <header className="bg-white text-ink h-13 px-5 flex items-center justify-between border-b-2 border-brand shadow-xs">
-        <div className="flex items-center gap-2.5">
-          <BrandLogo size={28} />
-        </div>
-        <span className="text-2xs font-semibold px-2.5 py-1 rounded-full bg-[#eff6ff] text-brand border border-[#bfdbfe]">
-          Enterprise Access Portal
-        </span>
-      </header>
 
-      {/* Main Centered Login Card */}
-      <main className="flex-1 flex items-center justify-center p-4">
-        <div className="w-full max-w-md bg-white border border-[#dce2ec] rounded-xl shadow-lg p-6 space-y-5">
-          <div>
-            <div className="text-2xs font-semibold text-ink-muted mb-1">
-              Procurement &amp; Inventory
-            </div>
-            <h1 className="text-lg font-bold text-ink">
-              System Sign In
-            </h1>
-            <p className="text-xs text-ink-muted mt-1">
-              Sign in with your assigned account to access Purchasing, Warehouse, and End-to-End Tracking.
-            </p>
+  return (
+    <div className="min-h-screen flex flex-col lg:flex-row bg-white text-ink">
+      {/* Brand panel: full-bleed site photo under a dark scrim so the text stays readable */}
+      <aside className="hidden lg:flex relative overflow-hidden lg:w-[44%] xl:w-[46%] flex-col justify-between bg-brand-strong text-white px-12 xl:px-16 py-12">
+        {/* Photos crossfade slowly; each layer is a background so a missing file just shows navy */}
+        {SIGNIN_PHOTOS.map((src, i) => (
+          <div
+            key={src}
+            aria-hidden="true"
+            className="absolute inset-0 bg-cover bg-center transition-opacity duration-[1500ms] ease-in-out motion-reduce:transition-none"
+            style={{ backgroundImage: `url(${src})`, opacity: i === photoIndex ? 1 : 0 }}
+          />
+        ))}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(180deg, rgba(16,24,40,0.68) 0%, rgba(16,24,40,0.22) 38%, rgba(16,24,40,0.90) 100%)',
+          }}
+        />
+        <div className="relative z-10">
+          <BrandLogo size={34} tone="light" />
+        </div>
+
+        <div className="relative z-10 max-w-md">
+          <h2 className="text-[34px] leading-[42px] font-semibold tracking-tight">
+            Procurement and inventory for project sites.
+          </h2>
+          <p className="mt-3 text-sm text-white/90 leading-6">
+            Requisitions, purchase orders and warehouse stock in one place.
+          </p>
+        </div>
+      </aside>
+
+      {/* Sign-in form */}
+      <main className="flex-1 flex items-center justify-center px-6 py-12">
+        <div className="w-full max-w-sm">
+          <div className="lg:hidden mb-10">
+            <BrandLogo size={32} />
           </div>
 
+          <h1 className="text-[28px] leading-9 font-semibold tracking-tight text-ink">Sign in</h1>
+          <p className="mt-1.5 text-sm text-ink-muted">Use your company email and password.</p>
+
           {error && (
-            <div className="bg-danger-soft border border-danger-line text-danger px-3 py-2 rounded-md text-xs font-medium flex items-start gap-2">
+            <div role="alert" className="mt-6 bg-danger-soft border border-danger-line text-danger px-3 py-2.5 rounded-md text-sm flex items-start gap-2">
               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-3.5">
+          <form onSubmit={handleSubmit} className="mt-8 space-y-5" noValidate>
             <div>
-              <label className="block text-2xs font-semibold text-ink-muted mb-1">
-                Account Email
+              <label htmlFor="signin-email" className="block text-sm font-medium text-ink mb-1.5">
+                Email
               </label>
               <div className="relative">
-                <User className="w-3.5 h-3.5 text-ink-muted absolute left-2.5 top-1/2 -translate-y-1/2" />
+                <User className="w-4 h-4 text-ink-subtle absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
                 <input
-                  type="text"
+                  id="signin-email"
+                  type="email"
+                  inputMode="email"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="Enter your email address"
+                  placeholder="name@company.com"
                   autoComplete="username"
-                  className="w-full h-8 pl-8 pr-2.5 text-xs border border-line rounded-md bg-white focus:outline-none focus:border-brand"
+                  className="w-full h-11 pl-10 pr-3 text-sm border border-line rounded-md bg-white focus:outline-none focus:border-brand"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-2xs font-semibold text-ink-muted mb-1">
+              <label htmlFor="signin-password" className="block text-sm font-medium text-ink mb-1.5">
                 Password
               </label>
               <div className="relative">
-                <Lock className="w-3.5 h-3.5 text-ink-muted absolute left-2.5 top-1/2 -translate-y-1/2" />
+                <Lock className="w-4 h-4 text-ink-subtle absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
                 <input
+                  id="signin-password"
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter your password"
                   autoComplete="current-password"
-                  className="w-full h-8 pl-8 pr-2.5 text-xs border border-line rounded-md bg-white focus:outline-none focus:border-brand"
+                  className="w-full h-11 pl-10 pr-3 text-sm border border-line rounded-md bg-white focus:outline-none focus:border-brand"
                 />
               </div>
             </div>
 
             <button
               type="submit"
-              className="w-full h-8 bg-brand hover:bg-brand-strong text-white text-xs font-semibold rounded-md inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              className="w-full h-11 bg-brand hover:bg-brand-strong text-white text-sm font-semibold rounded-md inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
             >
-              <LogIn className="w-3.5 h-3.5" />
-              Sign In
+              <LogIn className="w-4 h-4" aria-hidden="true" />
+              Sign in
             </button>
           </form>
 
-          <div className="pt-3 border-t border-line-soft text-2xs text-ink-muted flex items-center gap-1.5">
-            <ShieldCheck className="w-3.5 h-3.5 text-success shrink-0" />
-            <span>Role-based segregation of duties enforced.</span>
-          </div>
         </div>
       </main>
-
-      {/* Footer */}
-      <footer className="bg-[#dfe3e8] border-t border-line px-4 py-1.5 text-2xs text-ink-muted flex items-center justify-between">
-        <span>ProcuSure — Procurement &amp; Inventory</span>
-        <span className="font-mono">RBAC Enabled</span>
-      </footer>
     </div>
   );
 }

@@ -861,7 +861,18 @@ export function PipelineStrip({
  * Served from public/ rather than imported, so Node-run tests that load this module don't hit a .jpg import.
  */
 const PROCUSURE_LOGO_URL = '/brand/procusure-logo.jpg';
-export function BrandLogo({ size = 28, showWordmark = true, className = '' }: { size?: number; showWordmark?: boolean; className?: string }) {
+export function BrandLogo({
+  size = 28,
+  showWordmark = true,
+  tone = 'dark',
+  className = '',
+}: {
+  size?: number;
+  showWordmark?: boolean;
+  /** dark: navy text for light backgrounds; light: white text for the navy sign-in panel */
+  tone?: 'dark' | 'light';
+  className?: string;
+}) {
   const scale = size / 232;
   return (
     <span className={`inline-flex items-center gap-2 ${className}`}>
@@ -877,8 +888,8 @@ export function BrandLogo({ size = 28, showWordmark = true, className = '' }: { 
         }}
       />
       {showWordmark && (
-        <span aria-hidden="true" className="font-semibold tracking-tight text-ink whitespace-nowrap" style={{ fontSize: size * 0.6 }}>
-          Procu<span style={{ color: '#c8202f' }}>Sure</span>
+        <span aria-hidden="true" className={`font-semibold tracking-tight whitespace-nowrap ${tone === 'light' ? 'text-white drop-shadow-sm' : 'text-ink'}`} style={{ fontSize: size * 0.6 }}>
+          Procu<span style={{ color: tone === 'light' ? '#ffffff' : '#c8202f' }}>Sure</span>
         </span>
       )}
       <span className="sr-only">ProcuSure</span>
