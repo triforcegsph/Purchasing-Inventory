@@ -1006,50 +1006,90 @@ export interface RowMenuAction {
 
 export function RowActionMenu({ actions }: { actions: RowMenuAction[] }) {
   const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
+  const [coords, setCoords] = useState<{ top: number; right: number } | null>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+      const target = e.target as Node;
+      if (
+        btnRef.current &&
+        !btnRef.current.contains(target) &&
+        (!menuRef.current || !menuRef.current.contains(target))
+      ) {
+        setOpen(false);
+      }
     };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    const onScroll = () => setOpen(false);
     document.addEventListener('mousedown', onDown);
-    return () => document.removeEventListener('mousedown', onDown);
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('scroll', onScroll, true);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('scroll', onScroll, true);
+    };
   }, [open]);
 
   if (actions.length === 0) return null;
 
+  const handleToggle = () => {
+    if (!open && btnRef.current) {
+      const rect = btnRef.current.getBoundingClientRect();
+      const estimatedHeight = actions.length * 34 + 12;
+      const openUpward = rect.bottom + estimatedHeight > window.innerHeight - 16;
+      setCoords({
+        top: openUpward ? Math.max(8, rect.top - estimatedHeight - 4) : rect.bottom + 4,
+        right: Math.max(8, window.innerWidth - rect.right),
+      });
+    }
+    setOpen((v) => !v);
+  };
+
   return (
-    <div ref={ref} className="relative inline-block text-left">
+    <div className="relative inline-block text-left">
       <button
+        ref={btnRef}
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={handleToggle}
         className="p-1.5 rounded-md text-ink-muted hover:text-ink hover:bg-surface-sunken border border-transparent hover:border-line cursor-pointer"
         title="More actions"
         aria-label="More actions"
       >
         <MoreHorizontal className="w-4 h-4" />
       </button>
-      {open && (
-        <div className="absolute right-0 mt-1 w-44 bg-white border border-line rounded-lg shadow-lg z-40 py-1 text-xs">
-          {actions.map((act, idx) => (
-            <button
-              key={idx}
-              type="button"
-              onClick={() => {
-                setOpen(false);
-                act.onClick();
-              }}
-              className={`w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-surface-sunken cursor-pointer ${
-                act.danger ? 'text-danger' : 'text-ink'
-              }`}
-            >
-              {act.icon}
-              <span>{act.label}</span>
-            </button>
-          ))}
-        </div>
-      )}
+      {open &&
+        coords &&
+        createPortal(
+          <div
+            ref={menuRef}
+            style={{ position: 'fixed', top: coords.top, right: coords.right }}
+            className="w-44 bg-white border border-line rounded-lg shadow-xl z-[70] py-1 text-xs"
+          >
+            {actions.map((act, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  act.onClick();
+                }}
+                className={`w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-surface-sunken cursor-pointer ${
+                  act.danger ? 'text-danger' : 'text-ink'
+                }`}
+              >
+                {act.icon}
+                <span>{act.label}</span>
+              </button>
+            ))}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
