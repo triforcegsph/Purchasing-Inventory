@@ -30,6 +30,10 @@ class ErpProvider extends ChangeNotifier {
   String _boqStatus = 'Draft';
   List<PqtoRecord> _pqtos = [];
   List<PrRecord> _prs = [];
+  int _pendingRequestCount = 0;
+  int _maxPendingRequests = 3;
+  List<String> _allRefDocNos = [];
+  UserPermissions _permissions = const UserPermissions();
   List<PoRecord> _pos = [];
   List<WarehouseStock> _stock = [];
   List<String> _stockSystems = [];
@@ -64,6 +68,9 @@ class ErpProvider extends ChangeNotifier {
   String get boqStatus => _boqStatus;
   List<PqtoRecord> get pqtos => _pqtos;
   List<PrRecord> get prs => _prs;
+  int get pendingRequestCount => _pendingRequestCount;
+  int get maxPendingRequests => _maxPendingRequests;
+  List<String> get allRefDocNos => _allRefDocNos;
   List<PoRecord> get pos => _pos;
   List<WarehouseStock> get stock => _stock;
   List<String> get stockSystems => _stockSystems;
@@ -83,6 +90,10 @@ class ErpProvider extends ChangeNotifier {
     _boqItems = [];
     _pqtos = [];
     _prs = [];
+    _pendingRequestCount = 0;
+    _maxPendingRequests = 3;
+    _allRefDocNos = [];
+    _permissions = const UserPermissions();
     _pos = [];
     _stock = [];
     _withdrawals = [];
@@ -105,7 +116,9 @@ class ErpProvider extends ChangeNotifier {
     ]);
   }
 
-  Future<void> loadInitialData({required bool canAccessWithdrawal}) async {
+  Future<void> loadInitialData({required UserPermissions permissions}) async {
+    _permissions = permissions;
+    _maxPendingRequests = permissions.maxPendingRequests;
     _isLoading = true;
     _error = null;
     notifyListeners();
@@ -116,13 +129,25 @@ class ErpProvider extends ChangeNotifier {
         loadBoq(),
         loadPqtos(),
         loadPrs(),
-        loadPos(),
         loadTracking(),
-        loadLogs(),
         loadNotifications(),
       ];
-      if (canAccessWithdrawal) {
+      if (permissions.canViewPo) {
+        futures.add(loadPos());
+      } else {
+        _pos = [];
+      }
+      if (permissions.canViewLogs) {
+        futures.add(loadLogs());
+      } else {
+        _logs = [];
+        _allowedLogModules = [];
+      }
+      if (permissions.canAccessWithdrawal) {
         futures.add(loadStockAndWithdrawals());
+      } else {
+        _stock = [];
+        _withdrawals = [];
       }
       await Future.wait(futures);
     } on ApiException catch (e) {
@@ -312,6 +337,13 @@ class ErpProvider extends ChangeNotifier {
       _prs = (res['prs'] as List<dynamic>? ?? [])
           .map((e) => PrRecord.fromJson(e as Map<String, dynamic>))
           .toList();
+      _pendingRequestCount = (res['pendingRequestCount'] as num?)?.toInt() ??
+          _prs.where((p) => p.status == 'Pending Approval').length;
+      _maxPendingRequests = (res['maxPendingRequests'] as num?)?.toInt() ??
+          _permissions.maxPendingRequests;
+      _allRefDocNos = (res['allRefDocNos'] as List<dynamic>? ?? [])
+          .map((e) => e.toString())
+          .toList();
       if (res['config'] is Map<String, dynamic>) {
         _config = RequiredFieldConfig.fromJson(res['config'] as Map<String, dynamic>);
       }
@@ -354,7 +386,7 @@ class ErpProvider extends ChangeNotifier {
         loadPqtos(),
         loadDashboard(),
         loadTracking(),
-        loadLogs(),
+        if (_permissions.canViewLogs) loadLogs(),
         loadNotifications(),
       ]);
       return (pr: saved, error: null);
@@ -425,6 +457,51 @@ class ErpProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<String?> approvePo(String poId) async {
+    _isSubmitting = true;
+    notifyListeners();
+    try {
+      await apiClient.post('/api/pos/$poId/approve');
+      await Future.wait([
+        loadPos(),
+        loadDashboard(),
+        loadTracking(),
+        if (_permissions.canViewLogs) loadLogs(),
+        loadNotifications(),
+      ]);
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } finally {
+      _isSubmitting = false;
+      notifyListeners();
+    }
+  }
+
+  Future<String?> rejectPo(String poId, String reason) async {
+    _isSubmitting = true;
+    notifyListeners();
+    try {
+      await apiClient.post(
+        '/api/pos/$poId/reject',
+        body: {'comments': reason},
+      );
+      await Future.wait([
+        loadPos(),
+        loadDashboard(),
+        loadTracking(),
+        if (_permissions.canViewLogs) loadLogs(),
+        loadNotifications(),
+      ]);
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } finally {
+      _isSubmitting = false;
+      notifyListeners();
+    }
+  }
+
   Future<void> loadStockAndWithdrawals({String search = '', String systemTag = 'ALL'}) async {
     try {
       final results = await Future.wait([
@@ -477,12 +554,57 @@ class ErpProvider extends ChangeNotifier {
         loadStockAndWithdrawals(),
         loadDashboard(),
         loadTracking(),
-        loadLogs(),
+        if (_permissions.canViewLogs) loadLogs(),
         loadNotifications(),
       ]);
       return (withdrawal: wd, error: null);
     } on ApiException catch (e) {
       return (withdrawal: null, error: e.message);
+    } finally {
+      _isSubmitting = false;
+      notifyListeners();
+    }
+  }
+
+  Future<String?> approveWithdrawal(String wdId) async {
+    _isSubmitting = true;
+    notifyListeners();
+    try {
+      await apiClient.post('/api/withdrawals/$wdId/approve');
+      await Future.wait([
+        loadStockAndWithdrawals(),
+        loadDashboard(),
+        loadTracking(),
+        if (_permissions.canViewLogs) loadLogs(),
+        loadNotifications(),
+      ]);
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } finally {
+      _isSubmitting = false;
+      notifyListeners();
+    }
+  }
+
+  Future<String?> rejectWithdrawal(String wdId, String reason) async {
+    _isSubmitting = true;
+    notifyListeners();
+    try {
+      await apiClient.post(
+        '/api/withdrawals/$wdId/reject',
+        body: {'comments': reason},
+      );
+      await Future.wait([
+        loadStockAndWithdrawals(),
+        loadDashboard(),
+        loadTracking(),
+        if (_permissions.canViewLogs) loadLogs(),
+        loadNotifications(),
+      ]);
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
     } finally {
       _isSubmitting = false;
       notifyListeners();

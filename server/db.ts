@@ -1,6 +1,8 @@
 import sql from 'mssql';
 import dotenv from 'dotenv';
+import path from 'path';
 
+dotenv.config({ path: path.resolve(process.cwd(), 'server', '.env') });
 dotenv.config();
 
 const sqlConfig: sql.config = {

@@ -6,9 +6,12 @@ import '../models/erp_models.dart';
 import '../providers/auth_provider.dart';
 import '../providers/erp_provider.dart';
 import '../widgets/enterprise_widgets.dart';
+import '../widgets/responsive_layout.dart';
 
 class LogsScreen extends StatefulWidget {
-  const LogsScreen({super.key});
+  final bool embedded;
+
+  const LogsScreen({super.key, this.embedded = false});
 
   @override
   State<LogsScreen> createState() => _LogsScreenState();
@@ -45,7 +48,7 @@ class _LogsScreenState extends State<LogsScreen> {
       context: context,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
       ),
       builder: (_) => SafeArea(
         child: Padding(
@@ -82,11 +85,29 @@ class _LogsScreenState extends State<LogsScreen> {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     final erp = context.watch<ErpProvider>();
+    final isTablet = Responsive.isTablet(context);
+
+    if (!auth.permissions.canViewLogs) {
+      return Scaffold(
+        backgroundColor: AppColors.canvas,
+        appBar: widget.embedded
+            ? null
+            : AppBar(title: const Text('LOG — Transaction Audit Logs')),
+        body: const EmptyStateView(
+          icon: Icons.lock_outline,
+          title: 'Access Restricted',
+          subtitle: 'Transaction Audit Logs are restricted to authorized approvers and administrators.',
+        ),
+      );
+    }
+
     final modules = ['ALL', ...erp.allowedLogModules];
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: AppBar(title: const Text('LOG — Transaction Audit Logs')),
+      appBar: widget.embedded
+          ? null
+          : AppBar(title: const Text('LOG — Transaction Audit Logs')),
       body: RefreshIndicator(
         onRefresh: _reload,
         child: Column(
@@ -162,7 +183,86 @@ class _LogsScreenState extends State<LogsScreen> {
                       title: 'No audit logs match your filter',
                       subtitle: 'Try clearing the search, module, or date filter.',
                     )
-                  : ListView.separated(
+                  : isTablet
+                      ? SingleChildScrollView(
+                          padding: const EdgeInsets.all(16),
+                          child: EnterpriseDataTable(
+                            columns: const [
+                              DataColumn(label: Text('Date & Time')),
+                              DataColumn(label: Text('User')),
+                              DataColumn(label: Text('SP Name')),
+                              DataColumn(label: Text('Module')),
+                              DataColumn(label: Text('Doc No.')),
+                              DataColumn(label: Text('Action')),
+                              DataColumn(label: Text('Comments')),
+                            ],
+                            rows: erp.logs.map((log) {
+                              return DataRow(
+                                onSelectChanged: (_) => _showLogDetail(log),
+                                cells: [
+                                  DataCell(Text(
+                                    log.timestamp,
+                                    style: const TextStyle(
+                                      fontFamily: 'monospace',
+                                      fontSize: 11.5,
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  )),
+                                  DataCell(Text(log.adminOrUser,
+                                      style: const TextStyle(fontWeight: FontWeight.w600))),
+                                  DataCell(Text(
+                                    log.spName.isEmpty ? '—' : log.spName,
+                                    style: const TextStyle(
+                                      fontFamily: 'monospace',
+                                      color: AppColors.primaryBlueDark,
+                                    ),
+                                  )),
+                                  DataCell(Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.softBlueBg,
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                    child: Text(
+                                      log.module.toUpperCase(),
+                                      style: const TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.deepBlueText,
+                                      ),
+                                    ),
+                                  )),
+                                  DataCell(Text(
+                                    log.docNo,
+                                    style: const TextStyle(
+                                      fontFamily: 'monospace',
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.primaryBlueDark,
+                                    ),
+                                  )),
+                                  DataCell(Text(log.action,
+                                      style: const TextStyle(fontWeight: FontWeight.w600))),
+                                  DataCell(ConstrainedBox(
+                                    constraints: const BoxConstraints(maxWidth: 300),
+                                    child: Text(
+                                      log.comments,
+                                      overflow: TextOverflow.ellipsis,
+                                      maxLines: 2,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ),
+                                  )),
+                                ],
+                              );
+                            }).toList(),
+                          ),
+                        )
+                      : ListView.separated(
                       padding: const EdgeInsets.all(12),
                       itemCount: erp.logs.length,
                       separatorBuilder: (_, _) => const SizedBox(height: 8),
@@ -170,13 +270,14 @@ class _LogsScreenState extends State<LogsScreen> {
                         final log = erp.logs[idx];
                         return InkWell(
                           onTap: () => _showLogDetail(log),
-                          borderRadius: BorderRadius.circular(4),
+                          borderRadius: BorderRadius.circular(8),
                           child: Container(
-                            padding: const EdgeInsets.all(12),
+                            padding: const EdgeInsets.all(13),
                             decoration: BoxDecoration(
                               color: AppColors.surface,
                               border: Border.all(color: AppColors.border),
-                              borderRadius: BorderRadius.circular(4),
+                              borderRadius: BorderRadius.circular(8),
+                              boxShadow: AppColors.cardShadow,
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,

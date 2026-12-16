@@ -40,34 +40,42 @@ class _PurchasingInventoryAppState extends State<PurchasingInventoryApp> {
         ChangeNotifierProvider<ErpProvider>.value(value: _erpProvider),
       ],
       child: MaterialApp(
-        title: 'Purchasing & Inventory System',
+        title: 'ProcuSure',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.lightTheme,
         home: Consumer<AuthProvider>(
           builder: (context, auth, _) {
             if (auth.isInitializing) {
-              return const Scaffold(
-                backgroundColor: AppColors.masthead,
+              return Scaffold(
+                backgroundColor: AppColors.indigo,
                 body: Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        Icons.business,
-                        size: 44,
-                        color: AppColors.accentLightBlue,
-                      ),
-                      SizedBox(height: 12),
-                      Text(
-                        'PURCHASING & INVENTORY SYSTEM',
-                        style: TextStyle(
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 22,
+                          vertical: 16,
+                        ),
+                        decoration: BoxDecoration(
                           color: Colors.white,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.6,
+                          borderRadius: BorderRadius.circular(14),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x28000000),
+                              blurRadius: 20,
+                              offset: Offset(0, 6),
+                            ),
+                          ],
+                        ),
+                        child: Image.asset(
+                          'assets/images/procusure_logo.png',
+                          height: 48,
+                          fit: BoxFit.contain,
                         ),
                       ),
-                      SizedBox(height: 16),
-                      CircularProgressIndicator(color: AppColors.accentLightBlue),
+                      const SizedBox(height: 18),
+                      const CircularProgressIndicator(color: AppColors.accentLightBlue),
                     ],
                   ),
                 ),

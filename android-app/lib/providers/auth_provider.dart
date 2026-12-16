@@ -9,6 +9,7 @@ class AuthProvider extends ChangeNotifier {
   static const _kTokenKey = 'triforce_auth_token';
   static const _kUserKey = 'triforce_auth_user';
   static const _kBaseUrlKey = 'triforce_api_base_url';
+  static const _kLastBuiltUrlKey = 'triforce_last_built_base_url';
 
   final ApiClient apiClient;
   final FlutterSecureStorage _secureStorage;
@@ -42,8 +43,27 @@ class AuthProvider extends ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       final savedUrl = prefs.getString(_kBaseUrlKey);
-      if (savedUrl != null && savedUrl.isNotEmpty) {
-        apiClient.setBaseUrl(savedUrl);
+      final lastBuiltUrl = prefs.getString(_kLastBuiltUrlKey);
+      final buildDefault = ApiClient.defaultBaseUrl;
+
+      if (buildDefault != lastBuiltUrl) {
+        // New APK version installed with an updated default server URL — auto-adopt it
+        apiClient.setBaseUrl(buildDefault);
+        await prefs.setString(_kBaseUrlKey, buildDefault);
+        await prefs.setString(_kLastBuiltUrlKey, buildDefault);
+      } else if (savedUrl != null && savedUrl.isNotEmpty) {
+        final isStaleTunnelOrLocal = savedUrl.contains('serveousercontent.com') ||
+            savedUrl.contains('lhr.life') ||
+            savedUrl == 'http://192.168.1.106:4000' ||
+            savedUrl == 'http://10.0.2.2:4000';
+        if (isStaleTunnelOrLocal && buildDefault.startsWith('https://')) {
+          apiClient.setBaseUrl(buildDefault);
+          await prefs.setString(_kBaseUrlKey, buildDefault);
+        } else {
+          apiClient.setBaseUrl(savedUrl);
+        }
+      } else {
+        await prefs.setString(_kLastBuiltUrlKey, buildDefault);
       }
 
       final token = await _secureStorage.read(key: _kTokenKey);
@@ -75,11 +95,15 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<void> updateBaseUrl(String newUrl) async {
-    final cleaned = newUrl.trim().replaceAll(RegExp(r'/+$'), '');
+    var cleaned = newUrl.trim().replaceAll(RegExp(r'/+$'), '');
     if (cleaned.isEmpty) return;
+    if (!cleaned.startsWith('http://') && !cleaned.startsWith('https://')) {
+      cleaned = 'https://$cleaned';
+    }
     apiClient.setBaseUrl(cleaned);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_kBaseUrlKey, cleaned);
+    _error = null;
     notifyListeners();
   }
 
@@ -106,13 +130,6 @@ class AuthProvider extends ChangeNotifier {
       final token = res['token']?.toString() ?? '';
       final userMap = res['user'] as Map<String, dynamic>;
       final account = UserAccount.fromJson(userMap);
-
-      // Client-side defense-in-depth matching server-side 2-role restriction
-      if (!account.isApplicant && !account.isReqApprover) {
-        _error =
-            'Mobile access is restricted to Applicant/Requestor and REQ Approver roles only.';
-        return false;
-      }
 
       apiClient.setToken(token);
       _user = account;
@@ -165,25 +182,75 @@ class AuthProvider extends ChangeNotifier {
   }
 
   UserPermissions _defaultPermissionsForRole(String role) {
-    if (role == 'REQ Approver') {
-      return const UserPermissions(
-        canEditBoq: true,
-        canImportBoq: true,
-        canPostBoqToPqto: true,
-        canApprovePr: true,
-        canRejectPr: true,
-        canApprovePo: false,
-        canAccessWithdrawal: false,
-      );
+    switch (role) {
+      case 'Admin':
+        return const UserPermissions(
+          canEditBoq: true,
+          canImportBoq: true,
+          canPostBoqToPqto: true,
+          canCreatePr: true,
+          canApprovePr: true,
+          canRejectPr: true,
+          canViewPo: true,
+          canApprovePo: true,
+          canAccessWithdrawal: true,
+          canApproveWithdrawal: true,
+          canViewLogs: true,
+          maxPendingRequests: 3,
+        );
+      case 'REQ Approver':
+        return const UserPermissions(
+          canEditBoq: true,
+          canImportBoq: true,
+          canPostBoqToPqto: true,
+          canCreatePr: true,
+          canApprovePr: true,
+          canRejectPr: true,
+          canViewPo: true,
+          canApprovePo: false,
+          canAccessWithdrawal: false,
+          canViewLogs: true,
+          maxPendingRequests: 3,
+        );
+      case 'PO Approver':
+        return const UserPermissions(
+          canCreatePr: true,
+          canViewPo: true,
+          canApprovePo: true,
+          canAccessWithdrawal: false,
+          canViewLogs: true,
+        );
+      case 'Warehouse Manager':
+        return const UserPermissions(
+          canCreatePr: false,
+          canViewPo: true,
+          canApprovePo: false,
+          canAccessWithdrawal: true,
+          canApproveWithdrawal: true,
+          canViewLogs: true,
+        );
+      case 'Purchaser':
+        return const UserPermissions(
+          canCreatePr: true,
+          canViewPo: true,
+          canApprovePo: false,
+          canAccessWithdrawal: false,
+          canViewLogs: true,
+        );
+      default:
+        return const UserPermissions(
+          canEditBoq: false,
+          canImportBoq: false,
+          canPostBoqToPqto: false,
+          canCreatePr: true,
+          canApprovePr: false,
+          canRejectPr: false,
+          canViewPo: false,
+          canApprovePo: false,
+          canAccessWithdrawal: true,
+          canViewLogs: false,
+          maxPendingRequests: 3,
+        );
     }
-    return const UserPermissions(
-      canEditBoq: false,
-      canImportBoq: false,
-      canPostBoqToPqto: false,
-      canApprovePr: false,
-      canRejectPr: false,
-      canApprovePo: false,
-      canAccessWithdrawal: true,
-    );
   }
 }

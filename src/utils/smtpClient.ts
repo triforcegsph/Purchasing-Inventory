@@ -1,21 +1,11 @@
 import type { SmtpConfig } from '../types/erp';
+import { getApiBase } from './apiSync';
 
 /**
- * Resolves the API base URL:
- * 1. Explicit VITE_API_URL (e.g. external Express server on Render/Railway)
- * 2. http://localhost:4000 during local Vite dev
- * 3. Same-origin '' in production (hits Vercel Serverless Functions at /api/smtp/*)
+ * Resolves the API base URL via shared getApiBase().
  */
 export function getSmtpApiBase(): string {
-  const configured = import.meta.env.VITE_API_URL;
-  if (configured) return configured.replace(/\/+$/, '');
-  if (
-    typeof window !== 'undefined' &&
-    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-  ) {
-    return 'http://localhost:4000';
-  }
-  return '';
+  return getApiBase();
 }
 
 export async function testSmtpConnection(smtp: SmtpConfig): Promise<{

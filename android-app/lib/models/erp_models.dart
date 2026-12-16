@@ -15,6 +15,29 @@ class UserAccount {
 
   bool get isApplicant => role == 'Applicant/Requestor';
   bool get isReqApprover => role == 'REQ Approver';
+  bool get isPoApprover => role == 'PO Approver';
+  bool get isWarehouseManager => role == 'Warehouse Manager';
+  bool get isPurchaser => role == 'Purchaser';
+  bool get isAdmin => role == 'Admin';
+
+  String get shortRoleBadge {
+    switch (role) {
+      case 'Applicant/Requestor':
+        return 'APPLICANT';
+      case 'REQ Approver':
+        return 'REQ APPR';
+      case 'PO Approver':
+        return 'PO APPR';
+      case 'Warehouse Manager':
+        return 'WAREHOUSE';
+      case 'Purchaser':
+        return 'PURCHASER';
+      case 'Admin':
+        return 'ADMIN';
+      default:
+        return role.toUpperCase();
+    }
+  }
 
   factory UserAccount.fromJson(Map<String, dynamic> json) {
     return UserAccount(
@@ -48,8 +71,10 @@ class UserPermissions {
   final bool canViewPo;
   final bool canApprovePo;
   final bool canAccessWithdrawal;
+  final bool canApproveWithdrawal;
   final bool canViewTracking;
   final bool canViewLogs;
+  final int maxPendingRequests;
 
   const UserPermissions({
     this.canViewDashboard = true,
@@ -61,11 +86,13 @@ class UserPermissions {
     this.canCreatePr = true,
     this.canApprovePr = false,
     this.canRejectPr = false,
-    this.canViewPo = true,
+    this.canViewPo = false,
     this.canApprovePo = false,
     this.canAccessWithdrawal = false,
+    this.canApproveWithdrawal = false,
     this.canViewTracking = true,
-    this.canViewLogs = true,
+    this.canViewLogs = false,
+    this.maxPendingRequests = 3,
   });
 
   factory UserPermissions.fromJson(Map<String, dynamic> json) {
@@ -82,8 +109,10 @@ class UserPermissions {
       canViewPo: json['canViewPo'] == true,
       canApprovePo: json['canApprovePo'] == true,
       canAccessWithdrawal: json['canAccessWithdrawal'] == true,
+      canApproveWithdrawal: json['canApproveWithdrawal'] == true,
       canViewTracking: json['canViewTracking'] == true,
       canViewLogs: json['canViewLogs'] == true,
+      maxPendingRequests: (json['maxPendingRequests'] as num?)?.toInt() ?? 3,
     );
   }
 }

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../core/network/api_client.dart';
 import '../core/theme/app_theme.dart';
 import '../providers/auth_provider.dart';
 import '../providers/erp_provider.dart';
 import '../widgets/enterprise_widgets.dart';
+import '../widgets/responsive_layout.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -56,22 +58,60 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final erp = context.watch<ErpProvider>();
     final user = auth.user;
     final perms = auth.permissions;
+    final isTablet = Responsive.isTablet(context);
+
+    final accountDetailsCard = EnterpriseCard(
+      title: 'Account & Project Details',
+      child: Column(
+        children: [
+          InfoRow(label: 'Department', value: user?.department ?? ''),
+          InfoRow(label: 'Active Project', value: erp.activeProject.name),
+          InfoRow(label: 'Job Number', value: erp.activeProject.jobNo, mono: true),
+          if (user?.isApplicant == true)
+            InfoRow(
+              label: 'Pending PR Quota',
+              value: '${erp.pendingRequestCount} / ${perms.maxPendingRequests} max active',
+              mono: true,
+            ),
+          const InfoRow(label: 'Access Scope', value: 'ProcuSure Android Companion'),
+        ],
+      ),
+    );
+
+    final permissionsCard = EnterpriseCard(
+      title: 'Role Access Matrix (Enforced by API)',
+      child: Column(
+        children: [
+          _PermRow(label: 'View BOQ & PQTO', allowed: perms.canViewBoq),
+          _PermRow(label: 'Edit / Import BOQ & Post to PQTO', allowed: perms.canEditBoq),
+          _PermRow(label: 'Create & Submit Purchase Requisitions', allowed: perms.canCreatePr),
+          _PermRow(label: 'Approve / Reject Purchase Requisitions', allowed: perms.canApprovePr),
+          _PermRow(label: 'View Purchase Orders (Read-Only)', allowed: perms.canViewPo),
+          _PermRow(label: 'Approve / Reject Purchase Orders', allowed: perms.canApprovePo),
+          _PermRow(label: 'Material Withdrawal Requests', allowed: perms.canAccessWithdrawal),
+          _PermRow(label: 'Approve / Issue Material Withdrawals', allowed: perms.canApproveWithdrawal),
+          _PermRow(label: 'End-to-End Tracking', allowed: perms.canViewTracking),
+          _PermRow(label: 'Transaction Audit Logs', allowed: perms.canViewLogs),
+        ],
+      ),
+    );
 
     return ListView(
-      padding: const EdgeInsets.all(12),
+      padding: EdgeInsets.all(isTablet ? 16 : 12),
       children: [
         // User Identity Card
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: AppColors.masthead,
-            borderRadius: BorderRadius.circular(4),
+            color: AppColors.indigo,
+            borderRadius: BorderRadius.circular(10),
+            boxShadow: AppColors.cardShadow,
           ),
           child: Row(
             children: [
               CircleAvatar(
                 radius: 26,
-                backgroundColor: AppColors.primaryBlue,
+                backgroundColor: AppColors.indigoPill,
                 child: Text(
                   (user?.fullName.isNotEmpty == true)
                       ? user!.fullName.substring(0, 1).toUpperCase()
@@ -101,25 +141,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       user?.username ?? '',
                       style: const TextStyle(
                         fontSize: 12,
-                        color: Color(0xFFCBD5E1),
+                        color: AppColors.accentLightBlue,
                       ),
                     ),
                     const SizedBox(height: 6),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
-                        color: AppColors.primaryBlue.withValues(alpha: 0.25),
+                        color: AppColors.indigoPill,
                         border: Border.all(
-                          color: AppColors.primaryBlue.withValues(alpha: 0.6),
+                          color: Colors.white.withValues(alpha: 0.25),
                         ),
-                        borderRadius: BorderRadius.circular(3),
+                        borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
                         user?.role ?? '',
                         style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.accentLightBlue,
+                          color: Colors.white,
                         ),
                       ),
                     ),
@@ -132,35 +172,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
         const SizedBox(height: 12),
 
-        EnterpriseCard(
-          title: 'Account & Project Details',
-          child: Column(
+        if (isTablet)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              InfoRow(label: 'Department', value: user?.department ?? ''),
-              InfoRow(label: 'Active Project', value: erp.activeProject.name),
-              InfoRow(label: 'Job Number', value: erp.activeProject.jobNo, mono: true),
-              InfoRow(label: 'Access Scope', value: 'Android Mobile Companion'),
+              Expanded(child: accountDetailsCard),
+              const SizedBox(width: 12),
+              Expanded(child: permissionsCard),
             ],
-          ),
-        ),
-
-        const SizedBox(height: 12),
-
-        EnterpriseCard(
-          title: 'Role Access Matrix (Enforced by API)',
-          child: Column(
-            children: [
-              _PermRow(label: 'View BOQ & PQTO', allowed: perms.canViewBoq),
-              _PermRow(label: 'Edit / Import BOQ & Post to PQTO', allowed: perms.canEditBoq),
-              _PermRow(label: 'Create & Submit Purchase Requisitions', allowed: perms.canCreatePr),
-              _PermRow(label: 'Approve / Reject Purchase Requisitions', allowed: perms.canApprovePr),
-              _PermRow(label: 'View Purchase Orders (Read-Only)', allowed: perms.canViewPo),
-              _PermRow(label: 'Approve / Reject Purchase Orders', allowed: perms.canApprovePo),
-              _PermRow(label: 'Material Withdrawal Requests', allowed: perms.canAccessWithdrawal),
-              _PermRow(label: 'End-to-End Tracking & Audit Logs', allowed: perms.canViewTracking),
-            ],
-          ),
-        ),
+          )
+        else ...[
+          accountDetailsCard,
+          const SizedBox(height: 12),
+          permissionsCard,
+        ],
 
         const SizedBox(height: 12),
 
@@ -169,11 +194,38 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  ActionChip(
+                    avatar: const Icon(Icons.public, size: 15, color: AppColors.primaryBlue),
+                    label: const Text('Mobile Data / Outside', style: TextStyle(fontSize: 11.5)),
+                    onPressed: () {
+                      setState(() {
+                        _urlCtrl.text = ApiClient.outsideOfficeUrl;
+                        _connStatus = null;
+                      });
+                    },
+                  ),
+                  ActionChip(
+                    avatar: const Icon(Icons.wifi, size: 15, color: AppColors.indigo),
+                    label: const Text('Office Wi-Fi / LAN', style: TextStyle(fontSize: 11.5)),
+                    onPressed: () {
+                      setState(() {
+                        _urlCtrl.text = ApiClient.officeLanUrl;
+                        _connStatus = null;
+                      });
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
               TextField(
                 controller: _urlCtrl,
                 decoration: const InputDecoration(
                   labelText: 'API Base URL',
-                  hintText: 'http://10.0.2.2:4000',
+                  hintText: ApiClient.outsideOfficeUrl,
                 ),
               ),
               const SizedBox(height: 8),

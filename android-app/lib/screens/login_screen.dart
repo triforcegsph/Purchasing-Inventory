@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../core/network/api_client.dart';
 import '../core/theme/app_theme.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/enterprise_widgets.dart';
@@ -49,15 +50,42 @@ class _LoginScreenState extends State<LoginScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'Set the Purchasing & Inventory backend URL. Use http://10.0.2.2:4000 for Android Emulator or http://<LAN-IP>:4000 for a physical Android device.',
+                'Choose a server preset below or enter a custom backend URL.',
                 style: TextStyle(fontSize: 12, color: AppColors.textMuted),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  ActionChip(
+                    avatar: const Icon(Icons.public, size: 15, color: AppColors.primaryBlue),
+                    label: const Text('Mobile Data / Outside', style: TextStyle(fontSize: 11)),
+                    onPressed: () {
+                      setDialogState(() {
+                        controller.text = ApiClient.outsideOfficeUrl;
+                        testStatus = null;
+                      });
+                    },
+                  ),
+                  ActionChip(
+                    avatar: const Icon(Icons.wifi, size: 15, color: AppColors.indigo),
+                    label: const Text('Office Wi-Fi / LAN', style: TextStyle(fontSize: 11)),
+                    onPressed: () {
+                      setDialogState(() {
+                        controller.text = ApiClient.officeLanUrl;
+                        testStatus = null;
+                      });
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
               TextField(
                 controller: controller,
                 decoration: const InputDecoration(
                   labelText: 'API Base URL',
-                  hintText: 'http://192.168.1.100:4000',
+                  hintText: ApiClient.outsideOfficeUrl,
                 ),
                 keyboardType: TextInputType.url,
               ),
@@ -123,19 +151,35 @@ class _LoginScreenState extends State<LoginScreen> {
     return Scaffold(
       backgroundColor: AppColors.canvas,
       appBar: AppBar(
-        backgroundColor: AppColors.masthead,
+        backgroundColor: AppColors.surface,
+        foregroundColor: AppColors.textPrimary,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
         titleSpacing: 14,
-        title: const Row(
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(2),
+          child: Divider(height: 2, thickness: 2, color: AppColors.indigo),
+        ),
+        title: Row(
           children: [
-            Icon(Icons.business, size: 18, color: AppColors.accentLightBlue),
-            SizedBox(width: 8),
-            Expanded(
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: Image.asset(
+                'assets/images/procusure_icon.png',
+                width: 30,
+                height: 30,
+                fit: BoxFit.contain,
+              ),
+            ),
+            const SizedBox(width: 10),
+            const Expanded(
               child: Text(
-                'PURCHASING & INVENTORY SYSTEM',
+                'PROCUSURE',
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textPrimary,
                   letterSpacing: 0.6,
                 ),
               ),
@@ -146,7 +190,7 @@ class _LoginScreenState extends State<LoginScreen> {
           IconButton(
             onPressed: _showServerConfigDialog,
             tooltip: 'Configure API Server URL',
-            icon: const Icon(Icons.dns_outlined, size: 20),
+            icon: const Icon(Icons.dns_outlined, size: 20, color: AppColors.indigo),
           ),
         ],
       ),
@@ -160,16 +204,16 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 420),
                     child: Container(
-                      padding: const EdgeInsets.all(22),
+                      padding: const EdgeInsets.all(24),
                       decoration: BoxDecoration(
                         color: AppColors.surface,
-                        border: Border.all(color: AppColors.border),
-                        borderRadius: BorderRadius.circular(4),
+                        border: Border.all(color: AppColors.cardBorder),
+                        borderRadius: BorderRadius.circular(12),
                         boxShadow: const [
                           BoxShadow(
-                            color: Color(0x14000000),
-                            blurRadius: 12,
-                            offset: Offset(0, 4),
+                            color: Color(0x140F172A),
+                            blurRadius: 20,
+                            offset: Offset(0, 6),
                           ),
                         ],
                       ),
@@ -178,16 +222,15 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            const Text(
-                              'PURCHASING & INVENTORY SYSTEM',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.primaryBlueDark,
-                                letterSpacing: 0.6,
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: Image.asset(
+                                'assets/images/procusure_logo.png',
+                                height: 42,
+                                fit: BoxFit.contain,
                               ),
                             ),
-                            const SizedBox(height: 4),
+                            const SizedBox(height: 12),
                             const Text(
                               'System Sign In',
                               style: TextStyle(
@@ -198,7 +241,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             const SizedBox(height: 4),
                             const Text(
-                              'Sign in with your assigned Applicant/Requestor or REQ Approver account.',
+                              'Sign in with your assigned account to access Purchasing, Warehouse, and End-to-End Tracking.',
                               style: TextStyle(
                                 fontSize: 12.5,
                                 color: AppColors.textMuted,
@@ -300,7 +343,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
-                                    'Role-based segregation of duties enforced. Mobile access limited to Applicant & REQ Approver.',
+                                    'Role-based segregation of duties enforced.',
                                     style: TextStyle(
                                       fontSize: 11.5,
                                       color: AppColors.textMuted,
@@ -347,18 +390,22 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
               decoration: const BoxDecoration(
-                color: Color(0xFFDFE3E8),
+                color: Color(0xFFF1F5F9),
                 border: Border(top: BorderSide(color: AppColors.border)),
               ),
               child: const Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    'Triforce Global Solutions • Android Companion',
-                    style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                  Expanded(
+                    child: Text(
+                      'ProcuSure • Procurement & Inventory',
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                    ),
                   ),
+                  SizedBox(width: 8),
                   Text(
                     'RBAC Enabled',
                     style: TextStyle(

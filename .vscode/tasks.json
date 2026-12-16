@@ -1,0 +1,46 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Start Backend API (Auto-Restart Watch)",
+      "type": "shell",
+      "command": "npm run dev:server",
+      "isBackground": true,
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Connect Android Phone Wirelessly (ADB)",
+      "type": "shell",
+      "command": "powershell -ExecutionPolicy Bypass -File scripts/connect-android-wifi.ps1",
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Run Mobile Dev on Physical Phone (Auto LAN IP + Hot Reload)",
+      "type": "shell",
+      "command": "powershell -ExecutionPolicy Bypass -File scripts/dev-mobile.ps1",
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Build Signed Production Release APK",
+      "type": "shell",
+      "command": "powershell -ExecutionPolicy Bypass -File scripts/build-release-apk.ps1",
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      },
+      "problemMatcher": []
+    }
+  ]
+}

@@ -153,8 +153,9 @@ class _PrDetailScreenState extends State<PrDetailScreen> {
             pr.applicant.toLowerCase() == user.fullName.toLowerCase());
     final canActAsApprover =
         auth.permissions.canApprovePr && pr.isPendingApproval && !isOwnPr;
-    final canEditAsApplicant =
-        pr.isEditable && (user?.isApplicant == true ? isOwnPr || pr.applicantId == null : false);
+    final canEditAsApplicant = pr.isEditable &&
+        ((user?.isApplicant == true && (isOwnPr || pr.applicantId == null)) ||
+            user?.isAdmin == true);
 
     return Scaffold(
       backgroundColor: AppColors.canvas,

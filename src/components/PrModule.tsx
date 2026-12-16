@@ -2075,6 +2075,7 @@ export function PrModule({
           pr={editingPr}
           pqto={editingPrPqto}
           preselected={[]}
+          itemMaster={itemMaster}
           blockExceedPqto={config.blockExceedPqto}
           onSave={(items, addedCount) => {
             const nextStatus: PrRecord['status'] =

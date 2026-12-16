@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import crypto from 'crypto';
 import nodemailer from 'nodemailer';
@@ -40,15 +41,69 @@ const HOST = process.env.HOST || '0.0.0.0';
 
 const ALLOWED_EXTENSIONS = new Set(['PDF', 'JPG', 'JPEG', 'PNG', 'XLSX']);
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
+const DEFAULT_MAX_PENDING_REQUESTS = 3;
 
 const ROLE_VISIBLE_LOG_MODULES: Record<UserRole, string[]> = {
-  'Applicant/Requestor': ['BOQ', 'PQTO', 'PR', 'PO', 'WITHDRAWAL', 'SYSTEM', 'SMTP'],
+  'Applicant/Requestor': ['BOQ', 'PQTO', 'PR', 'WITHDRAWAL', 'SYSTEM', 'SMTP'],
   'REQ Approver': ['BOQ', 'PQTO', 'PR', 'PO', 'SYSTEM', 'SMTP'],
   'PO Approver': ['BOQ', 'PQTO', 'PR', 'PO', 'SYSTEM', 'SMTP'],
   'Warehouse Manager': ['RECEIVING', 'WITHDRAWAL', 'TRANSFERS', 'PO', 'INVENTORY', 'SYSTEM', 'SMTP'],
   Purchaser: ['BOQ', 'PQTO', 'PR', 'PO', 'INVENTORY', 'SYSTEM', 'SMTP'],
   Admin: ['BOQ', 'PQTO', 'PR', 'PO', 'RECEIVING', 'WITHDRAWAL', 'TRANSFERS', 'INVENTORY', 'SYSTEM', 'SMTP'],
 };
+
+function isOwnedByApplicant(
+  user: { id: string; fullName: string },
+  applicantName?: string,
+  applicantId?: string
+): boolean {
+  if (applicantId && applicantId === user.id) return true;
+  if (applicantName && applicantName.trim().toLowerCase() === user.fullName.trim().toLowerCase()) {
+    return true;
+  }
+  return false;
+}
+
+function getEffectiveMaxPending(user: { id: string; maxPendingRequests?: number }): number {
+  if (typeof user.maxPendingRequests === 'number' && user.maxPendingRequests > 0) {
+    return user.maxPendingRequests;
+  }
+  const acc = SEED_ACCOUNTS.find((a) => a.id === user.id);
+  return acc?.maxPendingRequests ?? DEFAULT_MAX_PENDING_REQUESTS;
+}
+
+function getScopedNotifications(
+  user: { id: string; fullName: string; role: UserRole },
+  state: ReturnType<typeof store.getState>
+): ExtendedNotificationItem[] {
+  if (user.role === 'Admin') {
+    return state.notifications;
+  }
+  const recipientRole = user.role === 'Applicant/Requestor' ? 'Applicant' : 'Approver';
+  const roleNotifs = state.notifications.filter((n) => n.recipientRole === recipientRole);
+  if (user.role !== 'Applicant/Requestor') {
+    return roleNotifs;
+  }
+  const ownDocNos = new Set<string>([
+    ...state.prs
+      .filter((p) => isOwnedByApplicant(user, p.applicant, p.applicantId))
+      .map((p) => p.prNo.toUpperCase()),
+    ...state.withdrawals
+      .filter((w) => isOwnedByApplicant(user, w.requestedBy))
+      .map((w) => w.wdNo.toUpperCase()),
+  ]);
+  const fullNameLower = user.fullName.toLowerCase();
+  return roleNotifs.filter((n) => {
+    if (n.docType === 'PQTO' || n.docType === 'BOQ') return true;
+    if (n.docNo && ownDocNos.has(n.docNo.toUpperCase())) return true;
+    if (n.message.toLowerCase().includes(fullNameLower)) return true;
+    // Check if message references any own docNo
+    for (const docNo of ownDocNos) {
+      if (n.message.toUpperCase().includes(docNo)) return true;
+    }
+    return false;
+  });
+}
 
 function nowStamp(): string {
   return new Date().toISOString().slice(0, 19).replace('T', ' ');
@@ -154,17 +209,55 @@ app.get('/api/health', async (_req, res) => {
   });
 });
 
-app.get('/api/projects', requireAuth, (_req, res) => {
+app.get('/api/projects', requireAuth, (req: AuthenticatedRequest, res) => {
+  const user = req.user!;
   const state = store.getState();
+  const account = SEED_ACCOUNTS.find((a) => a.id === user.id);
+  const siteAccess = user.siteAccess || account?.siteAccess;
+  const projects =
+    siteAccess && siteAccess.length > 0
+      ? state.projects.filter((p) => siteAccess.includes(p.code))
+      : state.projects;
   res.json({
-    projects: state.projects,
+    projects: projects.length > 0 ? projects : state.projects,
     config: state.config,
   });
 });
 
 // ============================================================================
-// 2. AUTHENTICATION (WITH MOBILE 2-ROLE ENFORCEMENT)
+// 2. AUTHENTICATION (ALL WEB ACCOUNTS & ROLE-BASED PERMISSIONS)
 // ============================================================================
+
+async function loadDynamicWebAccounts(): Promise<
+  Array<{
+    id: string;
+    username: string;
+    password?: string;
+    fullName: string;
+    role: UserRole;
+    department: string;
+    status?: 'Active' | 'Suspended';
+    maxPendingRequests?: number;
+    siteAccess?: string[];
+  }>
+> {
+  try {
+    if (store.isMssqlAvailable()) {
+      const pool = await ensureAppStateTable();
+      const result = await pool
+        .request()
+        .query("SELECT state_json FROM dbo.erp_app_state WHERE state_key = 'accounts'");
+      if (result.recordset.length > 0) {
+        const parsed = JSON.parse(result.recordset[0].state_json);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    }
+  } catch {
+    // Fall back to local app_state.json
+  }
+  const local = readLocalAppState();
+  return Array.isArray(local.accounts) ? (local.accounts as any[]) : [];
+}
 
 app.post('/api/auth/login', async (req, res) => {
   try {
@@ -182,14 +275,44 @@ app.post('/api/auth/login', async (req, res) => {
       return res.status(400).json({ error: 'Email and password are required.' });
     }
 
-    const account = SEED_ACCOUNTS.find(
-      (acc) => acc.username.toLowerCase() === identifier && verifyPassword(pwd, acc.passwordHash)
+    // Check both built-in SEED_ACCOUNTS and dynamically synced web User Manager accounts
+    const dynamicAccounts = await loadDynamicWebAccounts();
+    const mergedAccounts = [
+      ...dynamicAccounts.map((acc) => ({
+        id: acc.id,
+        username: acc.username,
+        passwordHash: String(acc.password || ''),
+        fullName: acc.fullName,
+        role: acc.role,
+        department: acc.department || 'General',
+        status: acc.status,
+        maxPendingRequests: acc.maxPendingRequests,
+        siteAccess: acc.siteAccess,
+      })),
+      ...SEED_ACCOUNTS.filter(
+        (seed) =>
+          !dynamicAccounts.some(
+            (dyn) => dyn.username?.toLowerCase() === seed.username.toLowerCase()
+          )
+      ),
+    ];
+
+    const account = mergedAccounts.find(
+      (acc) =>
+        (acc.username.toLowerCase() === identifier || acc.role.toLowerCase() === identifier) &&
+        verifyPassword(pwd, acc.passwordHash)
     );
 
     if (!account) {
       return res
         .status(401)
         .json({ error: 'Invalid credentials. Please check your account email and password.' });
+    }
+
+    if (account.status === 'Suspended') {
+      return res
+        .status(403)
+        .json({ error: 'Account is suspended. Please contact your system administrator.' });
     }
 
     const targetClient = client === 'web' ? 'web' : 'mobile';
@@ -207,6 +330,9 @@ app.post('/api/auth/login', async (req, res) => {
       fullName: account.fullName,
       role: account.role,
       department: account.department,
+      status: account.status || ('Active' as const),
+      maxPendingRequests: account.maxPendingRequests ?? DEFAULT_MAX_PENDING_REQUESTS,
+      siteAccess: account.siteAccess,
     };
 
     const { token, expiresAt } = signToken(authUser, targetClient);
@@ -216,7 +342,7 @@ app.post('/api/auth/login', async (req, res) => {
       token,
       expiresAt,
       user: authUser,
-      permissions: getPermissionsForRole(authUser.role),
+      permissions: getPermissionsForRole(authUser.role, authUser.maxPendingRequests),
     });
   } catch (err) {
     return res.status(500).json({ error: 'Authentication service error.' });
@@ -225,9 +351,10 @@ app.post('/api/auth/login', async (req, res) => {
 
 app.get('/api/auth/me', requireAuth, (req: AuthenticatedRequest, res) => {
   const user = req.user!;
+  const maxPending = getEffectiveMaxPending(user);
   res.json({
     user,
-    permissions: getPermissionsForRole(user.role),
+    permissions: getPermissionsForRole(user.role, maxPending),
   });
 });
 
@@ -238,22 +365,24 @@ app.post('/api/auth/logout', requireAuth, (req: AuthenticatedRequest, res) => {
   res.json({ ok: true });
 });
 
-function getPermissionsForRole(role: UserRole) {
+function getPermissionsForRole(role: UserRole, maxPendingRequests = DEFAULT_MAX_PENDING_REQUESTS) {
   return {
     canViewDashboard: true,
-    canViewBoq: role === 'Applicant/Requestor' || role === 'REQ Approver' || role === 'Admin',
+    canViewBoq: true,
     canEditBoq: role === 'REQ Approver' || role === 'Admin',
     canImportBoq: role === 'REQ Approver' || role === 'Admin',
     canPostBoqToPqto: role === 'REQ Approver' || role === 'Admin',
-    canViewPqto: role === 'Applicant/Requestor' || role === 'REQ Approver' || role === 'Admin',
-    canCreatePr: role === 'Applicant/Requestor' || role === 'REQ Approver' || role === 'Admin',
-    canApprovePr: role === 'REQ Approver',
-    canRejectPr: role === 'REQ Approver',
-    canViewPo: true,
-    canApprovePo: false, // Never authorized for mobile roles
+    canViewPqto: true,
+    canCreatePr: role !== 'Warehouse Manager',
+    canApprovePr: role === 'REQ Approver' || role === 'Admin',
+    canRejectPr: role === 'REQ Approver' || role === 'Admin',
+    canViewPo: role !== 'Applicant/Requestor', // Mirrors web: Applicant/Requestor has no PO module access
+    canApprovePo: role === 'PO Approver' || role === 'Admin',
     canAccessWithdrawal: role === 'Applicant/Requestor' || role === 'Warehouse Manager' || role === 'Admin',
+    canApproveWithdrawal: role === 'Warehouse Manager' || role === 'Admin',
     canViewTracking: true,
-    canViewLogs: true,
+    canViewLogs: role !== 'Applicant/Requestor', // Mirrors web: Applicant/Requestor has no Logs module access
+    maxPendingRequests,
   };
 }
 
@@ -267,31 +396,41 @@ app.get('/api/dashboard', requireAuth, (req: AuthenticatedRequest, res) => {
   const state = store.getState();
   const project = state.projects.find((p) => p.code === projectCode) || state.projects[0];
 
-  const allPrs = state.prs;
+  const isApplicant = user.role === 'Applicant/Requestor';
+  const scopedPrs = isApplicant
+    ? state.prs.filter((p) => isOwnedByApplicant(user, p.applicant, p.applicantId))
+    : state.prs;
+  const scopedWithdrawals = isApplicant
+    ? state.withdrawals.filter((w) => isOwnedByApplicant(user, w.requestedBy))
+    : state.withdrawals;
+
   const visibleModules = ROLE_VISIBLE_LOG_MODULES[user.role] || [];
   const recentLogs = state.logs
-    .filter((l) => visibleModules.includes(l.module.toUpperCase()))
+    .filter((l) => {
+      if (!visibleModules.includes(l.module.toUpperCase())) return false;
+      if (isApplicant) {
+        return l.adminOrUser.toLowerCase() === user.fullName.toLowerCase();
+      }
+      return true;
+    })
     .slice(0, 8);
 
-  const recipientRole = user.role === 'REQ Approver' ? 'Approver' : 'Applicant';
-  const unreadNotifications = state.notifications.filter(
-    (n) => n.recipientRole === recipientRole && !n.read
-  ).length;
+  const unreadNotifications = getScopedNotifications(user, state).filter((n) => !n.read).length;
 
-  const totalPrs = allPrs.length;
-  const pendingPrs = allPrs.filter((p) => p.status === 'Pending Approval');
-  const approvedPrs = allPrs.filter(
+  const totalPrs = scopedPrs.length;
+  const pendingPrs = scopedPrs.filter((p) => p.status === 'Pending Approval');
+  const approvedPrs = scopedPrs.filter(
     (p) => p.status === 'Approved' || p.status === 'Converted to PO'
   );
-  const rejectedPrs = allPrs.filter(
+  const rejectedPrs = scopedPrs.filter(
     (p) => p.status === 'Returned to Applicant' || p.status === 'Rejected'
   );
-  const draftPrs = allPrs.filter((p) => p.status === 'Draft');
+  const draftPrs = scopedPrs.filter((p) => p.status === 'Draft');
 
   const boqItems = state.boqByProject[project.code] || [];
   const pqtos = state.pqtosByProject[project.code] || [];
 
-  if (user.role === 'REQ Approver') {
+  if (!isApplicant) {
     const approvalLogs = recentLogs.filter((l) => l.module.toUpperCase() === 'PR');
     return res.json({
       role: user.role,
@@ -307,6 +446,7 @@ app.get('/api/dashboard', requireAuth, (req: AuthenticatedRequest, res) => {
         rejected: rejectedPrs.length,
         totalPrs,
         activePos: state.pos.length,
+        totalWithdrawals: scopedWithdrawals.length,
       },
       recentlySubmittedPrs: pendingPrs.slice(0, 5),
       recentActivities: approvalLogs.length > 0 ? approvalLogs : recentLogs.slice(0, 6),
@@ -326,10 +466,11 @@ app.get('/api/dashboard', requireAuth, (req: AuthenticatedRequest, res) => {
       approved: approvedPrs.length,
       rejected: rejectedPrs.length,
       drafts: draftPrs.length,
-      totalPos: state.pos.length,
-      totalWithdrawals: state.withdrawals.length,
+      totalPos: 0,
+      totalWithdrawals: scopedWithdrawals.length,
+      maxPendingRequests: getEffectiveMaxPending(user),
     },
-    recentPrs: allPrs.slice(0, 5),
+    recentPrs: scopedPrs.slice(0, 5),
     recentActivities: recentLogs.slice(0, 6),
   });
 });
@@ -611,11 +752,20 @@ app.get('/api/pqtos', requireAuth, (req: AuthenticatedRequest, res) => {
 // ============================================================================
 
 app.get('/api/prs', requireAuth, (req: AuthenticatedRequest, res) => {
+  const user = req.user!;
   const statusFilter = String(req.query.status || '').trim();
   const search = String(req.query.search || '').trim().toLowerCase();
   const state = store.getState();
 
-  let list = [...state.prs];
+  const isApplicant = user.role === 'Applicant/Requestor';
+  let list = isApplicant
+    ? state.prs.filter((p) => isOwnedByApplicant(user, p.applicant, p.applicantId))
+    : [...state.prs];
+
+  const pendingRequestCount = list.filter((p) => p.status === 'Pending Approval').length;
+  const maxPendingRequests = getEffectiveMaxPending(user);
+  const allRefDocNos = state.prs.map((p) => p.refDocNo).filter((r) => Boolean(r && r.trim()));
+
   if (statusFilter && statusFilter !== 'ALL') {
     list = list.filter((p) => p.status.toLowerCase() === statusFilter.toLowerCase());
   }
@@ -646,13 +796,26 @@ app.get('/api/prs', requireAuth, (req: AuthenticatedRequest, res) => {
     };
   });
 
-  res.json({ prs: enriched, config: state.config });
+  res.json({
+    prs: enriched,
+    config: state.config,
+    pendingRequestCount,
+    maxPendingRequests,
+    allRefDocNos,
+  });
 });
 
 app.get('/api/prs/:id', requireAuth, (req: AuthenticatedRequest, res) => {
+  const user = req.user!;
   const state = store.getState();
   const pr = state.prs.find((p) => p.id === req.params.id || p.prNo === req.params.id);
   if (!pr) return res.status(404).json({ error: 'Purchase Requisition not found.' });
+
+  if (user.role === 'Applicant/Requestor' && !isOwnedByApplicant(user, pr.applicant, pr.applicantId)) {
+    return res.status(403).json({
+      error: 'Access denied: You can only view Purchase Requisitions that you created.',
+    });
+  }
 
   const pqto = findPqtoByNo(pr.pqtoNo);
   const enriched = {
@@ -666,18 +829,47 @@ app.get('/api/prs/:id', requireAuth, (req: AuthenticatedRequest, res) => {
 });
 
 function validatePrSubmission(
+  user: { id: string; fullName: string; role: UserRole; maxPendingRequests?: number },
   pqtoNo: string,
   refDocNo: string,
   jobNo: string,
   items: PrLineItem[],
   attachments: FileAttachment[],
-  asDraft: boolean
+  asDraft: boolean,
+  excludePrId?: string
 ): string | null {
-  const config = store.getState().config;
+  const state = store.getState();
+  const config = state.config;
   if (!jobNo.trim()) return 'Job / Project Number is required.';
+
+  // Enforce unique Reference Document No. across ALL PRs (even for drafts — mirrors web PrModule.tsx)
+  const trimmedRef = refDocNo.trim();
+  if (trimmedRef) {
+    const duplicate = state.prs.find(
+      (p) => p.id !== excludePrId && p.refDocNo.trim().toLowerCase() === trimmedRef.toLowerCase()
+    );
+    if (duplicate) {
+      return `Duplicate Reference Document No. "${trimmedRef}" already exists (${duplicate.prNo}). Please enter a unique Reference Document Number.`;
+    }
+  }
+
   if (asDraft) return null;
 
-  if (config.refDocNo && !refDocNo.trim()) {
+  // Enforce MAX_PENDING_REQUESTS limit (default 3) for Applicant/Requestor submissions
+  if (user.role === 'Applicant/Requestor') {
+    const maxPending = getEffectiveMaxPending(user);
+    const currentPending = state.prs.filter(
+      (p) =>
+        p.id !== excludePrId &&
+        p.status === 'Pending Approval' &&
+        isOwnedByApplicant(user, p.applicant, p.applicantId)
+    ).length;
+    if (currentPending >= maxPending) {
+      return `Limit reached: You already have ${currentPending} Pending Approval request(s) (maximum ${maxPending} allowed). Wait for approval or save as Draft.`;
+    }
+  }
+
+  if (config.refDocNo && !trimmedRef) {
     return 'Reference Document Number is required.';
   }
   if (!Array.isArray(items) || items.length === 0) {
@@ -711,7 +903,7 @@ function validatePrSubmission(
 app.post(
   '/api/prs',
   requireAuth,
-  requireRoles(['Applicant/Requestor', 'REQ Approver', 'Admin']),
+  requireRoles(['Applicant/Requestor', 'REQ Approver', 'PO Approver', 'Purchaser', 'Admin']),
   (req: AuthenticatedRequest, res) => {
     const user = req.user!;
     const {
@@ -755,6 +947,7 @@ app.post(
     });
 
     const validationError = validatePrSubmission(
+      user,
       pqtoNo,
       refDocNo,
       jobNo,
@@ -819,7 +1012,7 @@ app.post(
 app.put(
   '/api/prs/:id',
   requireAuth,
-  requireRoles(['Applicant/Requestor', 'REQ Approver', 'Admin']),
+  requireRoles(['Applicant/Requestor', 'REQ Approver', 'PO Approver', 'Purchaser', 'Admin']),
   (req: AuthenticatedRequest, res) => {
     const user = req.user!;
     const state = store.getState();
@@ -834,11 +1027,10 @@ app.put(
       });
     }
 
-    // Ensure Applicant can edit their own PR (or drafts/returned requests created by applicants)
+    // Ensure Applicant can only edit their own PR
     if (
       user.role === 'Applicant/Requestor' &&
-      existing.applicantId &&
-      existing.applicantId !== user.id
+      !isOwnedByApplicant(user, existing.applicant, existing.applicantId)
     ) {
       return res.status(403).json({
         error: 'You can only edit Purchase Requisitions that you created.',
@@ -881,12 +1073,14 @@ app.put(
     });
 
     const validationError = validatePrSubmission(
+      user,
       pqtoNo,
       refDocNo,
       jobNo,
       normalizedItems,
       attachments,
-      Boolean(asDraft)
+      Boolean(asDraft),
+      existing.id
     );
     if (validationError) {
       return res.status(400).json({ error: validationError });
@@ -939,7 +1133,7 @@ app.put(
 app.post(
   '/api/prs/:id/approve',
   requireAuth,
-  requireRoles(['REQ Approver']),
+  requireRoles(['REQ Approver', 'Admin']),
   (req: AuthenticatedRequest, res) => {
     const user = req.user!;
     const state = store.getState();
@@ -988,7 +1182,7 @@ app.post(
 app.post(
   '/api/prs/:id/reject',
   requireAuth,
-  requireRoles(['REQ Approver']),
+  requireRoles(['REQ Approver', 'Admin']),
   (req: AuthenticatedRequest, res) => {
     const user = req.user!;
     const { comments, reason } = req.body as { comments?: string; reason?: string };
@@ -1044,76 +1238,140 @@ app.post(
 // 7. PURCHASE ORDERS (PO) — READ-ONLY FOR MOBILE ROLES
 // ============================================================================
 
-app.get('/api/pos', requireAuth, (req: AuthenticatedRequest, res) => {
-  const search = String(req.query.search || '').trim().toLowerCase();
-  const state = store.getState();
-  let list = state.pos.map((po) => ({
-    ...po,
-    totalAmount: po.items.reduce((sum, it) => sum + it.poQty * it.unitPrice, 0),
-  }));
-
-  if (search) {
-    list = list.filter(
-      (p) =>
-        p.poNo.toLowerCase().includes(search) ||
-        p.prNo.toLowerCase().includes(search) ||
-        p.refDocNo.toLowerCase().includes(search) ||
-        p.iaas2RefNo.toLowerCase().includes(search) ||
-        p.vendor.toLowerCase().includes(search) ||
-        p.status.toLowerCase().includes(search)
-    );
-  }
-
-  res.json({ pos: list });
-});
-
-app.get('/api/pos/:id', requireAuth, (req: AuthenticatedRequest, res) => {
-  const state = store.getState();
-  const po = state.pos.find((p) => p.id === req.params.id || p.poNo === req.params.id);
-  if (!po) return res.status(404).json({ error: 'Purchase Order not found.' });
-  res.json({
-    po: {
+app.get(
+  '/api/pos',
+  requireAuth,
+  requireRoles(['REQ Approver', 'PO Approver', 'Warehouse Manager', 'Purchaser', 'Admin']),
+  (req: AuthenticatedRequest, res) => {
+    const search = String(req.query.search || '').trim().toLowerCase();
+    const state = store.getState();
+    let list = state.pos.map((po) => ({
       ...po,
       totalAmount: po.items.reduce((sum, it) => sum + it.poQty * it.unitPrice, 0),
-    },
-  });
-});
+    }));
 
-// Preserved existing PO reject endpoint — strictly restricted to PO Approver / Admin
+    if (search) {
+      list = list.filter(
+        (p) =>
+          p.poNo.toLowerCase().includes(search) ||
+          p.prNo.toLowerCase().includes(search) ||
+          p.refDocNo.toLowerCase().includes(search) ||
+          p.iaas2RefNo.toLowerCase().includes(search) ||
+          p.vendor.toLowerCase().includes(search) ||
+          p.status.toLowerCase().includes(search)
+      );
+    }
+
+    res.json({ pos: list });
+  }
+);
+
+app.get(
+  '/api/pos/:id',
+  requireAuth,
+  requireRoles(['REQ Approver', 'PO Approver', 'Warehouse Manager', 'Purchaser', 'Admin']),
+  (req: AuthenticatedRequest, res) => {
+    const state = store.getState();
+    const po = state.pos.find((p) => p.id === req.params.id || p.poNo === req.params.id);
+    if (!po) return res.status(404).json({ error: 'Purchase Order not found.' });
+    res.json({
+      po: {
+        ...po,
+        totalAmount: po.items.reduce((sum, it) => sum + it.poQty * it.unitPrice, 0),
+      },
+    });
+  }
+);
+
 app.post(
-  '/api/po/:id/reject',
+  '/api/pos/:id/approve',
   requireAuth,
   requireRoles(['PO Approver', 'Admin']),
-  async (req: AuthenticatedRequest, res) => {
-    try {
-      const { id } = req.params;
-      const { comments } = req.body as { comments: string };
-      if (!comments?.trim()) {
-        return res.status(400).json({ error: 'Rejection comments are required.' });
-      }
-      if (store.isMssqlAvailable()) {
+  (req: AuthenticatedRequest, res) => {
+    const user = req.user!;
+    const po = store.getState().pos.find((p) => p.id === req.params.id || p.poNo === req.params.id);
+    if (!po) return res.status(404).json({ error: 'Purchase Order not found.' });
+
+    if (po.status !== 'Pending Approval') {
+      return res.status(409).json({
+        error: `Cannot approve ${po.poNo}. Current status is "${po.status}" (must be "Pending Approval").`,
+      });
+    }
+
+    po.status = 'Approved';
+    po.approver = user.fullName;
+    po.rejectionComments = undefined;
+    store.save();
+
+    appendLog(
+      user,
+      'PO',
+      po.poNo,
+      'PO Approved',
+      `Approved by ${user.fullName} (${user.role}). Dispatched to ${po.vendor}.`,
+      po.spName || 'SP-MECH-ALPHA'
+    );
+    pushNotification(
+      'Applicant',
+      `PO Approved: ${po.poNo}`,
+      `${po.poNo} (linked to ${po.prNo}) was approved by ${user.fullName}.`,
+      { docType: 'PO', docId: po.id, docNo: po.poNo }
+    );
+
+    return res.json({
+      ok: true,
+      po: {
+        ...po,
+        totalAmount: po.items.reduce((sum, it) => sum + it.poQty * it.unitPrice, 0),
+      },
+    });
+  }
+);
+
+// PO reject endpoint — strictly restricted to PO Approver / Admin (supports both /api/po/:id/reject and /api/pos/:id/reject)
+const handlePoReject = async (req: AuthenticatedRequest, res: express.Response) => {
+  try {
+    const { id } = req.params;
+    const { comments, reason } = req.body as { comments?: string; reason?: string };
+    const rejectionReason = (comments || reason || '').trim();
+    if (!rejectionReason) {
+      return res.status(400).json({ error: 'Rejection comments are required.' });
+    }
+    if (store.isMssqlAvailable()) {
+      try {
         const pool = await getPool();
         await pool
           .request()
           .input('id', sql.NVarChar, id)
-          .input('comments', sql.NVarChar, comments.trim())
+          .input('comments', sql.NVarChar, rejectionReason)
           .query(
             "UPDATE pos SET status = 'Returned to Applicant', rejection_comments = @comments WHERE id = @id"
           );
+      } catch {
+        // Fallback to local store
       }
-      const po = store.getState().pos.find((p) => p.id === id);
-      if (po) {
-        po.status = 'Returned to Applicant';
-        po.rejectionComments = comments.trim();
-        store.save();
-        appendLog(req.user!, 'PO', po.poNo, 'REJECTED → Returned to Applicant', comments.trim(), po.spName);
-      }
-      return res.json({ ok: true, status: 'Returned to Applicant' });
-    } catch (err) {
-      return res.status(500).json({ error: String(err) });
     }
+    const po = store.getState().pos.find((p) => p.id === id || p.poNo === id);
+    if (!po) return res.status(404).json({ error: 'Purchase Order not found.' });
+
+    po.status = 'Returned to Applicant';
+    po.rejectionComments = rejectionReason;
+    store.save();
+    appendLog(req.user!, 'PO', po.poNo, 'REJECTED → Returned to Applicant', rejectionReason, po.spName);
+    pushNotification(
+      'Applicant',
+      `PO Returned: ${po.poNo}`,
+      `${po.poNo} was returned by ${req.user!.fullName}. Reason: "${rejectionReason}"`,
+      { docType: 'PO', docId: po.id, docNo: po.poNo }
+    );
+    return res.json({ ok: true, status: 'Returned to Applicant', po });
+  } catch (err) {
+    return res.status(500).json({ error: String(err) });
   }
-);
+};
+
+app.post('/api/po/:id/reject', requireAuth, requireRoles(['PO Approver', 'Admin']), handlePoReject);
+app.post('/api/pos/:id/reject', requireAuth, requireRoles(['PO Approver', 'Admin']), handlePoReject);
 
 // ============================================================================
 // 8. MATERIAL WITHDRAWAL & WAREHOUSE STOCK (APPLICANT ONLY ON MOBILE)
@@ -1148,8 +1406,14 @@ app.get(
   '/api/withdrawals',
   requireAuth,
   requireRoles(['Applicant/Requestor', 'Warehouse Manager', 'Admin']),
-  (_req, res) => {
-    res.json({ withdrawals: store.getState().withdrawals });
+  (req: AuthenticatedRequest, res) => {
+    const user = req.user!;
+    const all = store.getState().withdrawals;
+    const withdrawals =
+      user.role === 'Applicant/Requestor'
+        ? all.filter((w) => isOwnedByApplicant(user, w.requestedBy))
+        : all;
+    res.json({ withdrawals });
   }
 );
 
@@ -1200,7 +1464,11 @@ app.post(
         .json({ error: 'At least 1 supporting issuance slip (PDF, JPG, PNG) is required.' });
     }
 
-    const requesterName = (requestedBy || user.fullName).trim();
+    // Mirrors web WithdrawalModule.tsx: lock Requested By to logged-in Applicant's fullName
+    const requesterName =
+      user.role === 'Applicant/Requestor'
+        ? user.fullName
+        : (requestedBy || user.fullName).trim();
     if (!requesterName) {
       return res.status(400).json({ error: 'Requester name is required.' });
     }
@@ -1210,7 +1478,7 @@ app.post(
     const wdNo = `WD-2026-${String(wdSeq).padStart(4, '0')}`;
 
     // Warehouse issuance & actual stock deduction remains controlled by Warehouse Manager/Admin.
-    // Applicants submit withdrawal requests: never allow negative stock or unauthorized stock deduction.
+    // Applicants submit withdrawal requests for Warehouse Manager approval (Pending Approval).
     let status: ExtendedWithdrawalRecord['status'];
     if (user.role === 'Warehouse Manager' || user.role === 'Admin') {
       status = hasStock ? 'With Stock' : 'Without Stock';
@@ -1218,7 +1486,7 @@ app.post(
         stockItem.availableStock = Math.max(0, stockItem.availableStock - qty);
       }
     } else {
-      status = hasStock ? 'Pending Issuance' : 'Without Stock';
+      status = 'Pending Approval';
       if (hasStock) {
         const reservable = Math.min(qty, Math.max(0, stockItem.availableStock - stockItem.reservedStock));
         stockItem.reservedStock += reservable;
@@ -1264,8 +1532,10 @@ app.post(
     pushNotification(
       'Applicant',
       `Withdrawal Submitted: ${wdNo}`,
-      hasStock
-        ? `${wdNo} for ${qty} ${stockItem.uom} of ${stockItem.itemCode} is queued for Warehouse issuance.`
+      user.role === 'Applicant/Requestor'
+        ? `${wdNo} by ${requesterName} for ${qty} ${stockItem.uom} of ${stockItem.itemCode} is Pending Approval by Warehouse.`
+        : hasStock
+        ? `${wdNo} for ${qty} ${stockItem.uom} of ${stockItem.itemCode} was issued with stock.`
         : `${wdNo} logged as "Without Stock" (${stockItem.availableStock} available vs ${qty} requested).`,
       { docType: 'WITHDRAWAL', docId: newWd.id, docNo: wdNo }
     );
@@ -1274,16 +1544,139 @@ app.post(
   }
 );
 
+app.post(
+  '/api/withdrawals/:id/approve',
+  requireAuth,
+  requireRoles(['Warehouse Manager', 'Admin']),
+  (req: AuthenticatedRequest, res) => {
+    const user = req.user!;
+    const state = store.getState();
+    const wd = state.withdrawals.find((w) => w.id === req.params.id || w.wdNo === req.params.id);
+    if (!wd) return res.status(404).json({ error: 'Withdrawal request not found.' });
+
+    if (wd.status !== 'Pending Approval' && wd.status !== 'Pending Issuance') {
+      return res.status(409).json({
+        error: `Cannot issue ${wd.wdNo}. Current status is "${wd.status}".`,
+      });
+    }
+
+    let allWithStock = true;
+    for (const item of wd.items) {
+      const stk = state.stock.find(
+        (s) => s.itemCode.toLowerCase() === item.itemCode.toLowerCase()
+      );
+      if (!stk || stk.availableStock < item.requestedQty) {
+        allWithStock = false;
+      }
+    }
+
+    for (const item of wd.items) {
+      const stk = state.stock.find(
+        (s) => s.itemCode.toLowerCase() === item.itemCode.toLowerCase()
+      );
+      if (stk) {
+        stk.reservedStock = Math.max(0, stk.reservedStock - item.requestedQty);
+        if (allWithStock) {
+          stk.availableStock = Math.max(0, stk.availableStock - item.requestedQty);
+        }
+      }
+    }
+
+    wd.status = allWithStock ? 'With Stock' : 'Without Stock';
+    store.save();
+
+    appendLog(
+      user,
+      'Withdrawal',
+      wd.wdNo,
+      `Warehouse Issued (${wd.status})`,
+      `Approved & issued by ${user.fullName} for ${wd.requestedBy}.`,
+      wd.spName
+    );
+    pushNotification(
+      'Applicant',
+      `Withdrawal Approved: ${wd.wdNo}`,
+      `${wd.wdNo} for ${wd.requestedBy} was approved by ${user.fullName} (${wd.status}).`,
+      { docType: 'WITHDRAWAL', docId: wd.id, docNo: wd.wdNo }
+    );
+
+    return res.json({ ok: true, withdrawal: wd });
+  }
+);
+
+app.post(
+  '/api/withdrawals/:id/reject',
+  requireAuth,
+  requireRoles(['Warehouse Manager', 'Admin']),
+  (req: AuthenticatedRequest, res) => {
+    const user = req.user!;
+    const { comments, reason } = req.body as { comments?: string; reason?: string };
+    const rejectionReason = (comments || reason || '').trim();
+    if (!rejectionReason) {
+      return res.status(400).json({ error: 'A rejection reason is required.' });
+    }
+
+    const state = store.getState();
+    const wd = state.withdrawals.find((w) => w.id === req.params.id || w.wdNo === req.params.id);
+    if (!wd) return res.status(404).json({ error: 'Withdrawal request not found.' });
+
+    if (wd.status !== 'Pending Approval' && wd.status !== 'Pending Issuance') {
+      return res.status(409).json({
+        error: `Cannot reject ${wd.wdNo}. Current status is "${wd.status}".`,
+      });
+    }
+
+    for (const item of wd.items) {
+      const stk = state.stock.find(
+        (s) => s.itemCode.toLowerCase() === item.itemCode.toLowerCase()
+      );
+      if (stk) {
+        stk.reservedStock = Math.max(0, stk.reservedStock - item.requestedQty);
+      }
+    }
+
+    wd.status = 'Rejected';
+    wd.remarks = rejectionReason;
+    store.save();
+
+    appendLog(
+      user,
+      'Withdrawal',
+      wd.wdNo,
+      'Withdrawal Rejected',
+      `Rejected by ${user.fullName}: ${rejectionReason}`,
+      wd.spName
+    );
+    pushNotification(
+      'Applicant',
+      `Withdrawal Rejected: ${wd.wdNo}`,
+      `${wd.wdNo} for ${wd.requestedBy} was rejected by ${user.fullName}. Reason: "${rejectionReason}"`,
+      { docType: 'WITHDRAWAL', docId: wd.id, docNo: wd.wdNo }
+    );
+
+    return res.json({ ok: true, withdrawal: wd });
+  }
+);
+
 // ============================================================================
 // 9. END-TO-END TRACKING (6-STAGE PROCUREMENT LIFECYCLE)
 // ============================================================================
 
 app.get('/api/tracking', requireAuth, (req: AuthenticatedRequest, res) => {
+  const user = req.user!;
   const stageFilter = String(req.query.stage || 'ALL').toUpperCase();
   const query = String(req.query.search || '').trim().toLowerCase();
   const state = store.getState();
 
-  const chains = state.prs.map((pr) => {
+  const isApplicant = user.role === 'Applicant/Requestor';
+  const scopedPrs = isApplicant
+    ? state.prs.filter((p) => isOwnedByApplicant(user, p.applicant, p.applicantId))
+    : state.prs;
+  const scopedWithdrawals = isApplicant
+    ? state.withdrawals.filter((w) => isOwnedByApplicant(user, w.requestedBy))
+    : state.withdrawals;
+
+  const chains = scopedPrs.map((pr) => {
     const pqto = findPqtoByNo(pr.pqtoNo);
     const linkedPos = state.pos.filter((p) => p.prNo === pr.prNo);
     const primaryPo = linkedPos[0];
@@ -1291,7 +1684,7 @@ app.get('/api/tracking', requireAuth, (req: AuthenticatedRequest, res) => {
       state.receivings.filter((r) => r.poNo === po.poNo)
     );
     const prItemCodes = new Set(pr.items.map((i) => i.itemCode));
-    const linkedWithdrawals = state.withdrawals.filter((w) =>
+    const linkedWithdrawals = scopedWithdrawals.filter((w) =>
       w.items.some((wi) => prItemCodes.has(wi.itemCode))
     );
 
@@ -1507,44 +1900,49 @@ app.get('/api/tracking', requireAuth, (req: AuthenticatedRequest, res) => {
 // 10. TRANSACTION LOGS (IMMUTABLE & ROLE-SCOPED)
 // ============================================================================
 
-app.get('/api/logs', requireAuth, async (req: AuthenticatedRequest, res) => {
-  const user = req.user!;
-  const search = String(req.query.search || '').trim().toLowerCase();
-  const moduleFilter = String(req.query.module || 'ALL').toUpperCase();
-  const userFilter = String(req.query.user || '').trim().toLowerCase();
-  const dateFilter = String(req.query.date || '').trim();
+app.get(
+  '/api/logs',
+  requireAuth,
+  requireRoles(['REQ Approver', 'PO Approver', 'Warehouse Manager', 'Purchaser', 'Admin']),
+  async (req: AuthenticatedRequest, res) => {
+    const user = req.user!;
+    const search = String(req.query.search || '').trim().toLowerCase();
+    const moduleFilter = String(req.query.module || 'ALL').toUpperCase();
+    const userFilter = String(req.query.user || '').trim().toLowerCase();
+    const dateFilter = String(req.query.date || '').trim();
 
-  const allowedModules = ROLE_VISIBLE_LOG_MODULES[user.role] || [];
-  let logs = store
-    .getState()
-    .logs.filter((l) => allowedModules.includes(l.module.toUpperCase()));
+    const allowedModules = ROLE_VISIBLE_LOG_MODULES[user.role] || [];
+    let logs = store
+      .getState()
+      .logs.filter((l) => allowedModules.includes(l.module.toUpperCase()));
 
-  if (moduleFilter && moduleFilter !== 'ALL') {
-    logs = logs.filter((l) => l.module.toUpperCase() === moduleFilter);
-  }
-  if (userFilter) {
-    logs = logs.filter((l) => l.adminOrUser.toLowerCase().includes(userFilter));
-  }
-  if (dateFilter) {
-    logs = logs.filter((l) => l.timestamp.startsWith(dateFilter));
-  }
-  if (search) {
-    logs = logs.filter(
-      (l) =>
-        l.docNo.toLowerCase().includes(search) ||
-        l.spName.toLowerCase().includes(search) ||
-        l.adminOrUser.toLowerCase().includes(search) ||
-        l.action.toLowerCase().includes(search) ||
-        l.comments.toLowerCase().includes(search) ||
-        l.module.toLowerCase().includes(search)
-    );
-  }
+    if (moduleFilter && moduleFilter !== 'ALL') {
+      logs = logs.filter((l) => l.module.toUpperCase() === moduleFilter);
+    }
+    if (userFilter) {
+      logs = logs.filter((l) => l.adminOrUser.toLowerCase().includes(userFilter));
+    }
+    if (dateFilter) {
+      logs = logs.filter((l) => l.timestamp.startsWith(dateFilter));
+    }
+    if (search) {
+      logs = logs.filter(
+        (l) =>
+          l.docNo.toLowerCase().includes(search) ||
+          l.spName.toLowerCase().includes(search) ||
+          l.adminOrUser.toLowerCase().includes(search) ||
+          l.action.toLowerCase().includes(search) ||
+          l.comments.toLowerCase().includes(search) ||
+          l.module.toLowerCase().includes(search)
+      );
+    }
 
-  res.json({
-    allowedModules,
-    logs: logs.slice(0, 200),
-  });
-});
+    res.json({
+      allowedModules,
+      logs: logs.slice(0, 200),
+    });
+  }
+);
 
 // ============================================================================
 // 11. NOTIFICATIONS
@@ -1552,16 +1950,15 @@ app.get('/api/logs', requireAuth, async (req: AuthenticatedRequest, res) => {
 
 app.get('/api/notifications', requireAuth, (req: AuthenticatedRequest, res) => {
   const user = req.user!;
-  const recipientRole = user.role === 'REQ Approver' ? 'Approver' : 'Applicant';
-  const notifications = store
-    .getState()
-    .notifications.filter((n) => n.recipientRole === recipientRole);
+  const notifications = getScopedNotifications(user, store.getState());
   const unreadCount = notifications.filter((n) => !n.read).length;
   res.json({ notifications, unreadCount });
 });
 
 app.post('/api/notifications/:id/read', requireAuth, (req: AuthenticatedRequest, res) => {
-  const notif = store.getState().notifications.find((n) => n.id === req.params.id);
+  const user = req.user!;
+  const scoped = getScopedNotifications(user, store.getState());
+  const notif = scoped.find((n) => n.id === req.params.id);
   if (!notif) return res.status(404).json({ error: 'Notification not found.' });
   notif.read = true;
   store.save();
@@ -1570,9 +1967,9 @@ app.post('/api/notifications/:id/read', requireAuth, (req: AuthenticatedRequest,
 
 app.post('/api/notifications/read-all', requireAuth, (req: AuthenticatedRequest, res) => {
   const user = req.user!;
-  const recipientRole = user.role === 'REQ Approver' ? 'Approver' : 'Applicant';
-  store.getState().notifications.forEach((n) => {
-    if (n.recipientRole === recipientRole) n.read = true;
+  const scoped = getScopedNotifications(user, store.getState());
+  scoped.forEach((n) => {
+    n.read = true;
   });
   store.save();
   res.json({ ok: true });
@@ -1657,6 +2054,133 @@ app.get('/api/attachments/:id/download', requireAuth, (req: AuthenticatedRequest
   fs.createReadStream(fullPath).pipe(res);
 });
 
+// ── Frontend State Sync Endpoints (MSSQL + Persistent Fallback) ───────────────
+const ALLOWED_SYNC_KEYS = new Set([
+  'boqDocs',
+  'pqtos',
+  'prs',
+  'pos',
+  'receivings',
+  'withdrawals',
+  'stock',
+  'transfers',
+  'vendors',
+  'itemMaster',
+  'futurePrices',
+  'warehouses',
+  'uoms',
+  'projects',
+  'accounts',
+  'groups',
+  'config',
+  'smtpConfig',
+  'logs',
+]);
+
+const APP_STATE_FILE = path.resolve(process.cwd(), 'server', 'data', 'app_state.json');
+
+function readLocalAppState(): Record<string, unknown> {
+  try {
+    if (fs.existsSync(APP_STATE_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(APP_STATE_FILE, 'utf8'));
+      if (parsed && typeof parsed === 'object') return parsed as Record<string, unknown>;
+    }
+  } catch {
+    // ignore corrupt fallback file
+  }
+  return {};
+}
+
+function writeLocalAppState(state: Record<string, unknown>): void {
+  try {
+    fs.mkdirSync(path.dirname(APP_STATE_FILE), { recursive: true });
+    fs.writeFileSync(APP_STATE_FILE, JSON.stringify(state, null, 2), 'utf8');
+  } catch {
+    // ignore disk write errors
+  }
+}
+
+async function ensureAppStateTable(): Promise<sql.ConnectionPool> {
+  const pool = await getPool();
+  await pool.request().query(`
+    IF OBJECT_ID('dbo.erp_app_state', 'U') IS NULL
+    BEGIN
+      CREATE TABLE dbo.erp_app_state (
+        state_key  NVARCHAR(64) NOT NULL PRIMARY KEY,
+        state_json NVARCHAR(MAX) NOT NULL,
+        updated_at DATETIME2 NOT NULL DEFAULT SYSDATETIME()
+      );
+    END
+  `);
+  return pool;
+}
+
+app.get('/api/state', async (_req, res) => {
+  try {
+    const pool = await ensureAppStateTable();
+    const result = await pool.request().query('SELECT state_key, state_json FROM dbo.erp_app_state');
+    const state: Record<string, unknown> = {};
+    for (const row of result.recordset as Array<{ state_key: string; state_json: string }>) {
+      if (!ALLOWED_SYNC_KEYS.has(row.state_key)) continue;
+      try {
+        state[row.state_key] = JSON.parse(row.state_json);
+      } catch {
+        // skip invalid JSON
+      }
+    }
+    return res.json({ ok: true, engine: 'MSSQL', state });
+  } catch {
+    return res.json({ ok: true, engine: 'PERSISTENT_STORE', state: readLocalAppState() });
+  }
+});
+
+app.put('/api/state/:key', async (req, res) => {
+  const key = req.params.key;
+  if (!ALLOWED_SYNC_KEYS.has(key)) {
+    return res.status(400).json({ ok: false, error: `Unsupported state key: ${key}` });
+  }
+  const { value } = req.body || {};
+  if (value === undefined) {
+    return res.status(400).json({ ok: false, error: 'Missing value in request body.' });
+  }
+
+  const local = readLocalAppState();
+  local[key] = value;
+  writeLocalAppState(local);
+
+  try {
+    const pool = await ensureAppStateTable();
+    await pool
+      .request()
+      .input('stateKey', sql.NVarChar(64), key)
+      .input('stateJson', sql.NVarChar(sql.MAX), JSON.stringify(value))
+      .query(`
+        MERGE dbo.erp_app_state AS target
+        USING (SELECT @stateKey AS state_key, @stateJson AS state_json) AS src
+        ON target.state_key = src.state_key
+        WHEN MATCHED THEN
+          UPDATE SET state_json = src.state_json, updated_at = SYSDATETIME()
+        WHEN NOT MATCHED THEN
+          INSERT (state_key, state_json, updated_at)
+          VALUES (src.state_key, src.state_json, SYSDATETIME());
+      `);
+    return res.json({ ok: true, key, engine: 'MSSQL' });
+  } catch {
+    return res.json({ ok: true, key, engine: 'PERSISTENT_STORE' });
+  }
+});
+
+app.post('/api/state/reset', async (_req, res) => {
+  writeLocalAppState({});
+  try {
+    const pool = await ensureAppStateTable();
+    await pool.request().query('DELETE FROM dbo.erp_app_state');
+    return res.json({ ok: true, engine: 'MSSQL' });
+  } catch {
+    return res.json({ ok: true, engine: 'PERSISTENT_STORE' });
+  }
+});
+
 // ── SMTP Email Notification Endpoints (Nodemailer) ──────────────────────────
 function buildSmtpTransporter(body?: {
   host?: string;
@@ -1710,7 +2234,7 @@ app.post('/api/smtp/send', async (req, res) => {
       return res.status(400).json({ ok: false, error: 'Missing to, subject, or body.' });
     }
     const transporter = buildSmtpTransporter({ host, port, encryption, username });
-    const from = (username || process.env.SMTP_FROM || process.env.SMTP_USER || 'noreply@triforcegs.com.ph').trim();
+    const from = (process.env.SMTP_FROM || username || process.env.SMTP_USER || 'no-reply@triforcegs.com.ph').trim();
     const info = await transporter.sendMail({
       from,
       to,
@@ -1725,6 +2249,15 @@ app.post('/api/smtp/send', async (req, res) => {
   }
 });
 
+// ── Serve Built React Frontend (LAN / Same-Origin Access) ───────────────────
+const DIST_DIR = path.resolve(process.cwd(), 'dist');
+if (fs.existsSync(DIST_DIR)) {
+  app.use(express.static(DIST_DIR));
+  app.get(/^(?!\/api(?:\/|$)).*/, (_req, res) => {
+    res.sendFile(path.join(DIST_DIR, 'index.html'));
+  });
+}
+
 // Safe fallback error handler
 app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   console.error('[API Error]', err.message);
@@ -1733,4 +2266,16 @@ app.use((err: Error, _req: express.Request, res: express.Response, _next: expres
 
 app.listen(PORT, HOST, () => {
   console.log(`Purchasing & Inventory API server ready on http://${HOST}:${PORT}`);
+  const nets = os.networkInterfaces();
+  const lanIps: string[] = [];
+  for (const entries of Object.values(nets)) {
+    for (const net of entries || []) {
+      if (net.family === 'IPv4' && !net.internal && !net.address.startsWith('169.254.')) {
+        lanIps.push(net.address);
+      }
+    }
+  }
+  if (lanIps.length > 0) {
+    console.log(`LAN / Wi-Fi access for physical mobile devices: ${lanIps.map((ip) => `http://${ip}:${PORT}`).join(', ')}`);
+  }
 });

@@ -40,6 +40,7 @@ interface DashboardModuleProps {
   allowedModules: ModuleKey[];
   onNavigate: (mod: ModuleKey) => void;
   onOpenNewRequest: () => void;
+  onSendSummaryEmail?: () => Promise<{ ok: boolean; error?: string }>;
   onBulkApprovePrs?: (ids: string[]) => void;
   onBulkApprovePos?: (ids: string[]) => void;
   onBulkApproveWds?: (ids: string[]) => void;
@@ -58,6 +59,7 @@ export function DashboardModule({
   recentDocs = [],
   allowedModules,
   onNavigate,
+  onSendSummaryEmail,
   onBulkApprovePrs,
   onBulkApprovePos,
   onBulkApproveWds,
@@ -68,6 +70,7 @@ export function DashboardModule({
   const [approvalStatusTab, setApprovalStatusTab] = useState<'pending' | 'approved' | 'rejected'>('pending');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [acknowledgedKeys, setAcknowledgedKeys] = useState<string[]>([]);
+  const [digestStatus, setDigestStatus] = useState<string | null>(null);
 
   const pendingPrs = prs.filter((p) => p.status === 'Pending Approval');
   const pendingPos = pos.filter((p) => p.status === 'Pending Approval');
@@ -271,6 +274,23 @@ export function DashboardModule({
             </button>
           )}
         </div>
+        {onSendSummaryEmail && (
+          <div className="flex items-center gap-2">
+            {digestStatus && <span className="text-[11px] font-medium text-[#15803d]">{digestStatus}</span>}
+            <button
+              type="button"
+              onClick={async () => {
+                setDigestStatus('Sending...');
+                const res = await onSendSummaryEmail();
+                setDigestStatus(res.ok ? 'Summary emailed!' : res.error || 'Failed to send.');
+                window.setTimeout(() => setDigestStatus(null), 4000);
+              }}
+              className="px-3 py-1.5 bg-white hover:bg-[#f8fafc] border border-[#cbd5e1] text-[#1e293b] rounded text-xs font-semibold cursor-pointer"
+            >
+              Email Summary
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Recently Viewed Strip */}

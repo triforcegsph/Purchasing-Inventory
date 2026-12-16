@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
   Bell,
@@ -93,6 +93,7 @@ import { NewRequestModal } from './components/NewRequestModal';
 import { MyRequestsModal } from './components/MyRequestsModal';
 import { LoginPage, SYSTEM_ACCOUNTS } from './components/LoginPage';
 import { TrackingModule } from './components/TrackingModule';
+import { fetchServerState, resetServerState, saveServerStateKey } from './utils/apiSync';
 import { DEFAULT_USER_GROUPS, UserManagerModule } from './components/UserManagerModule';
 import { DEFAULT_PROCESS_PHASES, ProcessDesignerModule } from './components/ProcessDesignerModule';
 import { QuickTrackProvider } from './components/QuickTrackContext';
@@ -109,6 +110,17 @@ import { sendSmtpEmail } from './utils/smtpClient';
 import { nextDocNo } from './utils/docNumbers';
 import { canResetData, formatLocalTimestamp, formatLogActor } from './utils/audit';
 import { migrateAccountPasswords, withoutSecrets } from './utils/passwords';
+import {
+  notifyLowStockItems,
+  notifyPoCreated,
+  notifyPoDecision,
+  notifyPrDecision,
+  notifyPrSubmitted,
+  notifyReceivingPosted,
+  notifyRfqToVendors,
+  notifyWithdrawalEvent,
+  sendManagementSummaryDigest,
+} from './utils/erpNotifications';
 
 interface NavGroup {
   group: string;
@@ -216,10 +228,13 @@ const INITIAL_ITEM_MASTER = buildInitialItemMaster(INITIAL_STOCK, INITIAL_BOQ_IT
 export function App() {
   const [rawAccounts, setAccounts] = useCachedState<UserAccount[]>('accounts', SYSTEM_ACCOUNTS);
   const admin2Preset = SYSTEM_ACCOUNTS.find((a) => a.id === 'usr-admin-2');
-  const accounts =
-    admin2Preset && !rawAccounts.some((a) => a.id === 'usr-admin-2')
-      ? [...rawAccounts, admin2Preset]
-      : rawAccounts;
+  const accounts = useMemo(
+    () =>
+      admin2Preset && !rawAccounts.some((a) => a.id === 'usr-admin-2')
+        ? [...rawAccounts, admin2Preset]
+        : rawAccounts,
+    [rawAccounts, admin2Preset]
+  );
   const [groups, setGroups] = useCachedState<UserGroup[]>('userGroups', DEFAULT_USER_GROUPS);
   const [processPhases, setProcessPhases] = useCachedState<ProcessPhaseConfig[]>('processPhases', DEFAULT_PROCESS_PHASES);
   const [currentUser, setCurrentUser] = useCachedState<UserAccount | null>('currentUser', null);
@@ -371,6 +386,7 @@ export function App() {
     setUoms(INITIAL_UOMS);
     setFuturePrices(INITIAL_FUTURE_PRICES);
     setProjectWorkspaces({});
+    void resetServerState();
   };
 
   /** Admin-only, typed confirmation: wiping every record must never be a single accidental click. */
@@ -382,6 +398,127 @@ export function App() {
     if (typed?.trim() !== 'RESET') return;
     handleResetDemoDb();
   };
+  // Sync core ERP state with Express /api/state (MSSQL + persistent fallback) while keeping localStorage cache
+  const apiHydratedRef = useRef(false);
+  const lastSyncedJsonRef = useRef<Record<string, string>>({});
+  const lastLocalEditAtRef = useRef<number>(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    const applyRemoteState = (remote: Record<string, unknown>) => {
+      const apply = <T,>(key: string, setter: React.Dispatch<React.SetStateAction<T>>) => {
+        if (Object.prototype.hasOwnProperty.call(remote, key) && remote[key] !== undefined) {
+          const val = remote[key] as T;
+          const serialized = JSON.stringify(val);
+          if (lastSyncedJsonRef.current[key] !== serialized) {
+            lastSyncedJsonRef.current[key] = serialized;
+            setter(val);
+          }
+        }
+      };
+      apply('boqDocs', setBoqDocs);
+      apply('pqtos', setPqtos);
+      apply('prs', setPrs);
+      apply('pos', setPos);
+      apply('receivings', setReceivings);
+      apply('withdrawals', setWithdrawals);
+      apply('stock', setStock);
+      apply('transfers', setTransfers);
+      apply('vendors', setVendors);
+      apply('itemMaster', setItemMaster);
+      apply('futurePrices', setFuturePrices);
+      apply('warehouses', setWarehouses);
+      apply('uoms', setUoms);
+      apply('projects', setProjects);
+      apply('accounts', setAccounts);
+      apply('groups', setGroups);
+      apply('config', setConfig);
+      apply('smtpConfig', setSmtpConfig);
+      apply('logs', setLogs);
+    };
+
+    (async () => {
+      const remote = await fetchServerState();
+      if (cancelled) return;
+      if (remote) applyRemoteState(remote);
+      apiHydratedRef.current = true;
+    })();
+
+    const pollTimer = window.setInterval(async () => {
+      if (!apiHydratedRef.current) return;
+      if (Date.now() - lastLocalEditAtRef.current < 2000) return;
+      const remote = await fetchServerState();
+      if (cancelled || !remote) return;
+      if (Date.now() - lastLocalEditAtRef.current < 2000) return;
+      applyRemoteState(remote);
+    }, 10000);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(pollTimer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!apiHydratedRef.current) return;
+    lastLocalEditAtRef.current = Date.now();
+    const entries: Array<[string, unknown]> = [
+      ['boqDocs', boqDocs],
+      ['pqtos', pqtos],
+      ['prs', prs],
+      ['pos', pos],
+      ['receivings', receivings],
+      ['withdrawals', withdrawals],
+      ['stock', stock],
+      ['transfers', transfers],
+      ['vendors', vendors],
+      ['itemMaster', itemMaster],
+      ['futurePrices', futurePrices],
+      ['warehouses', warehouses],
+      ['uoms', uoms],
+      ['projects', projects],
+      ['accounts', accounts],
+      ['groups', groups],
+      ['config', config],
+      ['smtpConfig', smtpConfig],
+      ['logs', logs],
+    ];
+    const timer = window.setTimeout(() => {
+      for (const [key, val] of entries) {
+        try {
+          const serialized = JSON.stringify(val);
+          if (lastSyncedJsonRef.current[key] !== serialized) {
+            lastSyncedJsonRef.current[key] = serialized;
+            void saveServerStateKey(key, val);
+          }
+        } catch {
+          // ignore serialization errors
+        }
+      }
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [
+    boqDocs,
+    pqtos,
+    prs,
+    pos,
+    receivings,
+    withdrawals,
+    stock,
+    transfers,
+    vendors,
+    itemMaster,
+    futurePrices,
+    warehouses,
+    uoms,
+    projects,
+    accounts,
+    groups,
+    config,
+    smtpConfig,
+    logs,
+  ]);
 
   // Navigation context
   const [selectedPqtoForPr, setSelectedPqtoForPr] = useState<string | undefined>(undefined);
@@ -721,6 +858,7 @@ export function App() {
     if (pr) {
       addLog('PR', pr.prNo, 'Approved', 'PR approved for PO conversion.', pr.spName);
       pushNotification('Applicant', 'PR Approved', `${pr.prNo} has been approved and is ready for PO.`);
+      notifyPrDecision(smtpConfig, accounts, pr, 'Approved');
     }
   };
 
@@ -732,6 +870,7 @@ export function App() {
     if (pr) {
       addLog('PR', pr.prNo, 'REJECTED', comments, pr.spName);
       pushNotification('Applicant', `PR Rejected: ${pr.prNo}`, `Reason: ${comments}`);
+      notifyPrDecision(smtpConfig, accounts, pr, 'Rejected', comments);
     }
   };
 
@@ -743,13 +882,7 @@ export function App() {
     if (po) {
       addLog('PO', po.poNo, 'Approved', `IAAS2: ${po.iaas2RefNo} approved.`, po.spName);
       pushNotification('Applicant', 'PO Approved', `${po.poNo} (${po.iaas2RefNo}) is approved for Receiving.`);
-      if (smtpConfig.notifyOnPoApproval) {
-        sendSmtpEmail(smtpConfig, {
-          to: smtpConfig.recipientBoqToPr,
-          subject: `[ERP] Purchase Order Approved: ${po.poNo}`,
-          text: `Purchase Order ${po.poNo} (Ref: ${po.refDocNo}, Vendor: ${po.vendor}) has been approved and is ready for Receiving.`,
-        }).catch(() => { });
-      }
+      notifyPoDecision(smtpConfig, accounts, vendors, po, 'Approved');
     }
   };
 
@@ -769,6 +902,7 @@ export function App() {
         `PO Rejected: ${po.poNo}`,
         `Returned to ${po.applicant}. Comment: "${comments}"`
       );
+      notifyPoDecision(smtpConfig, accounts, vendors, po, 'Returned', comments);
     }
   };
 
@@ -825,6 +959,8 @@ export function App() {
       `PO: ${rec.poNo} | DR: ${rec.drNo} (${rec.drDate})`,
       rec.spName
     );
+    const linkedPo = pos.find((p) => p.poNo === rec.poNo);
+    notifyReceivingPosted(smtpConfig, accounts, rec, linkedPo);
   };
 
   const handlePostWithdrawal = (wd: WithdrawalRecord) => {
@@ -832,13 +968,19 @@ export function App() {
     if (wd.status === 'With Stock') {
       const wdItem = wd.items[0];
       if (wdItem) {
+        const updatedLow: WarehouseStock[] = [];
         setStock((prev) =>
-          prev.map((s) =>
-            s.itemCode === wdItem.itemCode
-              ? { ...s, availableStock: Math.max(0, s.availableStock - wdItem.requestedQty) }
-              : s
-          )
+          prev.map((s) => {
+            if (s.itemCode !== wdItem.itemCode) return s;
+            const nextAvail = Math.max(0, s.availableStock - wdItem.requestedQty);
+            const updated = { ...s, availableStock: nextAvail };
+            if (nextAvail < (s.reorderPoint ?? 10)) updatedLow.push(updated);
+            return updated;
+          })
         );
+        if (updatedLow.length > 0) {
+          notifyLowStockItems(smtpConfig, accounts, updatedLow);
+        }
       }
     }
     if (wd.status === 'Pending Approval') {
@@ -847,6 +989,9 @@ export function App() {
         'Withdrawal Pending Approval',
         `${wd.wdNo} from ${wd.requestedBy} requires Warehouse / Approver confirmation.`
       );
+      notifyWithdrawalEvent(smtpConfig, accounts, wd, 'Submitted');
+    } else if (wd.status === 'With Stock') {
+      notifyWithdrawalEvent(smtpConfig, accounts, wd, 'Approved');
     }
     addLog(
       'Withdrawal',
@@ -869,16 +1014,23 @@ export function App() {
       prev.map((w) => (w.id === wdId ? { ...w, status: nextStatus } : w))
     );
     if (hasStock && item) {
+      const updatedLow: WarehouseStock[] = [];
       setStock((prev) =>
-        prev.map((s) =>
-          s.itemCode === item.itemCode
-            ? { ...s, availableStock: Math.max(0, s.availableStock - item.requestedQty) }
-            : s
-        )
+        prev.map((s) => {
+          if (s.itemCode !== item.itemCode) return s;
+          const nextAvail = Math.max(0, s.availableStock - item.requestedQty);
+          const updated = { ...s, availableStock: nextAvail };
+          if (nextAvail < (s.reorderPoint ?? 10)) updatedLow.push(updated);
+          return updated;
+        })
       );
+      if (updatedLow.length > 0) {
+        notifyLowStockItems(smtpConfig, accounts, updatedLow);
+      }
     }
     addLog('Withdrawal', target.wdNo, `Approved & Issued (${nextStatus})`, `Item: ${item?.itemCode}`, target.spName);
     pushNotification('Applicant', 'Withdrawal Approved', `${target.wdNo} has been approved and issued.`);
+    notifyWithdrawalEvent(smtpConfig, accounts, target, 'Approved');
   };
 
   const handleRejectWithdrawal = (wdId: string) => {
@@ -889,7 +1041,42 @@ export function App() {
     );
     addLog('Withdrawal', target.wdNo, 'REJECTED', `Withdrawal request rejected by ${activeRole}`, target.spName);
     pushNotification('Applicant', 'Withdrawal Rejected', `${target.wdNo} was rejected.`);
+    notifyWithdrawalEvent(smtpConfig, accounts, target, 'Rejected');
   };
+
+  // Detect newly submitted PRs / POs to send submission & out-of-BOQ SMTP alerts
+  const seenPrStatusRef = useRef<Record<string, string> | null>(null);
+  const seenPoStatusRef = useRef<Record<string, string> | null>(null);
+
+  useEffect(() => {
+    if (!apiHydratedRef.current) return;
+    if (!seenPrStatusRef.current) {
+      seenPrStatusRef.current = Object.fromEntries(prs.map((p) => [p.id, p.status]));
+      return;
+    }
+    for (const pr of prs) {
+      const prevStatus = seenPrStatusRef.current[pr.id];
+      if (pr.status === 'Pending Approval' && prevStatus !== 'Pending Approval') {
+        notifyPrSubmitted(smtpConfig, accounts, pr);
+      }
+      seenPrStatusRef.current[pr.id] = pr.status;
+    }
+  }, [prs, smtpConfig, accounts]);
+
+  useEffect(() => {
+    if (!apiHydratedRef.current) return;
+    if (!seenPoStatusRef.current) {
+      seenPoStatusRef.current = Object.fromEntries(pos.map((p) => [p.id, p.status]));
+      return;
+    }
+    for (const po of pos) {
+      const prevStatus = seenPoStatusRef.current[po.id];
+      if (po.status === 'Pending Approval' && prevStatus !== 'Pending Approval') {
+        notifyPoCreated(smtpConfig, accounts, po);
+      }
+      seenPoStatusRef.current[po.id] = po.status;
+    }
+  }, [pos, smtpConfig, accounts]);
 
   const handlePostTransfer = (tr: StockTransferRecord) => {
     setTransfers((prev) => [tr, ...prev]);
@@ -1509,6 +1696,14 @@ export function App() {
                     if (allowedModules.includes(mod)) setActiveModule(mod);
                   }}
                   onOpenNewRequest={() => setShowNewRequestChooser(true)}
+                  onSendSummaryEmail={() =>
+                    sendManagementSummaryDigest(smtpConfig, accounts, {
+                      businessUnit,
+                      prs: visiblePrs,
+                      pos: visiblePos,
+                      stock,
+                    })
+                  }
                   onBulkApprovePrs={(ids) => ids.forEach(handleApprovePr)}
                   onBulkApprovePos={(ids) => ids.forEach(handleApprovePo)}
                   onBulkApproveWds={(ids) => ids.forEach(handleApproveWithdrawal)}
@@ -1684,6 +1879,14 @@ export function App() {
                     setSelectedPrForPo(prNo);
                     setActiveModule('po');
                   }}
+                  onSendRfqEmail={(rfq, selectedVendors) =>
+                    notifyRfqToVendors(
+                      smtpConfig,
+                      rfq,
+                      selectedVendors,
+                      prs.find((p) => p.prNo === rfq.prNo)?.items
+                    )
+                  }
                   onAddLog={addLog}
                 />
               )}

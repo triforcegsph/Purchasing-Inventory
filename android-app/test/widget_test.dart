@@ -148,6 +148,54 @@ void main() {
 
       expect(po.totalAmount, 11000);
     });
+
+    test('UserPermissions enforces web module restrictions and pending PR limit', () {
+      final applicantPerms = UserPermissions.fromJson({
+        'canViewDashboard': true,
+        'canViewBoq': true,
+        'canEditBoq': false,
+        'canImportBoq': false,
+        'canPostBoqToPqto': false,
+        'canViewPqto': true,
+        'canCreatePr': true,
+        'canApprovePr': false,
+        'canRejectPr': false,
+        'canViewPo': false,
+        'canApprovePo': false,
+        'canAccessWithdrawal': true,
+        'canViewTracking': true,
+        'canViewLogs': false,
+        'maxPendingRequests': 3,
+      });
+      final approverPerms = UserPermissions.fromJson({
+        'canViewDashboard': true,
+        'canViewBoq': true,
+        'canEditBoq': true,
+        'canImportBoq': true,
+        'canPostBoqToPqto': true,
+        'canViewPqto': true,
+        'canCreatePr': true,
+        'canApprovePr': true,
+        'canRejectPr': true,
+        'canViewPo': true,
+        'canApprovePo': false,
+        'canAccessWithdrawal': false,
+        'canViewTracking': true,
+        'canViewLogs': true,
+        'maxPendingRequests': 3,
+      });
+
+      expect(applicantPerms.canViewPo, isFalse);
+      expect(applicantPerms.canViewLogs, isFalse);
+      expect(applicantPerms.canApprovePr, isFalse);
+      expect(applicantPerms.canAccessWithdrawal, isTrue);
+      expect(applicantPerms.maxPendingRequests, 3);
+
+      expect(approverPerms.canViewPo, isTrue);
+      expect(approverPerms.canApprovePo, isFalse);
+      expect(approverPerms.canViewLogs, isTrue);
+      expect(approverPerms.canAccessWithdrawal, isFalse);
+    });
   });
 
   group('UI Widget Tests', () {
@@ -174,6 +222,27 @@ void main() {
 
       expect(find.text('Please enter your account email.'), findsOneWidget);
       expect(find.text('Please enter your password.'), findsOneWidget);
+    });
+
+    testWidgets('LoginScreen does not overflow on narrow 280px screens',
+        (tester) async {
+      tester.view.physicalSize = const Size(280, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final auth = AuthProvider(apiClient: ApiClient());
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AuthProvider>.value(
+          value: auth,
+          child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const LoginScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('StatusBadge renders uppercase status label', (tester) async {

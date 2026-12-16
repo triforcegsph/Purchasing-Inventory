@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { AlertTriangle, Plus, Save, Search, Trash2, X } from 'lucide-react';
-import type { PqtoRecord, PrLineItem, PrRecord } from '../types/erp';
+import type { ItemMasterRecord, PqtoRecord, PrLineItem, PrRecord } from '../types/erp';
 import { StatusBadge } from './SharedUI';
 import { pqtoLineToPrLine } from '../utils/prEdit';
 
@@ -11,14 +11,27 @@ interface PqtoEditPrModalProps {
   pqto: PqtoRecord;
   /** PQTO lines pre-selected on the PQTO grid; appended when the modal opens. */
   preselected: PqtoLine[];
+  itemMaster?: ItemMasterRecord[];
   blockExceedPqto: boolean;
   onSave: (items: PrLineItem[], addedCount: number) => void;
   onClose: () => void;
 }
 
-export function PqtoEditPrModal({ pr, pqto, preselected, blockExceedPqto, onSave, onClose }: PqtoEditPrModalProps) {
-  const isAlreadyOnPr = (it: PqtoLine, lines: PrLineItem[]) =>
-    lines.some((l) => l.itemCode === it.itemCode && l.assignedLocation === it.assignedLocation);
+export function PqtoEditPrModal({
+  pr,
+  pqto,
+  preselected,
+  itemMaster = [],
+  blockExceedPqto,
+  onSave,
+  onClose,
+}: PqtoEditPrModalProps) {
+  const isAlreadyOnPr = (it: { itemCode: string; assignedLocation?: string }, lines: PrLineItem[]) =>
+    lines.some(
+      (l) =>
+        l.itemCode.toLowerCase() === it.itemCode.toLowerCase() &&
+        (it.assignedLocation === undefined || l.assignedLocation === it.assignedLocation)
+    );
 
   const [lines, setLines] = useState<PrLineItem[]>(() => {
     const base = pr.items.map((l) => ({ ...l }));
@@ -28,7 +41,13 @@ export function PqtoEditPrModal({ pr, pqto, preselected, blockExceedPqto, onSave
     return base;
   });
   const originalCount = pr.items.length;
+  const [sourceTab, setSourceTab] = useState<'pqto' | 'catalog'>('pqto');
   const [search, setSearch] = useState('');
+  const [customCode, setCustomCode] = useState('');
+  const [customDesc, setCustomDesc] = useState('');
+  const [customUom, setCustomUom] = useState('PC/s');
+  const [customLocation, setCustomLocation] = useState('Site Central');
+  const [customQty, setCustomQty] = useState(1);
   const [error, setError] = useState<string | null>(null);
 
   const lookup = pqto.items.filter((it) => {
@@ -40,6 +59,58 @@ export function PqtoEditPrModal({ pr, pqto, preselected, blockExceedPqto, onSave
       (it.section || '').toLowerCase().includes(q)
     );
   });
+
+  const pqtoCodes = new Set(pqto.items.map((i) => i.itemCode.toLowerCase()));
+  const catalogLookup = itemMaster.filter((it) => {
+    if (it.status !== 'Active') return false;
+    const q = search.toLowerCase();
+    return (
+      !q ||
+      it.itemCode.toLowerCase().includes(q) ||
+      it.description.toLowerCase().includes(q) ||
+      it.category.toLowerCase().includes(q)
+    );
+  });
+
+  const addCatalogItem = (it: ItemMasterRecord) => {
+    const line: PrLineItem = {
+      id: `pr-cat-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      itemCode: it.itemCode,
+      description: it.description,
+      uom: it.uom || 'PC/s',
+      pqtoQty: 0,
+      requestedQty: 1,
+      assignedLocation: 'Site Central',
+      isNewItem: true,
+      systemAssignedCode: it.itemCode,
+    };
+    setLines((prev) => [...prev, line]);
+  };
+
+  const handleAddCustomItem = () => {
+    setError(null);
+    const code = customCode.trim().toUpperCase() || `NEW-MAT-${Date.now().toString().slice(-4)}`;
+    const desc = customDesc.trim();
+    if (!desc) {
+      setError('Enter a description for the custom item.');
+      return;
+    }
+    const line: PrLineItem = {
+      id: `pr-cust-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      itemCode: code,
+      description: desc,
+      uom: customUom.trim() || 'PC/s',
+      pqtoQty: 0,
+      requestedQty: customQty > 0 ? customQty : 1,
+      assignedLocation: customLocation.trim() || 'Site Central',
+      isNewItem: true,
+      systemAssignedCode: code,
+    };
+    setLines((prev) => [...prev, line]);
+    setCustomCode('');
+    setCustomDesc('');
+    setCustomQty(1);
+  };
 
   const updateLine = (id: string, patch: Partial<PrLineItem>) =>
     setLines((prev) => prev.map((l) => (l.id === id ? { ...l, ...patch } : l)));
@@ -80,51 +151,167 @@ export function PqtoEditPrModal({ pr, pqto, preselected, blockExceedPqto, onSave
         </div>
 
         <div className="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-5 gap-0">
-          {/* PQTO lookup */}
+          {/* PQTO + Item Master lookup */}
           <div className="lg:col-span-2 border-b lg:border-b-0 lg:border-r border-[#cfd5dc] bg-[#f4f8ff] p-3 space-y-2">
-            <div className="text-[11px] font-semibold text-[#004a99]">PQTO items — click + to add to this PR</div>
+            <div className="flex items-center gap-1 bg-white border border-[#cfd5dc] rounded-[2px] p-0.5 text-[11px] font-semibold">
+              <button
+                type="button"
+                onClick={() => setSourceTab('pqto')}
+                className={`flex-1 py-1 px-2 rounded-[2px] cursor-pointer transition-colors ${
+                  sourceTab === 'pqto' ? 'bg-[#0072ed] text-white' : 'text-[#495057] hover:bg-[#eef2f6]'
+                }`}
+              >
+                PQTO ({pqto.items.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setSourceTab('catalog')}
+                className={`flex-1 py-1 px-2 rounded-[2px] cursor-pointer transition-colors ${
+                  sourceTab === 'catalog' ? 'bg-[#0072ed] text-white' : 'text-[#495057] hover:bg-[#eef2f6]'
+                }`}
+              >
+                Item Master / Custom ({itemMaster.filter((i) => i.status === 'Active').length})
+              </button>
+            </div>
+            <div className="text-[11px] font-semibold text-[#004a99]">
+              {sourceTab === 'pqto'
+                ? 'PQTO items — click + to add to this PR'
+                : 'Other Item Master or custom items (flags BOQ approval)'}
+            </div>
             <div className="relative">
               <Search className="w-3 h-3 text-[#6b7280] absolute left-2 top-1/2 -translate-y-1/2" />
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search code, description, section..."
+                placeholder={
+                  sourceTab === 'pqto'
+                    ? 'Search code, description, section...'
+                    : 'Search Item Master code, description, category...'
+                }
                 className="w-full h-7 pl-6 pr-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white"
               />
             </div>
-            <div className="space-y-1 max-h-[55vh] overflow-y-auto">
-              {lookup.map((it) => {
-                const rem = Math.max(0, it.pqtoQty - it.prOrderedQty);
-                const onPr = isAlreadyOnPr(it, lines);
-                return (
-                  <div
-                    key={it.boqItemId}
-                    className={`flex items-start gap-2 p-1.5 border rounded-[2px] text-[11px] ${
-                      onPr ? 'bg-[#eef2f6] border-[#d5dbe2]' : 'bg-white border-[#cfd5dc]'
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      disabled={onPr}
-                      onClick={() => setLines((prev) => [...prev, pqtoLineToPrLine(it)])}
-                      className="mt-0.5 p-0.5 rounded-[2px] bg-[#0072ed] text-white disabled:bg-[#cfd5dc] cursor-pointer disabled:cursor-default"
-                      title={onPr ? 'Already on this PR' : 'Add to PR'}
+            {sourceTab === 'pqto' ? (
+              <div className="space-y-1 max-h-[55vh] overflow-y-auto">
+                {lookup.map((it) => {
+                  const rem = Math.max(0, it.pqtoQty - it.prOrderedQty);
+                  const onPr = isAlreadyOnPr(it, lines);
+                  return (
+                    <div
+                      key={it.boqItemId}
+                      className={`flex items-start gap-2 p-1.5 border rounded-[2px] text-[11px] ${
+                        onPr ? 'bg-[#eef2f6] border-[#d5dbe2]' : 'bg-white border-[#cfd5dc]'
+                      }`}
                     >
-                      <Plus className="w-3 h-3" />
-                    </button>
-                    <div className="min-w-0 flex-1">
-                      <div className="font-mono font-semibold">{it.itemCode}</div>
-                      <div className="text-[#495057] whitespace-normal break-words">{it.description}</div>
-                      <div className="text-[10px] text-[#6b7280]">
-                        {it.section ? `${it.section} • ` : ''}
-                        {it.assignedLocation} • Rem: {rem} {it.pqtoUom}
-                        {onPr && <span className="ml-1 font-semibold text-[#005ec4]">(on PR)</span>}
+                      <button
+                        type="button"
+                        disabled={onPr}
+                        onClick={() => setLines((prev) => [...prev, pqtoLineToPrLine(it)])}
+                        className="mt-0.5 p-0.5 rounded-[2px] bg-[#0072ed] text-white disabled:bg-[#cfd5dc] cursor-pointer disabled:cursor-default"
+                        title={onPr ? 'Already on this PR' : 'Add to PR'}
+                      >
+                        <Plus className="w-3 h-3" />
+                      </button>
+                      <div className="min-w-0 flex-1">
+                        <div className="font-mono font-semibold">{it.itemCode}</div>
+                        <div className="text-[#495057] whitespace-normal break-words">{it.description}</div>
+                        <div className="text-[10px] text-[#6b7280]">
+                          {it.section ? `${it.section} • ` : ''}
+                          {it.assignedLocation} • Rem: {rem} {it.pqtoUom}
+                          {onPr && <span className="ml-1 font-semibold text-[#005ec4]">(on PR)</span>}
+                        </div>
                       </div>
                     </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <div className="p-2 bg-white border border-[#cfd5dc] rounded-[2px] space-y-1.5">
+                  <div className="text-[10px] font-bold uppercase text-[#495057]">Add Custom / Unlisted Item</div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <input
+                      value={customCode}
+                      onChange={(e) => setCustomCode(e.target.value)}
+                      placeholder="Item Code (optional)"
+                      className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] font-mono"
+                    />
+                    <input
+                      value={customUom}
+                      onChange={(e) => setCustomUom(e.target.value)}
+                      placeholder="UOM (e.g. PC/s)"
+                      className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px]"
+                    />
                   </div>
-                );
-              })}
-            </div>
+                  <input
+                    value={customDesc}
+                    onChange={(e) => setCustomDesc(e.target.value)}
+                    placeholder="Item description *"
+                    className="w-full h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px]"
+                  />
+                  <div className="grid grid-cols-3 gap-1.5">
+                    <input
+                      value={customLocation}
+                      onChange={(e) => setCustomLocation(e.target.value)}
+                      placeholder="Location"
+                      className="col-span-2 h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px]"
+                    />
+                    <input
+                      type="number"
+                      min={1}
+                      value={customQty}
+                      onChange={(e) => setCustomQty(Number(e.target.value))}
+                      placeholder="Qty"
+                      className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] text-right"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleAddCustomItem}
+                    className="w-full inline-flex items-center justify-center gap-1 py-1 bg-[#137333] hover:bg-[#0f5b28] text-white rounded-[2px] text-[11px] font-semibold cursor-pointer"
+                  >
+                    <Plus className="w-3 h-3" /> Add Custom Item to PR
+                  </button>
+                </div>
+                <div className="space-y-1 max-h-[34vh] overflow-y-auto">
+                  {catalogLookup.length === 0 ? (
+                    <div className="text-[11px] text-[#6b7280] py-2 text-center">No matching Item Master items.</div>
+                  ) : (
+                    catalogLookup.map((it) => {
+                      const onPr = isAlreadyOnPr({ itemCode: it.itemCode }, lines);
+                      const inPqto = pqtoCodes.has(it.itemCode.toLowerCase());
+                      return (
+                        <div
+                          key={it.id}
+                          className={`flex items-start gap-2 p-1.5 border rounded-[2px] text-[11px] ${
+                            onPr ? 'bg-[#eef2f6] border-[#d5dbe2]' : 'bg-white border-[#cfd5dc]'
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            disabled={onPr}
+                            onClick={() => addCatalogItem(it)}
+                            className="mt-0.5 p-0.5 rounded-[2px] bg-[#0072ed] text-white disabled:bg-[#cfd5dc] cursor-pointer disabled:cursor-default"
+                            title={onPr ? 'Already on this PR' : 'Add to PR'}
+                          >
+                            <Plus className="w-3 h-3" />
+                          </button>
+                          <div className="min-w-0 flex-1">
+                            <div className="font-mono font-semibold">{it.itemCode}</div>
+                            <div className="text-[#495057] whitespace-normal break-words">{it.description}</div>
+                            <div className="text-[10px] text-[#6b7280]">
+                              {it.category} • {it.uom}
+                              {inPqto && <span className="ml-1 text-[#8d6e00] font-semibold">(in PQTO)</span>}
+                              {onPr && <span className="ml-1 font-semibold text-[#005ec4]">(on PR)</span>}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* PR lines */}
@@ -163,6 +350,9 @@ export function PqtoEditPrModal({ pr, pqto, preselected, blockExceedPqto, onSave
                           <div className="font-mono font-semibold">
                             {l.itemCode}
                             {isNew && <span className="ml-1 text-[9px] font-bold text-[#137333] uppercase">new</span>}
+                            {l.isNewItem && (
+                              <span className="ml-1 text-[9px] font-bold text-[#8d6e00] uppercase">boq approval</span>
+                            )}
                           </div>
                           <div className="text-[11px] text-[#495057] whitespace-normal break-words">{l.description}</div>
                         </td>
