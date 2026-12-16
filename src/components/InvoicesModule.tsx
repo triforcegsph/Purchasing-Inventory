@@ -159,7 +159,7 @@ export function InvoicesModule({
       )}
 
       {/* Post Invoice & 3-Way Match */}
-      <div className="bg-white border border-line rounded-md">
+      <div className="bg-white border border-line rounded-lg">
         <div className="px-3 py-2 bg-surface-sunken border-b border-line flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <FileCheck2 className="w-4 h-4 text-brand" />

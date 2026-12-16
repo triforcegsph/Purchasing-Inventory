@@ -29,8 +29,8 @@ import { useColumnWidths } from '../utils/useColumnWidths';
 import { LiveTypeAhead, type TypeAheadOption } from './workflow/LiveTypeAhead';
 
 const MDR_ITEM_DEFAULTS: Record<string, number> = {
-  code: 130,
-  desc: 280,
+  code: 150,
+  desc: 260,
   uom: 70,
   sys: 115,
   loc: 175,
@@ -518,7 +518,7 @@ export function MasterDataModule({
   return (
     <div className="space-y-3">
       {/* Header Bar */}
-      <div className="bg-white border border-line rounded-md p-3 space-y-3">
+      <div className="bg-white border border-line rounded-lg p-3 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-soft pb-2">
           <div className="flex items-center gap-2">
             <Database className="w-4 h-4 text-brand" />
@@ -542,9 +542,9 @@ export function MasterDataModule({
                   exportConfig.rows
                 )
               }
-              className="inline-flex items-center gap-1 px-2.5 py-1 bg-success hover:bg-success text-white text-2xs font-semibold rounded-md cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-white hover:bg-surface-sunken text-ink border border-line text-xs font-medium rounded-md cursor-pointer"
             >
-              <Download className="w-3.5 h-3.5" /> Excel
+              <Download className="w-3.5 h-3.5 text-ink-subtle" /> Export to Excel
             </button>
             <button
               type="button"
@@ -557,25 +557,25 @@ export function MasterDataModule({
         </div>
 
         {/* KPI Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-          <div className="border border-line-soft bg-[#fafbfc] rounded-md px-3 py-2">
-            <div className="text-2xs font-semibold uppercase text-ink-muted">Stocked SKUs</div>
-            <div className="text-lg font-bold text-ink">{stock.length}</div>
+        <div className="grid grid-cols-2 lg:grid-cols-4 border border-line-soft rounded-lg divide-x divide-line-soft overflow-hidden">
+          <div className="px-4 py-3 bg-white">
+            <div className="text-xs text-ink-muted">Stocked SKUs</div>
+            <div className="text-2xl font-semibold text-ink">{stock.length}</div>
             <div className="text-2xs text-ink-muted">Across {warehouses.length} locations</div>
           </div>
-          <div className="border border-line-soft bg-[#fafbfc] rounded-md px-3 py-2">
-            <div className="text-2xs font-semibold uppercase text-ink-muted">Suppliers / Vendors</div>
-            <div className="text-lg font-bold text-brand">{activeVendorsCount}</div>
+          <div className="px-4 py-3 bg-white">
+            <div className="text-xs text-ink-muted">Suppliers / Vendors</div>
+            <div className="text-2xl font-semibold text-ink">{activeVendorsCount}</div>
             <div className="text-2xs text-ink-muted">{vendors.length} total registered</div>
           </div>
-          <div className="border border-line-soft bg-[#fafbfc] rounded-md px-3 py-2">
-            <div className="text-2xs font-semibold uppercase text-ink-muted">Active Warehouses</div>
-            <div className="text-lg font-bold text-success">{activeWarehousesCount}</div>
+          <div className="px-4 py-3 bg-white">
+            <div className="text-xs text-ink-muted">Active Warehouses</div>
+            <div className="text-2xl font-semibold text-ink">{activeWarehousesCount}</div>
             <div className="text-2xs text-ink-muted">Site stores &amp; yards</div>
           </div>
-          <div className="border border-line-soft bg-[#fafbfc] rounded-md px-3 py-2">
-            <div className="text-2xs font-semibold uppercase text-ink-muted">Projects &amp; UOMs</div>
-            <div className="text-lg font-bold text-ink">
+          <div className="px-4 py-3 bg-white">
+            <div className="text-xs text-ink-muted">Projects &amp; UOMs</div>
+            <div className="text-2xl font-semibold text-ink">
               {projects.length} / {activeUomsCount}
             </div>
             <div className="text-2xs text-ink-muted">Cost centers &amp; units</div>
@@ -637,7 +637,7 @@ export function MasterDataModule({
 
       {/* TAB 1: ITEM MASTER */}
       {activeTab === 'items' && (
-        <div className="bg-white border border-line rounded-md p-3 space-y-3">
+        <div className="bg-white border border-line rounded-lg p-3 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-2xs font-semibold text-ink-muted">Location:</span>
@@ -660,7 +660,7 @@ export function MasterDataModule({
                 onClick={() => setShowAddItem((v) => !v)}
                 className="inline-flex items-center gap-1 px-2.5 py-1 bg-brand hover:bg-brand-strong text-white text-2xs font-semibold rounded-md cursor-pointer"
               >
-                <Plus className="w-3.5 h-3.5" /> Add Stock Item
+                <Plus className="w-3.5 h-3.5" /> Add stock item
               </button>
             )}
           </div>
@@ -742,7 +742,7 @@ export function MasterDataModule({
             >
               <colgroup>{itemCols.colEls(MDR_ITEM_KEYS)}</colgroup>
               <thead>
-                <tr className="bg-surface-sunken border-b border-line text-2xs uppercase text-ink-muted">
+                <tr className="bg-surface-sunken border-b border-line text-2xs text-ink-muted">
                   {[
                     ['code', 'Item Code', ''],
                     ['desc', 'Description', ''],
@@ -766,7 +766,7 @@ export function MasterDataModule({
                     <td className="px-2.5 py-2 font-mono font-semibold text-brand">{item.itemCode}</td>
                     <td className="px-2.5 py-2 text-ink">{item.description}</td>
                     <td className="px-2.5 py-2 text-ink-muted">{item.uom}</td>
-                    <td className="px-2.5 py-2 font-mono text-2xs text-ink-muted">{item.systemTag}</td>
+                    <td className="px-2.5 py-2 text-2xs text-ink-muted">{item.systemTag}</td>
                     <td className="px-2.5 py-2 text-ink">{item.assignedLocation}</td>
                     <td className="px-2.5 py-2 text-right font-semibold">{item.availableStock}</td>
                     <td className="px-2.5 py-2 text-right text-ink-muted">{item.reservedStock}</td>
@@ -800,7 +800,7 @@ export function MasterDataModule({
 
       {/* TAB 2: SUPPLIERS / VENDORS */}
       {activeTab === 'vendors' && (
-        <div className="bg-white border border-line rounded-md p-3 space-y-3">
+        <div className="bg-white border border-line rounded-lg p-3 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap gap-1">
               {(['ALL', 'Active', 'On Hold', 'Blacklisted'] as const).map((st) => (
@@ -907,7 +907,7 @@ export function MasterDataModule({
             >
               <colgroup>{vndCols.colEls(MDR_VND_KEYS)}</colgroup>
               <thead>
-                <tr className="bg-surface-sunken border-b border-line text-2xs uppercase text-ink-muted">
+                <tr className="bg-surface-sunken border-b border-line text-2xs text-ink-muted">
                   {[
                     ['code', 'Code'],
                     ['name', 'Supplier Name'],
@@ -971,7 +971,7 @@ export function MasterDataModule({
 
       {/* TAB 3: WAREHOUSES & LOCATIONS */}
       {activeTab === 'warehouses' && (
-        <div className="bg-white border border-line rounded-md p-3 space-y-3">
+        <div className="bg-white border border-line rounded-lg p-3 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-ink-muted">
               Central directory of warehouses, laydown yards, and project sub-stores.
@@ -1057,7 +1057,7 @@ export function MasterDataModule({
             >
               <colgroup>{whCols.colEls(MDR_WH_KEYS)}</colgroup>
               <thead>
-                <tr className="bg-surface-sunken border-b border-line text-2xs uppercase text-ink-muted">
+                <tr className="bg-surface-sunken border-b border-line text-2xs text-ink-muted">
                   {[
                     ['code', 'Code', ''],
                     ['name', 'Warehouse / Location', ''],
@@ -1118,10 +1118,10 @@ export function MasterDataModule({
       {activeTab === 'projects' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
           {/* Projects & Cost Centers */}
-          <div className="bg-white border border-line rounded-md p-3 space-y-3">
+          <div className="bg-white border border-line rounded-lg p-3 space-y-3">
             <div className="flex items-center gap-2 border-b border-line-soft pb-2">
               <FolderKanban className="w-4 h-4 text-brand" />
-              <span className="text-xs font-bold uppercase text-ink">Projects &amp; Cost Centers</span>
+              <span className="text-xs font-bold text-ink">Projects &amp; Cost Centers</span>
             </div>
             {canEdit && (
               <form onSubmit={handleAddProject} className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
@@ -1162,7 +1162,7 @@ export function MasterDataModule({
             <div className="overflow-x-auto border border-line-soft rounded-md">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-surface-sunken border-b border-line text-2xs uppercase text-ink-muted">
+                  <tr className="bg-surface-sunken border-b border-line text-2xs text-ink-muted">
                     <th className="px-2.5 py-1.5 font-semibold">Code</th>
                     <th className="px-2.5 py-1.5 font-semibold">Project Name</th>
                     <th className="px-2.5 py-1.5 font-semibold">Job No.</th>
@@ -1186,10 +1186,10 @@ export function MasterDataModule({
           </div>
 
           {/* Units of Measure */}
-          <div className="bg-white border border-line rounded-md p-3 space-y-3">
+          <div className="bg-white border border-line rounded-lg p-3 space-y-3">
             <div className="flex items-center gap-2 border-b border-line-soft pb-2">
               <Ruler className="w-4 h-4 text-brand" />
-              <span className="text-xs font-bold uppercase text-ink">Units of Measure (UOM)</span>
+              <span className="text-xs font-bold text-ink">Units of Measure (UOM)</span>
             </div>
             {canEdit && (
               <form onSubmit={handleAddUom} className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
@@ -1229,7 +1229,7 @@ export function MasterDataModule({
             <div className="overflow-x-auto border border-line-soft rounded-md">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-surface-sunken border-b border-line text-2xs uppercase text-ink-muted">
+                  <tr className="bg-surface-sunken border-b border-line text-2xs text-ink-muted">
                     <th className="px-2.5 py-1.5 font-semibold">Code</th>
                     <th className="px-2.5 py-1.5 font-semibold">Description</th>
                     <th className="px-2.5 py-1.5 font-semibold">Category</th>
@@ -1275,10 +1275,10 @@ export function MasterDataModule({
 
       {/* TAB 5: FUTURE PRICING (SUNSYSTEMS EFFECTIVE-DATED PRICE BOOK) */}
       {activeTab === 'pricing' && (
-        <div className="bg-white border border-line rounded-md p-3 space-y-3">
+        <div className="bg-white border border-line rounded-lg p-3 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div className="text-xs font-bold uppercase text-ink">
+              <div className="text-xs font-bold text-ink">
                 Future Pricing — Effective-Dated Price Book (SunSystems Style)
               </div>
               <div className="text-2xs text-ink-muted">
@@ -1458,7 +1458,7 @@ export function MasterDataModule({
             >
               <colgroup>{priceCols.colEls(MDR_PRICE_KEYS)}</colgroup>
               <thead>
-                <tr className="bg-surface-sunken border-b border-line text-2xs uppercase text-ink-muted">
+                <tr className="bg-surface-sunken border-b border-line text-2xs text-ink-muted">
                   {[
                     ['code', 'Item Code', ''],
                     ['desc', 'Description', ''],

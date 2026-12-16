@@ -64,7 +64,7 @@ export function UserSitesPanel({ accounts, setAccounts, sites, onAddLog }: UserS
             return acc;
           }, {});
           return (
-            <div key={site.code} className="bg-white border border-line rounded-md flex flex-col">
+            <div key={site.code} className="bg-white border border-line rounded-lg flex flex-col">
               <div className="px-3 py-2 bg-surface-sunken border-b border-line flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <Building2 className="w-3.5 h-3.5 text-brand shrink-0" />
@@ -82,7 +82,7 @@ export function UserSitesPanel({ accounts, setAccounts, sites, onAddLog }: UserS
                 )}
                 {Object.entries(byRole).map(([role, users]) => (
                   <div key={role}>
-                    <div className="text-2xs font-bold uppercase text-ink-muted mb-0.5">{role}</div>
+                    <div className="text-2xs font-bold text-ink-muted mb-0.5">{role}</div>
                     <div className="space-y-0.5">
                       {users.map((u) => (
                         <div key={u.id} className="flex items-center justify-between gap-2 px-1.5 py-1 bg-surface-subtle border border-line-soft rounded-md">
@@ -145,7 +145,7 @@ export function UserSitesPanel({ accounts, setAccounts, sites, onAddLog }: UserS
       </div>
 
       {allSiteUsers.length > 0 && (
-        <div className="bg-white border border-line rounded-md px-3 py-2 text-xs flex flex-wrap items-center gap-1.5">
+        <div className="bg-white border border-line rounded-lg px-3 py-2 text-xs flex flex-wrap items-center gap-1.5">
           <Globe2 className="w-3.5 h-3.5 text-success" />
           <span className="font-semibold text-success">All sites:</span>
           {allSiteUsers.map((u) => (
@@ -157,7 +157,7 @@ export function UserSitesPanel({ accounts, setAccounts, sites, onAddLog }: UserS
       )}
 
       {/* Bulk matrix */}
-      <div className="bg-white border border-line rounded-md">
+      <div className="bg-white border border-line rounded-lg">
         <div className="px-3 py-2 bg-surface-sunken border-b border-line flex flex-wrap items-center justify-between gap-2">
           <span className="text-sm font-semibold text-ink">User × Site Matrix</span>
           <div className="relative w-full sm:w-64">

@@ -1,31 +1,36 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import * as XLSX from 'xlsx';
-import { ChevronDown, Download, Eye, FileText, Image as ImageIcon, Paperclip, Printer, Trash2, Upload, X } from 'lucide-react';
+import { ChevronDown, ChevronRight, Download, Eye, FileText, Image as ImageIcon, Paperclip, Printer, Trash2, Upload, X } from 'lucide-react';
 import type { FileAttachment } from '../types/erp';
 import { formatLocalTimestamp } from '../utils/audit';
 
 export function StatusBadge({ status }: { status: string }) {
+  const neutral = { pill: 'bg-surface-sunken text-ink-muted', dot: 'bg-ink-subtle' };
+  const info = { pill: 'bg-brand-soft text-brand-strong', dot: 'bg-brand' };
+  const pending = { pill: 'bg-warning-soft text-warning', dot: 'bg-warning' };
+  const good = { pill: 'bg-success-soft text-success', dot: 'bg-success' };
+  const bad = { pill: 'bg-danger-soft text-danger', dot: 'bg-danger' };
   const styles: Record<string, { pill: string; dot: string }> = {
-    Draft: { pill: 'bg-slate-100 text-slate-700 border-line', dot: 'bg-slate-400' },
-    Posted: { pill: 'bg-brand-soft text-brand border-brand-line', dot: 'bg-brand' },
-    'Linked to PR': { pill: 'bg-brand-soft text-brand border-brand-line', dot: 'bg-brand' },
-    'Pending Approval': { pill: 'bg-[#FDF6EA] text-[#8F6018] border-[#F0D9AE]', dot: 'bg-warning' },
-    Approved: { pill: 'bg-success-soft text-success border-success-line', dot: 'bg-success' },
-    Rejected: { pill: 'bg-danger-soft text-danger border-[#ECC8C8]', dot: 'bg-danger' },
-    'Returned to Applicant': { pill: 'bg-danger-soft text-danger border-[#ECC8C8]', dot: 'bg-danger' },
-    'Partially Received': { pill: 'bg-[#FDF6EA] text-[#8F6018] border-[#F0D9AE]', dot: 'bg-warning' },
-    Completed: { pill: 'bg-success-soft text-success border-success-line', dot: 'bg-success' },
-    'Converted to PO': { pill: 'bg-success-soft text-success border-success-line', dot: 'bg-success' },
-    'With Stock': { pill: 'bg-success-soft text-success border-success-line', dot: 'bg-success' },
-    'Without Stock': { pill: 'bg-danger-soft text-danger border-[#ECC8C8]', dot: 'bg-danger' },
-    Issued: { pill: 'bg-brand-soft text-brand border-brand-line', dot: 'bg-brand' },
+    Draft: neutral,
+    Posted: info,
+    'Linked to PR': info,
+    'Pending Approval': pending,
+    Approved: good,
+    Rejected: bad,
+    'Returned to Applicant': bad,
+    'Partially Received': pending,
+    Completed: good,
+    'Converted to PO': good,
+    'With Stock': good,
+    'Without Stock': bad,
+    Issued: info,
   };
-  const cfg = styles[status] || { pill: 'bg-slate-100 text-slate-700 border-line', dot: 'bg-slate-400' };
+  const cfg = styles[status] || neutral;
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-2xs font-medium border whitespace-nowrap ${cfg.pill}`}
+      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-2xs font-medium whitespace-nowrap ${cfg.pill}`}
     >
       <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${cfg.dot}`} />
       {status}
@@ -169,21 +174,21 @@ export function AttachmentUploader({
           <button
             type="button"
             onClick={() => inputRef.current?.click()}
-            className="inline-flex items-center gap-1 px-2 py-1 text-2xs font-medium bg-white border border-line rounded-md hover:bg-line-soft text-ink cursor-pointer"
+            className="inline-flex items-center gap-1 px-2 py-1 text-2xs font-medium bg-white border border-line rounded-lg hover:bg-line-soft text-ink cursor-pointer"
           >
             <Upload className="w-3 h-3" /> Browse
           </button>
           <button
             type="button"
             onClick={() => addQuickSample('PDF')}
-            className="px-2 py-1 text-2xs font-medium bg-white border border-line rounded-md hover:bg-line-soft text-brand-strong cursor-pointer"
+            className="px-2 py-1 text-2xs font-medium bg-white border border-line rounded-lg hover:bg-line-soft text-brand-strong cursor-pointer"
           >
             + PDF
           </button>
           <button
             type="button"
             onClick={() => addQuickSample('JPG')}
-            className="px-2 py-1 text-2xs font-medium bg-white border border-line rounded-md hover:bg-line-soft text-success cursor-pointer"
+            className="px-2 py-1 text-2xs font-medium bg-white border border-line rounded-lg hover:bg-line-soft text-success cursor-pointer"
           >
             + JPG
           </button>
@@ -199,7 +204,7 @@ export function AttachmentUploader({
           {attachments.map((att) => (
             <div
               key={att.id}
-              className="flex items-center gap-1.5 bg-white border border-line rounded-md px-2 py-1 text-2xs"
+              className="flex items-center gap-1.5 bg-white border border-line rounded-lg px-2 py-1 text-2xs"
             >
               {att.type === 'JPG' || att.type === 'PNG' ? (
                 <ImageIcon className="w-3 h-3 text-success" />
@@ -262,16 +267,16 @@ export function SummaryReportModal({ title, headers, rows, onClose }: SummaryRep
     <div className="print-only-modal print-modal-backdrop fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-2 sm:p-4">
       <div className="print-modal-container bg-white rounded-md shadow-xl border border-ink-subtle w-full max-w-4xl max-h-[88vh] flex flex-col">
         <div className="no-print flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2.5 bg-ink text-white">
-          <div className="text-xs font-semibold uppercase tracking-wide">
+          <div className="text-xs font-semibold">
             {title} — Summary Report
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               onClick={handlePrint}
-              className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-slate-100 text-ink text-2xs font-semibold rounded-md cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-surface-sunken text-ink text-2xs font-semibold rounded-md cursor-pointer"
               title="Print Summary Report or Save as PDF"
             >
-              <Printer className="w-3 h-3 text-brand" /> Print / PDF
+              <Printer className="w-3 h-3 text-brand" /> Print
             </button>
             <button
               onClick={downloadExcel}
@@ -288,7 +293,7 @@ export function SummaryReportModal({ title, headers, rows, onClose }: SummaryRep
             </button>
             <button
               onClick={onClose}
-              className="p-1 text-slate-300 hover:text-white cursor-pointer"
+              className="p-1 text-ink-subtle hover:text-white cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -296,8 +301,8 @@ export function SummaryReportModal({ title, headers, rows, onClose }: SummaryRep
         </div>
         <div id="printable-summary-document" className="p-3 overflow-auto print:overflow-visible print:p-0">
           <div className="hidden print:block mb-3 border-b pb-2">
-            <h2 className="text-base font-bold uppercase">{title} — Official Summary Report</h2>
-            <p className="text-2xs text-gray-500">Date Generated: {generatedAt}</p>
+            <h2 className="text-base font-bold">{title} — Official Summary Report</h2>
+            <p className="text-2xs text-ink-muted">Date Generated: {generatedAt}</p>
           </div>
           <table className="w-full text-left border-collapse text-xs print:text-2xs border border-line">
             <thead>
@@ -364,7 +369,7 @@ function SpreadsheetPreview({ dataUrl }: { dataUrl: string }) {
   const activeSheet = sheets[sheetIdx] || sheets[0];
 
   return (
-    <div className="w-full bg-white border border-line rounded-md overflow-hidden">
+    <div className="w-full bg-white border border-line rounded-lg overflow-hidden">
       {sheets.length > 1 && (
         <div className="px-3 py-1.5 bg-surface-sunken border-b border-line flex flex-wrap gap-1.5">
           {sheets.map((s, idx) => (
@@ -422,14 +427,14 @@ export function AttachmentViewerModal({ docNo, attachments, onClose }: Attachmen
     <div className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-3 sm:p-4">
       <div className="bg-white rounded-md shadow-xl border border-ink-subtle w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden">
         <div className="flex items-center justify-between px-4 py-2.5 bg-ink text-white shrink-0">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide">
+          <div className="flex items-center gap-2 text-xs font-semibold">
             <Paperclip className="w-3.5 h-3.5 text-[#4da3ff]" />
             <span>Uploaded Attachments — {docNo} ({attachments.length})</span>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1 text-slate-300 hover:text-white cursor-pointer"
+            className="p-1 text-ink-subtle hover:text-white cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -552,12 +557,12 @@ export function EmptyState({
   return (
     <div className="px-4 py-8 text-center flex flex-col items-center justify-center space-y-2">
       {icon && (
-        <div className="w-9 h-9 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400">
+        <div className="w-9 h-9 rounded-full bg-surface-sunken border border-line flex items-center justify-center text-ink-subtle">
           {icon}
         </div>
       )}
-      <div className="text-xs font-semibold text-slate-800">{title}</div>
-      {description && <div className="text-2xs text-slate-500 max-w-md mx-auto leading-relaxed">{description}</div>}
+      <div className="text-xs font-semibold text-ink">{title}</div>
+      {description && <div className="text-2xs text-ink-muted max-w-md mx-auto leading-relaxed">{description}</div>}
       {action && <div className="pt-1">{action}</div>}
     </div>
   );
@@ -593,7 +598,7 @@ export function KpiCard({
       type="button"
       onClick={onClick}
       disabled={!onClick}
-      className={`group relative overflow-hidden text-left bg-white border border-line rounded-lg p-4 transition-colors ${
+      className={`group relative overflow-hidden text-left bg-white border border-line-soft rounded-lg p-5 transition-colors ${
         onClick
           ? 'hover:border-brand/40 hover:bg-surface-subtle cursor-pointer'
           : 'cursor-default'
@@ -603,12 +608,12 @@ export function KpiCard({
         <span className="text-xs font-medium text-ink-muted">
           {label}
         </span>
-        <span className={`w-7 h-7 rounded-md border flex items-center justify-center shrink-0 ${accentMap.iconBg}`}>
+        <span className="text-ink-subtle opacity-70 shrink-0" aria-hidden="true">
           {icon}
         </span>
       </div>
-      <div className="mt-2 text-2xl font-semibold tracking-tight text-ink tabular-nums">{value}</div>
-      <div className="mt-1 text-xs text-ink-muted truncate">{subtext}</div>
+      <div className="mt-2 text-[32px] leading-10 font-semibold tracking-tight text-ink tabular-nums">{value}</div>
+      <div className="mt-1 text-xs text-ink-subtle truncate">{subtext}</div>
       {progressPct !== undefined && (
         <div className="mt-2.5 w-full h-1.5 bg-surface-sunken rounded-full overflow-hidden">
           <div
@@ -625,7 +630,7 @@ export function SkeletonRows({ rows = 3 }: { rows?: number }) {
   return (
     <div className="p-3 space-y-2 animate-pulse">
       {Array.from({ length: rows }).map((_, i) => (
-        <div key={i} className="h-9 bg-slate-100 rounded-lg border border-slate-200/60" />
+        <div key={i} className="h-9 bg-surface-sunken rounded-lg border border-line/60" />
       ))}
     </div>
   );
@@ -745,7 +750,7 @@ export function MenuButton({
       {open && (
         <div
           role="menu"
-          className={`absolute ${align === 'right' ? 'right-0' : 'left-0'} top-full mt-1 z-30 min-w-56 bg-white border border-line rounded-md shadow-lg py-1`}
+          className={`absolute ${align === 'right' ? 'right-0' : 'left-0'} top-full mt-1 z-30 min-w-56 bg-white border border-line rounded-lg shadow-lg py-1`}
         >
           {actions.map((a) => {
             const AIcon = a.icon;
@@ -769,5 +774,82 @@ export function MenuButton({
         </div>
       )}
     </div>
+  );
+}
+
+
+export interface PipelineStage {
+  key: string;
+  label: string;
+  count: number;
+  hint: string;
+  tone: 'neutral' | 'pending' | 'good' | 'info';
+}
+
+/**
+ * A process shown as the sequence it really is (e.g. Draft → Awaiting approval → Approved → On a PO).
+ * Each stage is a filter button; the selected stage is highlighted. `aside` sits apart from the sequence
+ * for states outside the happy path (e.g. Returned).
+ */
+export function PipelineStrip({
+  label,
+  stages,
+  activeKey,
+  onSelect,
+  aside,
+}: {
+  label: string;
+  stages: PipelineStage[];
+  activeKey: string | null;
+  onSelect: (key: string | null) => void;
+  aside?: PipelineStage;
+}) {
+  const toneText: Record<PipelineStage['tone'], string> = {
+    neutral: 'text-ink',
+    pending: 'text-warning',
+    good: 'text-success',
+    info: 'text-brand-strong',
+  };
+  const stageButton = (st: PipelineStage, extra = '') => {
+    const active = activeKey === st.key;
+    return (
+      <button
+        type="button"
+        aria-pressed={active}
+        onClick={() => onSelect(active ? null : st.key)}
+        className={`relative h-full w-full text-left px-5 py-4 cursor-pointer transition-colors ${
+          active ? 'bg-brand-soft' : 'hover:bg-surface-subtle'
+        } ${extra}`}
+      >
+        <span className="block text-xs text-ink-muted">{st.label}</span>
+        <span className={`block mt-1 text-[30px] leading-9 font-semibold ${st.count > 0 ? toneText[st.tone] : 'text-ink-subtle'}`}>
+          {st.count}
+        </span>
+        <span className="block mt-0.5 text-2xs text-ink-subtle">{st.hint}</span>
+        {active && <span className="absolute left-0 right-0 bottom-0 h-0.5 bg-brand" aria-hidden="true" />}
+      </button>
+    );
+  };
+  return (
+    <section aria-label={label} className="bg-white border border-line-soft rounded-lg overflow-hidden flex flex-col md:flex-row">
+      <ol className="flex-1 grid grid-cols-2 md:grid-cols-4">
+        {stages.map((st, i) => (
+          <li key={st.key} className="relative border-b md:border-b-0 border-line-soft">
+            {stageButton(st)}
+            {i < stages.length - 1 && (
+              <ChevronRight
+                aria-hidden="true"
+                className="hidden md:block absolute -right-2.5 top-1/2 -translate-y-1/2 z-10 w-5 h-5 p-0.5 rounded-full bg-white border border-line-soft text-ink-subtle"
+              />
+            )}
+          </li>
+        ))}
+      </ol>
+      {aside && (
+        <div className="md:w-48 border-t md:border-t-0 md:border-l border-line-soft bg-surface-subtle">
+          {stageButton(aside)}
+        </div>
+      )}
+    </section>
   );
 }

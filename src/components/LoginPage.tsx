@@ -125,7 +125,7 @@ export function LoginPage({ accounts = SYSTEM_ACCOUNTS, onLogin }: LoginPageProp
           <div className="w-7 h-7 rounded-md bg-brand text-white flex items-center justify-center">
             <Building2 className="w-4 h-4" />
           </div>
-          <span className="text-xs font-bold uppercase tracking-wider text-ink">
+          <span className="text-xs font-bold text-ink">
             Purchasing &amp; Inventory System
           </span>
         </div>
@@ -138,7 +138,7 @@ export function LoginPage({ accounts = SYSTEM_ACCOUNTS, onLogin }: LoginPageProp
       <main className="flex-1 flex items-center justify-center p-4">
         <div className="w-full max-w-md bg-white border border-[#dce2ec] rounded-xl shadow-lg p-6 space-y-5">
           <div>
-            <div className="text-2xs font-bold uppercase tracking-wider text-brand-strong mb-1">
+            <div className="text-2xs font-bold text-brand-strong mb-1">
               Purchasing &amp; Inventory System
             </div>
             <h1 className="text-lg font-bold text-ink">
@@ -208,7 +208,7 @@ export function LoginPage({ accounts = SYSTEM_ACCOUNTS, onLogin }: LoginPageProp
       </main>
 
       {/* Footer */}
-      <footer className="bg-[#dfe3e8] border-t border-line px-4 py-1.5 text-2xs text-slate-600 flex items-center justify-between">
+      <footer className="bg-[#dfe3e8] border-t border-line px-4 py-1.5 text-2xs text-ink-muted flex items-center justify-between">
         <span>Purchasing &amp; Inventory System</span>
         <span className="font-mono">RBAC Enabled</span>
       </footer>

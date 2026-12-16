@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
-  ArrowRight,
   ArrowUpDown,
   Calendar,
   CheckCircle2,
@@ -40,7 +39,7 @@ import {
   AttachmentUploader,
   AttachmentViewerModal,
   EmptyState,
-  KpiCard,
+  PipelineStrip,
   PaginationBar,
   StatusBadge,
   SummaryReportModal,
@@ -70,14 +69,14 @@ const PR_COL_DEFAULTS: Record<string, number> = {
 const PR_COL_KEYS = Object.keys(PR_COL_DEFAULTS);
 
 const PR_REG_COL_DEFAULTS: Record<string, number> = {
-  prNo: 135,
-  date: 125,
-  project: 155,
-  requestor: 145,
+  prNo: 125,
+  date: 110,
+  project: 140,
+  requestor: 130,
   items: 95,
-  amount: 125,
-  status: 145,
-  action: 235,
+  amount: 100,
+  status: 130,
+  action: 265,
 };
 const PR_REG_COL_KEYS = Object.keys(PR_REG_COL_DEFAULTS);
 
@@ -218,7 +217,7 @@ export function PrModule({
     pr.items.reduce((sum, it) => sum + it.requestedQty * getLineUnitPrice(it), 0);
 
   // Summary counts from actual PRs
-  const totalPrCount = prs.length;
+
   const pendingApprovalCount = prs.filter((p) => p.status === 'Pending Approval').length;
   const draftCount = prs.filter((p) => p.status === 'Draft').length;
   const approvedCount = prs.filter(
@@ -307,7 +306,7 @@ export function PrModule({
   };
 
   const th = (key: string, label: string, extra = '') => (
-    <th className={`relative px-2.5 py-2 font-medium border-r border-slate-200 ${extra}`}>
+    <th className={`relative px-2.5 py-2 font-medium border-r border-line ${extra}`}>
       <div className="truncate">{label}</div>
       <ColumnResizer onMouseDown={cols.startResize(key)} />
     </th>
@@ -635,7 +634,7 @@ export function PrModule({
     <div className="space-y-5">
       {/* Alerts */}
       {errorMsg && (
-        <div className="bg-rose-50 border border-rose-200 text-rose-700 px-4 py-2.5 rounded-xl text-xs font-medium flex items-center justify-between gap-2 shadow-2xs">
+        <div className="bg-danger-soft border border-danger-line text-danger px-4 py-2.5 rounded-xl text-xs font-medium flex items-center justify-between gap-2 shadow-2xs">
           <div className="flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 shrink-0" />
             <span>{errorMsg}</span>
@@ -643,14 +642,14 @@ export function PrModule({
           <button
             type="button"
             onClick={() => setErrorMsg(null)}
-            className="text-rose-500 hover:text-rose-700 text-xs font-semibold cursor-pointer"
+            className="text-danger hover:text-danger text-xs font-semibold cursor-pointer"
           >
             Dismiss
           </button>
         </div>
       )}
       {successMsg && (
-        <div className="bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-xl text-xs font-medium flex items-center gap-2 shadow-2xs">
+        <div className="bg-success-soft border border-success-line text-success px-4 py-2.5 rounded-xl text-xs font-medium flex items-center gap-2 shadow-2xs">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{successMsg}</span>
         </div>
@@ -662,10 +661,10 @@ export function PrModule({
           <p className="text-xs text-ink-muted flex flex-wrap items-center gap-x-2 gap-y-1">
             <span
               className={`font-medium ${
-                pendingRequestCount >= maxPendingRequests ? 'text-danger' : 'text-brand'
+                pendingRequestCount >= maxPendingRequests ? 'text-danger' : 'text-ink-muted'
               }`}
             >
-              Pending Quota: {pendingRequestCount} / {maxPendingRequests}
+              {pendingRequestCount} of {maxPendingRequests} open requests used
             </span>
           </p>
         </div>
@@ -678,7 +677,7 @@ export function PrModule({
                 setViewMode('list');
                 setErrorMsg(null);
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-lg text-xs font-medium shadow-2xs cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-surface-sunken text-ink border border-line rounded-md text-xs font-medium cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" /> Back to Requisitions
             </button>
@@ -686,23 +685,23 @@ export function PrModule({
           <button
             type="button"
             onClick={() => setShowSummary(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-lg text-xs font-medium shadow-2xs cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-surface-sunken text-ink border border-line rounded-md text-xs font-medium cursor-pointer"
           >
-            <FileBarChart2 className="w-3.5 h-3.5 text-slate-500" /> Summary Report
+            <FileBarChart2 className="w-3.5 h-3.5 text-ink-subtle" /> Summary report
           </button>
           <button
             type="button"
             onClick={() => handleExtractPrExcel()}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 text-emerald-700 border border-slate-200 rounded-lg text-xs font-medium shadow-2xs cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-surface-sunken text-ink border border-line rounded-md text-xs font-medium cursor-pointer"
             title="Extract current PR draft to Excel"
           >
-            <Download className="w-3.5 h-3.5" /> Extract Excel
+            <Download className="w-3.5 h-3.5 text-ink-subtle" /> Export to Excel
           </button>
           <label
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-lg text-xs font-medium shadow-2xs cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-surface-sunken text-ink border border-line rounded-md text-xs font-medium cursor-pointer"
             title="Upload edited PR Excel (.xlsx/.csv)"
           >
-            <Upload className="w-3.5 h-3.5 text-emerald-600" /> Upload Excel
+            <Upload className="w-3.5 h-3.5 text-ink-subtle" /> Import from Excel
             <input type="file" accept=".csv,.xlsx,.xls" onChange={handleActivityUpload} className="hidden" />
           </label>
           {viewMode !== 'create' && (
@@ -712,9 +711,9 @@ export function PrModule({
                 setViewMode('create');
                 setErrorMsg(null);
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-brand hover:bg-brand-strong text-white rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-brand hover:bg-brand-strong text-white rounded-md text-xs font-semibold transition-colors cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5" /> Create New PR
+              <Plus className="w-3.5 h-3.5" /> New requisition
             </button>
           )}
         </div>
@@ -723,60 +722,29 @@ export function PrModule({
       {/* ================= VIEW 1: REQUISITION MANAGEMENT ================= */}
       {viewMode === 'list' && (
         <>
-          {/* 4 Summary Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-            <KpiCard
-              label="Total Requisitions"
-              value={totalPrCount}
-              subtext={`${convertedCount} converted to PO`}
-              icon={<ClipboardList className="w-4 h-4" />}
-              accent="blue"
-              onClick={() => {
-                setStatusFilter('ALL');
-                setCurrentPage(1);
-              }}
-            />
-            <KpiCard
-              label="Pending Approval"
-              value={pendingApprovalCount}
-              subtext={`${draftCount} saved as draft`}
-              icon={<Clock className="w-4 h-4" />}
-              accent="amber"
-              onClick={() => {
-                setStatusFilter('Pending Approval');
-                setCurrentPage(1);
-              }}
-            />
-            <KpiCard
-              label="Approved"
-              value={approvedCount}
-              subtext="Ready for PO or converted"
-              icon={<CheckCircle2 className="w-4 h-4" />}
-              accent="emerald"
-              onClick={() => {
-                setStatusFilter('APPROVED_ALL');
-                setCurrentPage(1);
-              }}
-            />
-            <KpiCard
-              label="Rejected"
-              value={rejectedCount}
-              subtext="Returned for revision"
-              icon={<XCircle className="w-4 h-4" />}
-              accent="rose"
-              onClick={() => {
-                setStatusFilter('Rejected');
-                setCurrentPage(1);
-              }}
-            />
-          </div>
+          {/* Procurement pipeline: the requisition lifecycle as a clickable sequence */}
+          <PipelineStrip
+            label="Requisitions by stage"
+            activeKey={statusFilter === 'ALL' ? null : statusFilter}
+            onSelect={(key) => {
+              setStatusFilter(key ?? 'ALL');
+              setCurrentPage(1);
+            }}
+            stages={[
+              { key: 'Draft', label: 'Draft', count: draftCount, hint: 'Not yet submitted', tone: 'neutral' },
+              { key: 'Pending Approval', label: 'Awaiting approval', count: pendingApprovalCount, hint: 'With the requisition approver', tone: 'pending' },
+              { key: 'Approved', label: 'Approved', count: approvedCount - convertedCount, hint: 'Ready to order', tone: 'good' },
+              { key: 'Converted to PO', label: 'On a purchase order', count: convertedCount, hint: 'Fully ordered', tone: 'info' },
+            ]}
+            aside={{ key: 'Rejected', label: 'Returned', count: rejectedCount, hint: 'Sent back for changes', tone: 'pending' }}
+          />
 
           {/* Search & Filters Card */}
-          <div className="bg-white border border-slate-200/80 rounded-xl shadow-2xs overflow-hidden">
-            <div className="px-4 py-3 bg-slate-50/70 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
+          <div className="bg-white border border-line-soft rounded-lg overflow-hidden">
+            <div className="px-4 py-3 border-b border-line-soft flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
                 <div className="relative w-full sm:w-64">
-                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                  <Search className="w-3.5 h-3.5 text-ink-subtle absolute left-2.5 top-1/2 -translate-y-1/2" />
                   <input
                     value={searchQuery}
                     onChange={(e) => {
@@ -784,19 +752,19 @@ export function PrModule({
                       setCurrentPage(1);
                     }}
                     placeholder="Search PR, Ref, PQTO, requestor, item..."
-                    className="w-full h-8 pl-8 pr-2.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                    className="w-full h-8 pl-8 pr-2.5 text-xs bg-white border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
                   />
                 </div>
 
                 <div className="inline-flex items-center gap-1.5">
-                  <Filter className="w-3.5 h-3.5 text-slate-400 hidden sm:block" />
+                  <Filter className="w-3.5 h-3.5 text-ink-subtle hidden sm:block" />
                   <select
                     value={statusFilter}
                     onChange={(e) => {
                       setStatusFilter(e.target.value);
                       setCurrentPage(1);
                     }}
-                    className="h-8 px-2.5 text-xs bg-white border border-slate-200 rounded-lg text-slate-700"
+                    className="h-8 px-2.5 text-xs bg-white border border-line rounded-lg text-ink"
                   >
                     <option value="ALL">All Statuses</option>
                     <option value="Draft">Draft</option>
@@ -814,7 +782,7 @@ export function PrModule({
                     setProjectFilter(e.target.value);
                     setCurrentPage(1);
                   }}
-                  className="h-8 px-2.5 text-xs bg-white border border-slate-200 rounded-lg text-slate-700"
+                  className="h-8 px-2.5 text-xs bg-white border border-line rounded-lg text-ink"
                 >
                   <option value="ALL">All Projects</option>
                   {uniqueProjects.map((proj) => (
@@ -825,14 +793,14 @@ export function PrModule({
                 </select>
 
                 <div className="inline-flex items-center gap-1.5">
-                  <Calendar className="w-3.5 h-3.5 text-slate-400 hidden sm:block" />
+                  <Calendar className="w-3.5 h-3.5 text-ink-subtle hidden sm:block" />
                   <select
                     value={dateFilter}
                     onChange={(e) => {
                       setDateFilter(e.target.value as typeof dateFilter);
                       setCurrentPage(1);
                     }}
-                    className="h-8 px-2.5 text-xs bg-white border border-slate-200 rounded-lg text-slate-700"
+                    className="h-8 px-2.5 text-xs bg-white border border-line rounded-lg text-ink"
                   >
                     <option value="ALL">All Dates</option>
                     <option value="TODAY">Today</option>
@@ -853,17 +821,17 @@ export function PrModule({
                       setDateFilter('ALL');
                       setCurrentPage(1);
                     }}
-                    className="text-2xs font-medium text-blue-600 hover:underline cursor-pointer"
+                    className="text-2xs font-medium text-brand hover:underline cursor-pointer"
                   >
-                    Clear Filters
+                    Clear filters
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={regCols.resetWidths}
-                  className="text-2xs font-medium text-slate-500 hover:text-slate-800 cursor-pointer"
+                  className="text-2xs font-medium text-ink-muted hover:text-ink cursor-pointer"
                 >
-                  Reset Columns
+                  Reset columns
                 </button>
               </div>
             </div>
@@ -872,16 +840,16 @@ export function PrModule({
             {pagedPrs.length === 0 ? (
               <div className="py-8 px-4">
                 <EmptyState
-                  icon={<ClipboardList className="w-5 h-5 text-slate-400" />}
+                  icon={<ClipboardList className="w-5 h-5 text-ink-subtle" />}
                   title="No purchase requisitions found"
                   description="Try adjusting your search or filter criteria, or create a new PR."
                   action={
                     <button
                       type="button"
                       onClick={() => setViewMode('create')}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand hover:bg-brand-strong text-white rounded-lg text-xs font-semibold cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand hover:bg-brand-strong text-white rounded-md text-xs font-semibold cursor-pointer"
                     >
-                      <Plus className="w-3.5 h-3.5" /> Create New PR
+                      <Plus className="w-3.5 h-3.5" /> New requisition
                     </button>
                   }
                 />
@@ -986,7 +954,7 @@ export function PrModule({
                               onClick={() => onNavigateToPo(pr.prNo)}
                               className="h-9 px-3 inline-flex items-center justify-center gap-1 bg-brand text-white rounded-lg text-xs font-semibold cursor-pointer"
                             >
-                              To PO <ArrowRight className="w-3.5 h-3.5" />
+                              To PO
                             </button>
                           )}
                         </div>
@@ -1003,7 +971,7 @@ export function PrModule({
                 >
                   <colgroup>{regCols.colEls(PR_REG_COL_KEYS)}</colgroup>
                   <thead>
-                    <tr className="bg-slate-50/60 border-b border-slate-200 text-slate-500">
+                    <tr className="bg-surface-subtle/60 border-b border-line text-ink-muted">
                       {(
                         [
                           ['prNo', 'prNo', 'PR Number'],
@@ -1017,15 +985,15 @@ export function PrModule({
                       ).map(([colKey, field, lbl]) => (
                         <th
                           key={colKey}
-                          className="relative px-3 py-2.5 font-medium border-r border-slate-200/70"
+                          className="relative px-3 py-2.5 font-medium border-r border-line/70"
                         >
                           <button
                             type="button"
                             onClick={() => toggleSort(field)}
-                            className="inline-flex items-center gap-1 hover:text-slate-800 cursor-pointer truncate max-w-full"
+                            className="inline-flex items-center gap-1 hover:text-ink cursor-pointer truncate max-w-full"
                           >
                             <span>{lbl}</span>
-                            <ArrowUpDown className="w-3 h-3 text-slate-400 shrink-0" />
+                            <ArrowUpDown className="w-3 h-3 text-ink-subtle shrink-0" />
                           </button>
                           <ColumnResizer onMouseDown={regCols.startResize(colKey)} />
                         </th>
@@ -1033,66 +1001,66 @@ export function PrModule({
                       <th className="px-3 py-2.5 font-medium text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-line-soft">
                     {pagedPrs.map((pr) => {
                       const totalQty = pr.items.reduce((s, it) => s + it.requestedQty, 0);
                       const estAmount = getPrEstimatedAmount(pr);
                       return (
-                        <tr key={pr.id} className="hover:bg-slate-50/70 transition-colors">
-                          <td className="px-3 py-2.5 border-r border-slate-100">
+                        <tr key={pr.id} className="hover:bg-surface-subtle/70 transition-colors">
+                          <td className="px-3 py-2.5 border-r border-line-soft">
                             <div className="flex items-center gap-1.5">
                               <button
                                 type="button"
                                 onClick={() => openPrDetail(pr)}
-                                className="font-mono font-semibold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer"
+                                className="font-mono font-semibold text-brand hover:text-brand-strong hover:underline cursor-pointer"
                               >
                                 {pr.prNo}
                               </button>
                             </div>
-                            <div className="text-2xs font-mono text-slate-400 mt-0.5 truncate">
+                            <div className="text-2xs font-mono text-ink-subtle mt-0.5 truncate">
                               {pr.refDocNo}
                             </div>
                           </td>
-                          <td className="px-3 py-2.5 font-mono text-slate-600 tabular-nums border-r border-slate-100">
+                          <td className="px-3 py-2.5 font-mono text-ink-muted tabular-nums border-r border-line-soft">
                             {pr.createdAt}
                           </td>
-                          <td className="px-3 py-2.5 border-r border-slate-100">
-                            <div className="font-medium text-slate-800 truncate">{pr.jobNo}</div>
-                            <div className="text-2xs font-mono text-slate-400 truncate">
+                          <td className="px-3 py-2.5 border-r border-line-soft">
+                            <div className="font-medium text-ink truncate">{pr.jobNo}</div>
+                            <div className="text-2xs font-mono text-ink-subtle truncate">
                               <TxnLink docNo={pr.pqtoNo} />
                             </div>
                           </td>
-                          <td className="px-3 py-2.5 text-slate-700 truncate border-r border-slate-100">
+                          <td className="px-3 py-2.5 text-ink truncate border-r border-line-soft">
                             {pr.applicant}
                           </td>
-                          <td className="px-3 py-2.5 border-r border-slate-100 tabular-nums">
-                            <span className="font-semibold text-slate-800">{pr.items.length}</span>{' '}
-                            <span className="text-slate-400">({totalQty} qty)</span>
+                          <td className="px-3 py-2.5 border-r border-line-soft tabular-nums">
+                            <span className="font-semibold text-ink">{pr.items.length}</span>{' '}
+                            <span className="text-ink-subtle">({totalQty} qty)</span>
                           </td>
-                          <td className="px-3 py-2.5 font-mono font-medium text-slate-800 tabular-nums border-r border-slate-100">
+                          <td className="px-3 py-2.5 font-mono font-medium text-ink tabular-nums border-r border-line-soft">
                             {estAmount > 0 ? `₱${estAmount.toLocaleString()}` : '—'}
                           </td>
-                          <td className="px-3 py-2.5 border-r border-slate-100">
+                          <td className="px-3 py-2.5 border-r border-line-soft">
                             <StatusBadge status={pr.status} />
                           </td>
                           <td className="px-3 py-2.5 text-right">
-                            <div className="inline-flex flex-wrap items-center justify-end gap-1">
+                            <div className="inline-flex items-center justify-end gap-1 whitespace-nowrap">
                               <button
                                 type="button"
                                 onClick={() => openPrDetail(pr)}
-                                className="inline-flex items-center gap-1 px-2 py-1 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-md text-2xs font-medium cursor-pointer"
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white hover:bg-surface-sunken text-ink border border-line rounded-md text-2xs font-medium cursor-pointer"
                                 title="View PR Details & Timeline"
                               >
-                                <Eye className="w-3 h-3" /> Details
+                                View
                               </button>
                               {PR_EDITABLE_STATUSES.includes(pr.status) && (
                                 <button
                                   type="button"
                                   onClick={() => setEditingPrId(pr.id)}
-                                  className="inline-flex items-center gap-1 px-2 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-md text-2xs font-medium cursor-pointer"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white hover:bg-surface-sunken text-ink border border-line rounded-md text-2xs font-medium cursor-pointer"
                                   title="Edit or add items to this PR"
                                 >
-                                  <Plus className="w-3 h-3" /> Edit
+                                  Edit
                                 </button>
                               )}
                               {pr.status === 'Draft' && (
@@ -1100,7 +1068,7 @@ export function PrModule({
                                   <button
                                     type="button"
                                     onClick={() => handleSubmitDraftPr(pr)}
-                                    className="inline-flex items-center gap-1 px-2 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-md text-2xs font-medium cursor-pointer"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-brand hover:bg-brand-strong text-white rounded-md text-2xs font-semibold cursor-pointer"
                                     title="Submit draft for approval"
                                   >
                                     <Send className="w-3 h-3" /> Submit
@@ -1108,7 +1076,7 @@ export function PrModule({
                                   <button
                                     type="button"
                                     onClick={() => handleDeleteDraftPr(pr)}
-                                    className="p-1 text-slate-400 hover:text-rose-600 rounded-md cursor-pointer"
+                                    className="p-1.5 text-ink-subtle hover:text-danger hover:bg-danger-soft rounded-md cursor-pointer"
                                     title="Delete draft PR"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
@@ -1120,7 +1088,7 @@ export function PrModule({
                                   <button
                                     type="button"
                                     onClick={() => onApprovePr(pr.id)}
-                                    className="px-2 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-md text-2xs font-medium cursor-pointer"
+                                    className="px-2.5 py-1.5 bg-success hover:opacity-90 text-white rounded-md text-2xs font-semibold cursor-pointer"
                                   >
                                     Approve
                                   </button>
@@ -1131,7 +1099,7 @@ export function PrModule({
                                       setRejectComment('');
                                       setRejectError(null);
                                     }}
-                                    className="px-2 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-md text-2xs font-medium cursor-pointer"
+                                    className="px-2.5 py-1.5 bg-white hover:bg-danger-soft text-danger border border-danger-line rounded-md text-2xs font-medium cursor-pointer"
                                   >
                                     Reject
                                   </button>
@@ -1141,9 +1109,9 @@ export function PrModule({
                                 <button
                                   type="button"
                                   onClick={() => onNavigateToPo(pr.prNo)}
-                                  className="inline-flex items-center gap-1 px-2 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-md text-2xs font-medium cursor-pointer"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white hover:bg-brand-soft text-brand border border-brand rounded-md text-2xs font-semibold cursor-pointer"
                                 >
-                                  To PO <ArrowRight className="w-3 h-3" />
+                                  Create PO
                                 </button>
                               )}
                             </div>
@@ -1171,31 +1139,31 @@ export function PrModule({
       {viewMode === 'create' && (
         <div className="space-y-4">
           {/* SECTION A — GENERAL INFORMATION */}
-          <div className="bg-white border border-slate-200/80 rounded-xl shadow-2xs overflow-hidden">
-            <div className="px-4 py-3 bg-slate-50/70 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
+          <div className="bg-white border border-line-soft rounded-lg overflow-hidden">
+            <div className="px-4 py-3 bg-surface-subtle/70 border-b border-line/80 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-slate-900">
+                <span className="text-xs font-semibold text-ink">
                   Section A — General Information
                 </span>
                 {activePqto?.boqNo && (
-                  <span className="text-2xs font-mono font-medium px-2 py-0.5 rounded-md border bg-white text-slate-700 border-slate-200">
+                  <span className="text-2xs font-mono font-medium px-2 py-0.5 rounded-md border bg-white text-ink border-line">
                     BOQ: {activePqto.boqNo}
                   </span>
                 )}
               </div>
-              <span className="text-2xs text-slate-500">
+              <span className="text-2xs text-ink-muted">
                 Linked to Project Quantity Take-Off (PQTO)
               </span>
             </div>
             <div className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
               <div>
-                <label className="block text-2xs font-medium text-slate-600 mb-1">
+                <label className="block text-2xs font-medium text-ink-muted mb-1">
                   Linked PQTO
                 </label>
                 <select
                   value={selectedPqtoNo}
                   onChange={(e) => setSelectedPqtoNo(e.target.value)}
-                  className="w-full h-8 text-xs border border-slate-200 rounded-lg px-2.5 bg-white"
+                  className="w-full h-8 text-xs border border-line rounded-lg px-2.5 bg-white"
                 >
                   {pqtos.map((p) => (
                     <option key={p.id} value={p.pqtoNo}>
@@ -1205,18 +1173,18 @@ export function PrModule({
                 </select>
               </div>
               <div>
-                <label className="block text-2xs font-medium text-slate-600 mb-1">
-                  Reference Document No. {config.refDocNo && <span className="text-rose-600">*</span>}
+                <label className="block text-2xs font-medium text-ink-muted mb-1">
+                  Reference Document No. {config.refDocNo && <span className="text-danger">*</span>}
                 </label>
                 <input
                   value={refDocNo}
                   readOnly
-                  className="w-full h-8 text-xs border border-slate-200 rounded-lg px-2.5 bg-slate-50 text-slate-600 font-mono cursor-not-allowed"
+                  className="w-full h-8 text-xs border border-line rounded-lg px-2.5 bg-surface-subtle text-ink-muted font-mono cursor-not-allowed"
                 />
               </div>
               <div>
-                <label className="block text-2xs font-medium text-slate-600 mb-1">
-                  Project / Job No. <span className="text-rose-600">*</span>
+                <label className="block text-2xs font-medium text-ink-muted mb-1">
+                  Project / Job No. <span className="text-danger">*</span>
                 </label>
                 <LiveTypeAhead
                   value={jobNo}
@@ -1233,7 +1201,7 @@ export function PrModule({
                 />
               </div>
               <div>
-                <label className="block text-2xs font-medium text-slate-600 mb-1">
+                <label className="block text-2xs font-medium text-ink-muted mb-1">
                   SP Name / Cost Code
                 </label>
                 <LiveTypeAhead
@@ -1251,72 +1219,72 @@ export function PrModule({
                 />
               </div>
               <div>
-                <label className="block text-2xs font-medium text-slate-600 mb-1">
+                <label className="block text-2xs font-medium text-ink-muted mb-1">
                   Requestor
                 </label>
                 <input
                   value={requesterName}
                   readOnly
-                  className="w-full h-8 text-xs border border-slate-200 rounded-lg px-2.5 bg-slate-50 text-slate-600 cursor-not-allowed"
+                  className="w-full h-8 text-xs border border-line rounded-lg px-2.5 bg-surface-subtle text-ink-muted cursor-not-allowed"
                 />
               </div>
               <div>
-                <label className="block text-2xs font-medium text-slate-600 mb-1">
+                <label className="block text-2xs font-medium text-ink-muted mb-1">
                   Request Date
                 </label>
                 <input
                   value={new Date().toISOString().slice(0, 10)}
                   readOnly
-                  className="w-full h-8 text-xs border border-slate-200 rounded-lg px-2.5 bg-slate-50 text-slate-600 font-mono cursor-not-allowed"
+                  className="w-full h-8 text-xs border border-line rounded-lg px-2.5 bg-surface-subtle text-ink-muted font-mono cursor-not-allowed"
                 />
               </div>
               <div>
-                <label className="block text-2xs font-medium text-slate-600 mb-1">
+                <label className="block text-2xs font-medium text-ink-muted mb-1">
                   Required Date
                 </label>
                 <input
                   type="date"
                   value={requiredDate}
                   onChange={(e) => setRequiredDate(e.target.value)}
-                  className="w-full h-8 text-xs border border-slate-200 rounded-lg px-2.5 bg-white"
+                  className="w-full h-8 text-xs border border-line rounded-lg px-2.5 bg-white"
                 />
               </div>
               <div>
-                <label className="block text-2xs font-medium text-slate-600 mb-1">
+                <label className="block text-2xs font-medium text-ink-muted mb-1">
                   Purpose
                 </label>
                 <input
                   value={purpose}
                   onChange={(e) => setPurpose(e.target.value)}
                   placeholder="e.g., Phase 2 pump room piping"
-                  className="w-full h-8 text-xs border border-slate-200 rounded-lg px-2.5 bg-white"
+                  className="w-full h-8 text-xs border border-line rounded-lg px-2.5 bg-white"
                 />
               </div>
               <div className="sm:col-span-2 lg:col-span-4">
-                <label className="block text-2xs font-medium text-slate-600 mb-1">
+                <label className="block text-2xs font-medium text-ink-muted mb-1">
                   Remarks
                 </label>
                 <input
                   value={remarks}
                   onChange={(e) => setRemarks(e.target.value)}
                   placeholder="Optional delivery instructions or engineering notes..."
-                  className="w-full h-8 text-xs border border-slate-200 rounded-lg px-2.5 bg-white"
+                  className="w-full h-8 text-xs border border-line rounded-lg px-2.5 bg-white"
                 />
               </div>
             </div>
           </div>
 
           {/* SECTION B — MATERIAL REQUESTS */}
-          <div className="bg-white border border-slate-200/80 rounded-xl shadow-2xs overflow-hidden">
-            <div className="px-4 py-3 bg-slate-50/70 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-slate-900">
+          <div className="bg-white border border-line-soft rounded-lg overflow-hidden">
+            <div className="px-4 py-3 bg-surface-subtle/70 border-b border-line/80 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-ink">
                 Section B — Material Requests ({draftItems.length} line{draftItems.length === 1 ? '' : 's'})
               </span>
               <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
                   onClick={addNewItemNotInBoq}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-slate-50 text-blue-600 border border-slate-200 rounded-lg text-2xs font-medium cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-surface-subtle text-brand border border-line rounded-lg text-2xs font-medium cursor-pointer"
                 >
                   <FilePlus2 className="w-3.5 h-3.5" /> + New Item (Non-BOQ)
                 </button>
@@ -1324,18 +1292,18 @@ export function PrModule({
             </div>
 
             {/* PQTO Lookup Picker */}
-            <div className="px-4 py-2.5 bg-blue-50/40 border-b border-slate-200/80">
+            <div className="px-4 py-2.5 bg-brand-soft/40 border-b border-line/80">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                <span className="text-2xs font-semibold text-blue-800">
+                <span className="text-2xs font-semibold text-brand-strong">
                   PQTO Lookup ({selectedPqtoNo}): Click an item to add
                 </span>
                 <div className="relative w-full sm:w-64">
-                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                  <Search className="w-3.5 h-3.5 text-ink-subtle absolute left-2.5 top-1/2 -translate-y-1/2" />
                   <input
                     value={pqtoSearch}
                     onChange={(e) => setPqtoSearch(e.target.value)}
                     placeholder="Search item code or description..."
-                    className="w-full h-7 pl-8 pr-2.5 text-2xs border border-slate-200 rounded-lg bg-white"
+                    className="w-full h-7 pl-8 pr-2.5 text-2xs border border-line rounded-lg bg-white"
                   />
                 </div>
               </div>
@@ -1355,16 +1323,16 @@ export function PrModule({
                       }
                       className={`inline-flex items-center gap-1 px-2.5 py-1 border rounded-md text-2xs cursor-pointer transition-colors ${
                         fullyOrdered
-                          ? 'bg-slate-50 border-slate-200 text-slate-400 hover:bg-slate-100'
-                          : 'bg-white hover:bg-blue-50 border-slate-200 text-slate-800'
+                          ? 'bg-surface-subtle border-line text-ink-subtle hover:bg-surface-sunken'
+                          : 'bg-white hover:bg-brand-soft border-line text-ink'
                       }`}
                     >
-                      <Plus className={`w-3 h-3 ${fullyOrdered ? 'text-slate-400' : 'text-blue-600'}`} />
+                      <Plus className={`w-3 h-3 ${fullyOrdered ? 'text-ink-subtle' : 'text-brand'}`} />
                       <span className="font-mono font-semibold">{it.itemCode}</span>
                       {fullyOrdered ? (
-                        <span className="text-slate-400">(Fully Ordered — use WD)</span>
+                        <span className="text-ink-subtle">(Fully Ordered — use WD)</span>
                       ) : (
-                        <span className="text-slate-500">
+                        <span className="text-ink-muted">
                           ({rem} {it.pqtoUom})
                         </span>
                       )}
@@ -1467,7 +1435,7 @@ export function PrModule({
               >
                 <colgroup>{cols.colEls(PR_COL_KEYS)}</colgroup>
                 <thead>
-                  <tr className="bg-slate-50/60 border-b border-slate-200 text-slate-500">
+                  <tr className="bg-surface-subtle/60 border-b border-line text-ink-muted">
                     {th('code', 'Material Code')}
                     {th('desc', 'Material Description')}
                     {th('loc', 'Assigned Location')}
@@ -1480,17 +1448,17 @@ export function PrModule({
                     <th className="px-2 py-2 font-medium text-center">Remove</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-line-soft">
                   {draftItems.map((it) => {
                     const exceeds = !it.isNewItem && it.requestedQty > it.pqtoQty;
                     const unitPrice = getLineUnitPrice(it);
                     const subtotal = (Number(it.requestedQty) || 0) * unitPrice;
                     return (
-                      <tr key={it.id} className={exceeds ? 'bg-rose-50/70' : 'hover:bg-slate-50/50'}>
-                        <td className="px-2.5 py-2 font-mono font-medium border-r border-slate-100 align-top truncate">
+                      <tr key={it.id} className={exceeds ? 'bg-danger-soft/70' : 'hover:bg-surface-subtle/50'}>
+                        <td className="px-2.5 py-2 font-mono font-medium border-r border-line-soft align-top truncate">
                           {it.itemCode}
                         </td>
-                        <td className="p-0 excel-cell border-r border-slate-100 align-top">
+                        <td className="p-0 excel-cell border-r border-line-soft align-top">
                           <AutoGrowTextarea
                             minRows={2}
                             value={it.description}
@@ -1503,7 +1471,7 @@ export function PrModule({
                             className="px-2.5 py-1.5 bg-transparent text-xs focus:outline-none whitespace-pre-wrap break-words"
                           />
                         </td>
-                        <td className="p-0 excel-cell border-r border-slate-100">
+                        <td className="p-0 excel-cell border-r border-line-soft">
                           <input
                             value={it.assignedLocation}
                             onChange={(e) =>
@@ -1516,10 +1484,10 @@ export function PrModule({
                             className="w-full px-2.5 py-1.5 bg-transparent text-xs focus:outline-none"
                           />
                         </td>
-                        <td className="px-2.5 py-2 text-right font-mono tabular-nums text-slate-500 border-r border-slate-100">
+                        <td className="px-2.5 py-2 text-right font-mono tabular-nums text-ink-muted border-r border-line-soft">
                           {it.isNewItem ? '—' : it.pqtoQty}
                         </td>
-                        <td className="p-0 excel-cell border-r border-slate-100">
+                        <td className="p-0 excel-cell border-r border-line-soft">
                           <input
                             type="number"
                             value={it.requestedQty}
@@ -1535,8 +1503,8 @@ export function PrModule({
                             className="w-full block px-2.5 py-1.5 bg-transparent text-right font-semibold font-mono tabular-nums text-xs focus:outline-none"
                           />
                         </td>
-                        <td className="px-2.5 py-2 border-r border-slate-100">{it.uom}</td>
-                        <td className="p-0 excel-cell border-r border-slate-100">
+                        <td className="px-2.5 py-2 border-r border-line-soft">{it.uom}</td>
+                        <td className="p-0 excel-cell border-r border-line-soft">
                           <input
                             type="number"
                             min={0}
@@ -1553,27 +1521,27 @@ export function PrModule({
                             className="w-full block px-2.5 py-1.5 bg-transparent text-right font-mono tabular-nums text-xs focus:outline-none"
                           />
                         </td>
-                        <td className="px-2.5 py-2 text-right font-mono font-medium tabular-nums text-slate-800 border-r border-slate-100">
+                        <td className="px-2.5 py-2 text-right font-mono font-medium tabular-nums text-ink border-r border-line-soft">
                           ₱{subtotal.toLocaleString()}
                         </td>
-                        <td className="px-2.5 py-2 text-2xs border-r border-slate-100">
+                        <td className="px-2.5 py-2 text-2xs border-r border-line-soft">
                           {it.isNewItem ? (
-                            <span className="font-semibold text-blue-600">New Item (Approval Req)</span>
+                            <span className="font-semibold text-brand">New Item (Approval Req)</span>
                           ) : exceeds ? (
-                            <span className="font-semibold text-rose-600">
+                            <span className="font-semibold text-danger">
                               {it.pqtoQty === 0
                                 ? `Budget exhausted${config.blockExceedPqto ? ' (Blocked)' : ' (Warn)'}`
                                 : `Exceeds budget (${config.blockExceedPqto ? 'Blocked' : 'Warn'})`}
                             </span>
                           ) : (
-                            <span className="text-emerald-700 font-medium">OK</span>
+                            <span className="text-success font-medium">OK</span>
                           )}
                         </td>
                         <td className="px-2 py-2 text-center">
                           <button
                             type="button"
                             onClick={() => setDraftItems((prev) => prev.filter((r) => r.id !== it.id))}
-                            className="text-slate-400 hover:text-rose-600 cursor-pointer"
+                            className="text-ink-subtle hover:text-danger cursor-pointer"
                             title="Remove row"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -1586,7 +1554,7 @@ export function PrModule({
               </table>
             </div>
 
-            <div className="p-4 border-t border-slate-200/80">
+            <div className="p-4 border-t border-line/80">
               <AttachmentUploader
                 attachments={attachments}
                 required={config.attachments}
@@ -1597,31 +1565,31 @@ export function PrModule({
           </div>
 
           {/* SECTION C — SUMMARY & SECTION D — ACTIONS */}
-          <div className="bg-white border border-slate-200/80 rounded-xl shadow-2xs p-4 flex flex-wrap items-center justify-between gap-4">
+          <div className="bg-white border border-line/80 rounded-xl shadow-2xs p-4 flex flex-wrap items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-6">
               <div>
-                <div className="text-2xs font-medium uppercase tracking-wider text-slate-500">
+                <div className="text-2xs font-medium text-ink-muted">
                   Total Items
                 </div>
-                <div className="text-lg font-semibold text-slate-900 font-mono tabular-nums">
+                <div className="text-lg font-semibold text-ink font-mono tabular-nums">
                   {draftItems.length}
                 </div>
               </div>
-              <div className="h-8 w-px bg-slate-200 hidden sm:block" />
+              <div className="h-8 w-px bg-line-soft hidden sm:block" />
               <div>
-                <div className="text-2xs font-medium uppercase tracking-wider text-slate-500">
+                <div className="text-2xs font-medium text-ink-muted">
                   Total Quantity
                 </div>
-                <div className="text-lg font-semibold text-slate-900 font-mono tabular-nums">
+                <div className="text-lg font-semibold text-ink font-mono tabular-nums">
                   {draftTotalQty.toLocaleString()}
                 </div>
               </div>
-              <div className="h-8 w-px bg-slate-200 hidden sm:block" />
+              <div className="h-8 w-px bg-line-soft hidden sm:block" />
               <div>
-                <div className="text-2xs font-medium uppercase tracking-wider text-slate-500">
+                <div className="text-2xs font-medium text-ink-muted">
                   Estimated Amount
                 </div>
-                <div className="text-lg font-semibold text-emerald-700 font-mono tabular-nums">
+                <div className="text-lg font-semibold text-success font-mono tabular-nums">
                   ₱{draftEstimatedAmount.toLocaleString()}
                 </div>
               </div>
@@ -1634,21 +1602,21 @@ export function PrModule({
                   setViewMode('list');
                   setErrorMsg(null);
                 }}
-                className="px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-lg text-xs font-medium cursor-pointer"
+                className="px-3.5 py-2 bg-white hover:bg-surface-subtle text-ink border border-line rounded-lg text-xs font-medium cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={() => handleCreatePr(true)}
-                className="px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 rounded-lg text-xs font-semibold cursor-pointer"
+                className="px-3.5 py-2 bg-white hover:bg-surface-subtle text-ink border border-line rounded-lg text-xs font-semibold cursor-pointer"
               >
                 Save Draft
               </button>
               <button
                 type="button"
                 onClick={() => handleCreatePr(false)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 bg-brand hover:bg-brand-strong text-white rounded-lg text-xs font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-brand hover:bg-brand-strong text-white rounded-md text-xs font-semibold cursor-pointer"
               >
                 <Copy className="w-3.5 h-3.5" /> Submit Requisition
               </button>
@@ -1671,27 +1639,27 @@ export function PrModule({
       {viewMode === 'detail' && detailPr && (
         <div className="space-y-4">
           {/* Top Summary Header Card */}
-          <div className="bg-white border border-slate-200/80 rounded-xl shadow-2xs p-5">
-            <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-slate-100">
+          <div className="bg-white border border-line/80 rounded-xl shadow-2xs p-5">
+            <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-line-soft">
               <div>
                 <div className="flex items-center gap-2.5 flex-wrap">
-                  <h2 className="text-base font-semibold font-mono text-slate-900">
+                  <h2 className="text-base font-semibold font-mono text-ink">
                     {detailPr.prNo}
                   </h2>
                   <StatusBadge status={detailPr.status} />
                   {detailPr.requiresBoqApproval && (
-                    <span className="px-2 py-0.5 rounded-full text-2xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                    <span className="px-2 py-0.5 rounded-full text-2xs font-semibold bg-warning-soft text-warning border border-warning-line">
                       Includes Non-BOQ Item
                     </span>
                   )}
                 </div>
-                <p className="mt-1 text-xs text-slate-500">
-                  Ref: <span className="font-mono text-slate-700">{detailPr.refDocNo}</span> • PQTO:{' '}
+                <p className="mt-1 text-xs text-ink-muted">
+                  Ref: <span className="font-mono text-ink">{detailPr.refDocNo}</span> • PQTO:{' '}
                   <TxnLink docNo={detailPr.pqtoNo} className="font-mono" />
                   {detailPr.boqNo && (
                     <>
                       {' '}
-                      • BOQ: <span className="font-mono text-slate-700">{detailPr.boqNo}</span>
+                      • BOQ: <span className="font-mono text-ink">{detailPr.boqNo}</span>
                     </>
                   )}
                 </p>
@@ -1702,7 +1670,7 @@ export function PrModule({
                 <button
                   type="button"
                   onClick={() => handleExtractPrExcel(detailPr)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 text-emerald-700 border border-slate-200 rounded-lg text-xs font-medium cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-surface-subtle text-success border border-line rounded-lg text-xs font-medium cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" /> Export Excel
                 </button>
@@ -1710,7 +1678,7 @@ export function PrModule({
                   <button
                     type="button"
                     onClick={() => setEditingPrId(detailPr.id)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg text-xs font-medium cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand-soft hover:bg-brand-soft text-brand border border-brand-line rounded-lg text-xs font-medium cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" /> Edit / Add Items
                   </button>
@@ -1719,7 +1687,7 @@ export function PrModule({
                   <button
                     type="button"
                     onClick={() => handleSubmitDraftPr(detailPr)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand hover:bg-brand-strong text-white rounded-lg text-xs font-semibold cursor-pointer"
                   >
                     <Send className="w-3.5 h-3.5" /> Submit Requisition
                   </button>
@@ -1729,7 +1697,7 @@ export function PrModule({
                     <button
                       type="button"
                       onClick={() => onApprovePr(detailPr.id)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-success hover:bg-success text-white rounded-lg text-xs font-semibold cursor-pointer"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5" /> Approve
                     </button>
@@ -1740,7 +1708,7 @@ export function PrModule({
                         setRejectComment('');
                         setRejectError(null);
                       }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-semibold cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-danger hover:bg-danger text-white rounded-lg text-xs font-semibold cursor-pointer"
                     >
                       <XCircle className="w-3.5 h-3.5" /> Reject
                     </button>
@@ -1750,9 +1718,9 @@ export function PrModule({
                   <button
                     type="button"
                     onClick={() => onNavigateToPo(detailPr.prNo)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand hover:bg-brand-strong text-white rounded-lg text-xs font-semibold cursor-pointer"
                   >
-                    Convert to PO <ArrowRight className="w-3.5 h-3.5" />
+                    Convert to PO
                   </button>
                 )}
               </div>
@@ -1760,33 +1728,33 @@ export function PrModule({
 
             <div className="pt-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 text-xs">
               <div>
-                <div className="text-2xs text-slate-500">Project / Job No.</div>
-                <div className="font-semibold text-slate-900 mt-0.5">{detailPr.jobNo}</div>
+                <div className="text-2xs text-ink-muted">Project / Job No.</div>
+                <div className="font-semibold text-ink mt-0.5">{detailPr.jobNo}</div>
               </div>
               <div>
-                <div className="text-2xs text-slate-500">Requestor</div>
-                <div className="font-medium text-slate-900 mt-0.5 flex items-center gap-1">
-                  <User className="w-3 h-3 text-slate-400" />
+                <div className="text-2xs text-ink-muted">Requestor</div>
+                <div className="font-medium text-ink mt-0.5 flex items-center gap-1">
+                  <User className="w-3 h-3 text-ink-subtle" />
                   {detailPr.applicant}
                 </div>
               </div>
               <div>
-                <div className="text-2xs text-slate-500">Request Date</div>
-                <div className="font-mono text-slate-800 mt-0.5">{detailPr.createdAt}</div>
+                <div className="text-2xs text-ink-muted">Request Date</div>
+                <div className="font-mono text-ink mt-0.5">{detailPr.createdAt}</div>
               </div>
               <div>
-                <div className="text-2xs text-slate-500">Required Date</div>
-                <div className="font-mono text-slate-800 mt-0.5">{detailPr.requiredDate || '—'}</div>
+                <div className="text-2xs text-ink-muted">Required Date</div>
+                <div className="font-mono text-ink mt-0.5">{detailPr.requiredDate || '—'}</div>
               </div>
               <div>
-                <div className="text-2xs text-slate-500">Total Quantity</div>
-                <div className="font-mono font-semibold text-slate-900 mt-0.5 tabular-nums">
+                <div className="text-2xs text-ink-muted">Total Quantity</div>
+                <div className="font-mono font-semibold text-ink mt-0.5 tabular-nums">
                   {detailPr.items.reduce((s, i) => s + i.requestedQty, 0).toLocaleString()}
                 </div>
               </div>
               <div>
-                <div className="text-2xs text-slate-500">Estimated Amount</div>
-                <div className="font-mono font-semibold text-emerald-700 mt-0.5 tabular-nums">
+                <div className="text-2xs text-ink-muted">Estimated Amount</div>
+                <div className="font-mono font-semibold text-success mt-0.5 tabular-nums">
                   {getPrEstimatedAmount(detailPr) > 0
                     ? `₱${getPrEstimatedAmount(detailPr).toLocaleString()}`
                     : '—'}
@@ -1795,17 +1763,17 @@ export function PrModule({
             </div>
 
             {(detailPr.purpose || detailPr.remarks) && (
-              <div className="mt-4 pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div className="mt-4 pt-3 border-t border-line-soft grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 {detailPr.purpose && (
                   <div>
-                    <span className="text-2xs font-medium text-slate-500">Purpose: </span>
-                    <span className="text-slate-800">{detailPr.purpose}</span>
+                    <span className="text-2xs font-medium text-ink-muted">Purpose: </span>
+                    <span className="text-ink">{detailPr.purpose}</span>
                   </div>
                 )}
                 {detailPr.remarks && (
                   <div>
-                    <span className="text-2xs font-medium text-slate-500">Remarks: </span>
-                    <span className="text-slate-800">{detailPr.remarks}</span>
+                    <span className="text-2xs font-medium text-ink-muted">Remarks: </span>
+                    <span className="text-ink">{detailPr.remarks}</span>
                   </div>
                 )}
               </div>
@@ -1813,10 +1781,10 @@ export function PrModule({
           </div>
 
           {/* Material Breakdown */}
-          <div className="bg-white border border-slate-200/80 rounded-xl shadow-2xs overflow-hidden">
-            <div className="px-4 py-3 bg-slate-50/70 border-b border-slate-200/80 flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-900 flex items-center gap-1.5">
-                <Package className="w-3.5 h-3.5 text-blue-600" /> Material Breakdown ({detailPr.items.length} items)
+          <div className="bg-white border border-line-soft rounded-lg overflow-hidden">
+            <div className="px-4 py-3 bg-surface-subtle/70 border-b border-line/80 flex items-center justify-between">
+              <span className="text-xs font-semibold text-ink flex items-center gap-1.5">
+                <Package className="w-3.5 h-3.5 text-brand" /> Material Breakdown ({detailPr.items.length} items)
               </span>
               <AttachmentCellButton
                 attachments={detailPr.attachments}
@@ -1828,7 +1796,7 @@ export function PrModule({
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-slate-50/50 border-b border-slate-200 text-slate-500">
+                  <tr className="bg-surface-subtle/50 border-b border-line text-ink-muted">
                     <th className="px-4 py-2.5 font-medium">Material Code</th>
                     <th className="px-4 py-2.5 font-medium">Description</th>
                     <th className="px-4 py-2.5 font-medium">Assigned Location</th>
@@ -1839,28 +1807,28 @@ export function PrModule({
                     <th className="px-4 py-2.5 font-medium text-right">Subtotal</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-line-soft">
                   {detailPr.items.map((it) => {
                     const price = getLineUnitPrice(it);
                     const sub = it.requestedQty * price;
                     return (
-                      <tr key={it.id} className="hover:bg-slate-50/70">
-                        <td className="px-4 py-2.5 font-mono font-semibold text-slate-900">
+                      <tr key={it.id} className="hover:bg-surface-subtle/70">
+                        <td className="px-4 py-2.5 font-mono font-semibold text-ink">
                           {it.itemCode}
                         </td>
-                        <td className="px-4 py-2.5 text-slate-700">{it.description}</td>
-                        <td className="px-4 py-2.5 text-slate-600">{it.assignedLocation}</td>
-                        <td className="px-4 py-2.5 text-right font-mono tabular-nums text-slate-500">
+                        <td className="px-4 py-2.5 text-ink">{it.description}</td>
+                        <td className="px-4 py-2.5 text-ink-muted">{it.assignedLocation}</td>
+                        <td className="px-4 py-2.5 text-right font-mono tabular-nums text-ink-muted">
                           {it.isNewItem ? '—' : it.pqtoQty}
                         </td>
-                        <td className="px-4 py-2.5 text-right font-mono font-semibold tabular-nums text-slate-900">
+                        <td className="px-4 py-2.5 text-right font-mono font-semibold tabular-nums text-ink">
                           {it.requestedQty}
                         </td>
-                        <td className="px-4 py-2.5 text-slate-600">{it.uom}</td>
-                        <td className="px-4 py-2.5 text-right font-mono tabular-nums text-slate-600">
+                        <td className="px-4 py-2.5 text-ink-muted">{it.uom}</td>
+                        <td className="px-4 py-2.5 text-right font-mono tabular-nums text-ink-muted">
                           {price > 0 ? `₱${price.toLocaleString()}` : '—'}
                         </td>
-                        <td className="px-4 py-2.5 text-right font-mono font-semibold tabular-nums text-slate-900">
+                        <td className="px-4 py-2.5 text-right font-mono font-semibold tabular-nums text-ink">
                           {sub > 0 ? `₱${sub.toLocaleString()}` : '—'}
                         </td>
                       </tr>
@@ -1874,19 +1842,19 @@ export function PrModule({
           {/* Related Purchase Orders + Approval Timeline */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
             {/* Related POs */}
-            <div className="bg-white border border-slate-200/80 rounded-xl shadow-2xs overflow-hidden">
-              <div className="px-4 py-3 bg-slate-50/70 border-b border-slate-200/80 flex items-center justify-between">
-                <span className="text-xs font-semibold text-slate-900 flex items-center gap-1.5">
-                  <ShoppingCart className="w-3.5 h-3.5 text-blue-600" /> Related Purchase Orders
+            <div className="bg-white border border-line-soft rounded-lg overflow-hidden">
+              <div className="px-4 py-3 bg-surface-subtle/70 border-b border-line/80 flex items-center justify-between">
+                <span className="text-xs font-semibold text-ink flex items-center gap-1.5">
+                  <ShoppingCart className="w-3.5 h-3.5 text-brand" /> Related Purchase Orders
                 </span>
-                <span className="text-2xs font-mono text-slate-500">
+                <span className="text-2xs font-mono text-ink-muted">
                   {detailRelatedPos.length} linked
                 </span>
               </div>
               {detailRelatedPos.length === 0 ? (
                 <div className="p-6">
                   <EmptyState
-                    icon={<ShoppingCart className="w-5 h-5 text-slate-400" />}
+                    icon={<ShoppingCart className="w-5 h-5 text-ink-subtle" />}
                     title="No purchase orders yet"
                     description={
                       detailPr.status === 'Approved'
@@ -1896,7 +1864,7 @@ export function PrModule({
                   />
                 </div>
               ) : (
-                <div className="divide-y divide-slate-100">
+                <div className="divide-y divide-line-soft">
                   {detailRelatedPos.map((po) => {
                     const poTotal = po.items.reduce((s, i) => s + i.poQty * i.unitPrice, 0);
                     return (
@@ -1906,11 +1874,11 @@ export function PrModule({
                             <TxnLink docNo={po.poNo} className="font-mono font-semibold" />
                             <StatusBadge status={po.status} />
                           </div>
-                          <div className="text-2xs text-slate-500 mt-0.5">
+                          <div className="text-2xs text-ink-muted mt-0.5">
                             {po.vendor} • {po.createdAt}
                           </div>
                         </div>
-                        <div className="font-mono font-semibold text-slate-900 tabular-nums">
+                        <div className="font-mono font-semibold text-ink tabular-nums">
                           ₱{poTotal.toLocaleString()}
                         </div>
                       </div>
@@ -1921,23 +1889,23 @@ export function PrModule({
             </div>
 
             {/* Visual Approval Timeline */}
-            <div className="bg-white border border-slate-200/80 rounded-xl shadow-2xs overflow-hidden">
-              <div className="px-4 py-3 bg-slate-50/70 border-b border-slate-200/80 flex items-center justify-between">
-                <span className="text-xs font-semibold text-slate-900 flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5 text-blue-600" /> Approval Timeline &amp; History
+            <div className="bg-white border border-line-soft rounded-lg overflow-hidden">
+              <div className="px-4 py-3 bg-surface-subtle/70 border-b border-line/80 flex items-center justify-between">
+                <span className="text-xs font-semibold text-ink flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-brand" /> Approval Timeline &amp; History
                 </span>
               </div>
               <div className="p-4">
-                <ol className="relative border-l border-slate-200 ml-2.5 space-y-5">
+                <ol className="relative border-l border-line ml-2.5 space-y-5">
                   {/* Stage 1: Created */}
                   <li className="ml-5">
-                    <span className="absolute -left-2.5 flex items-center justify-center w-5 h-5 rounded-full bg-emerald-100 ring-4 ring-white">
-                      <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                    <span className="absolute -left-2.5 flex items-center justify-center w-5 h-5 rounded-full bg-success-soft ring-4 ring-white">
+                      <CheckCircle2 className="w-3 h-3 text-success" />
                     </span>
-                    <div className="text-xs font-semibold text-slate-900">
+                    <div className="text-xs font-semibold text-ink">
                       1. Requisition Created
                     </div>
-                    <div className="text-2xs text-slate-500 mt-0.5">
+                    <div className="text-2xs text-ink-muted mt-0.5">
                       {detailPr.applicant} • <span className="font-mono">{detailPr.createdAt}</span>
                     </div>
                   </li>
@@ -1947,27 +1915,27 @@ export function PrModule({
                     <span
                       className={`absolute -left-2.5 flex items-center justify-center w-5 h-5 rounded-full ring-4 ring-white ${
                         detailPr.status === 'Approved' || detailPr.status === 'Converted to PO'
-                          ? 'bg-emerald-100'
+                          ? 'bg-success-soft'
                           : detailPr.status === 'Rejected'
-                          ? 'bg-rose-100'
+                          ? 'bg-danger-soft'
                           : detailPr.status === 'Pending Approval'
-                          ? 'bg-amber-100'
-                          : 'bg-slate-100'
+                          ? 'bg-warning-soft'
+                          : 'bg-surface-sunken'
                       }`}
                     >
                       {detailPr.status === 'Approved' || detailPr.status === 'Converted to PO' ? (
-                        <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                        <CheckCircle2 className="w-3 h-3 text-success" />
                       ) : detailPr.status === 'Rejected' ? (
-                        <XCircle className="w-3 h-3 text-rose-600" />
+                        <XCircle className="w-3 h-3 text-danger" />
                       ) : (
-                        <Clock className="w-3 h-3 text-amber-600" />
+                        <Clock className="w-3 h-3 text-warning" />
                       )}
                     </span>
-                    <div className="text-xs font-semibold text-slate-900">
+                    <div className="text-xs font-semibold text-ink">
                       2. REQ Approver Review
                     </div>
-                    <div className="text-2xs text-slate-500 mt-0.5">
-                      Status: <span className="font-medium text-slate-700">{detailPr.status}</span>
+                    <div className="text-2xs text-ink-muted mt-0.5">
+                      Status: <span className="font-medium text-ink">{detailPr.status}</span>
                     </div>
                   </li>
 
@@ -1976,22 +1944,22 @@ export function PrModule({
                     <span
                       className={`absolute -left-2.5 flex items-center justify-center w-5 h-5 rounded-full ring-4 ring-white ${
                         detailRelatedPos.length > 0 || detailPr.status === 'Converted to PO'
-                          ? 'bg-emerald-100'
-                          : 'bg-slate-100'
+                          ? 'bg-success-soft'
+                          : 'bg-surface-sunken'
                       }`}
                     >
                       <ShoppingCart
                         className={`w-3 h-3 ${
                           detailRelatedPos.length > 0 || detailPr.status === 'Converted to PO'
-                            ? 'text-emerald-600'
-                            : 'text-slate-400'
+                            ? 'text-success'
+                            : 'text-ink-subtle'
                         }`}
                       />
                     </span>
-                    <div className="text-xs font-semibold text-slate-900">
+                    <div className="text-xs font-semibold text-ink">
                       3. Purchase Order Conversion
                     </div>
-                    <div className="text-2xs text-slate-500 mt-0.5">
+                    <div className="text-2xs text-ink-muted mt-0.5">
                       {detailRelatedPos.length > 0
                         ? `${detailRelatedPos.map((p) => p.poNo).join(', ')} generated`
                         : 'Awaiting PO creation'}
@@ -2000,17 +1968,17 @@ export function PrModule({
                 </ol>
 
                 {detailLogs.length > 0 && (
-                  <div className="mt-5 pt-4 border-t border-slate-100 space-y-2">
-                    <div className="text-2xs font-semibold uppercase tracking-wider text-slate-400">
+                  <div className="mt-5 pt-4 border-t border-line-soft space-y-2">
+                    <div className="text-2xs font-semibold text-ink-subtle">
                       Audit Events
                     </div>
                     {detailLogs.slice(0, 6).map((l) => (
-                      <div key={l.id} className="text-2xs bg-slate-50 rounded-lg px-3 py-2 border border-slate-100">
+                      <div key={l.id} className="text-2xs bg-surface-subtle rounded-lg px-3 py-2 border border-line-soft">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold text-slate-800">{l.action}</span>
-                          <span className="font-mono text-slate-400">{l.timestamp}</span>
+                          <span className="font-semibold text-ink">{l.action}</span>
+                          <span className="font-mono text-ink-subtle">{l.timestamp}</span>
                         </div>
-                        <div className="text-slate-600 mt-0.5">
+                        <div className="text-ink-muted mt-0.5">
                           {l.adminOrUser} — {l.comments}
                         </div>
                       </div>
@@ -2099,17 +2067,17 @@ export function PrModule({
 
       {rejectTargetPr && (
         <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-200 rounded-xl shadow-xl w-full max-w-md overflow-hidden">
-            <div className="px-4 py-3 bg-slate-900 text-white text-xs font-semibold uppercase tracking-wide flex items-center justify-between">
+          <div className="bg-white border border-line rounded-xl shadow-xl w-full max-w-md overflow-hidden">
+            <div className="px-4 py-3 bg-slate-900 text-white text-xs font-semibold flex items-center justify-between">
               <span>Reject PR — {rejectTargetPr.prNo}</span>
             </div>
             <div className="p-4 space-y-3 text-xs">
               {rejectError && (
-                <div className="px-3 py-2 bg-rose-50 border border-rose-200 text-rose-700 rounded-lg font-medium">
+                <div className="px-3 py-2 bg-danger-soft border border-danger-line text-danger rounded-lg font-medium">
                   {rejectError}
                 </div>
               )}
-              <p className="text-slate-600">
+              <p className="text-ink-muted">
                 Provide a reason for rejecting <strong>{rejectTargetPr.prNo}</strong> (requested by{' '}
                 <strong>{rejectTargetPr.applicant}</strong>):
               </p>
@@ -2118,13 +2086,13 @@ export function PrModule({
                 value={rejectComment}
                 onChange={(e) => setRejectComment(e.target.value)}
                 placeholder="Enter rejection reason (required)..."
-                className="w-full p-2.5 border border-slate-200 rounded-lg text-xs"
+                className="w-full p-2.5 border border-line rounded-lg text-xs"
               />
-              <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+              <div className="flex justify-end gap-2 pt-2 border-t border-line-soft">
                 <button
                   type="button"
                   onClick={() => setRejectTargetPr(null)}
-                  className="px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg font-medium cursor-pointer"
+                  className="px-3 py-1.5 bg-white hover:bg-surface-subtle border border-line rounded-lg font-medium cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -2147,7 +2115,7 @@ export function PrModule({
                     }
                     setRejectTargetPr(null);
                   }}
-                  className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg font-semibold cursor-pointer"
+                  className="px-3 py-1.5 bg-danger hover:bg-danger text-white rounded-lg font-semibold cursor-pointer"
                 >
                   Confirm Reject
                 </button>

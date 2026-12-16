@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createElement } from 'react';
+import { widthOverrides } from './columnWidthStore';
 
 /**
  * Adjustable (drag-to-resize) table columns.
@@ -12,8 +13,9 @@ import { createElement } from 'react';
  *
  * Widths are saved per table in localStorage so each user keeps their layout.
  */
-// v2: widths re-based for the 13px type scale (Phase 3); older saved layouts were sized for 11px text.
-const STORAGE_PREFIX = 'erp_colwidths_v2_';
+// v3: only user-resized columns are saved, so changed defaults reach every browser.
+// (v1/v2 stored full snapshots sized for the old 11px text.)
+const STORAGE_PREFIX = 'erp_colwidths_v3_';
 const MIN_WIDTH = 40;
 
 export function useColumnWidths(tableKey: string, defaults: Record<string, number>) {
@@ -30,10 +32,13 @@ export function useColumnWidths(tableKey: string, defaults: Record<string, numbe
 
   useEffect(() => {
     try {
-      localStorage.setItem(storageKey, JSON.stringify(widths));
+      const overrides = widthOverrides(widths, defaults);
+      if (Object.keys(overrides).length > 0) localStorage.setItem(storageKey, JSON.stringify(overrides));
+      else localStorage.removeItem(storageKey);
     } catch {
       // ignore storage errors
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storageKey, widths]);
 
   useEffect(() => {

@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import {
   AlertTriangle,
-  ArrowRight,
   CheckCircle2,
   FileBarChart2,
   Plus,
@@ -41,13 +40,13 @@ const PO_LINE_KEYS = Object.keys(PO_LINE_DEFAULTS);
 
 const PO_REG_DEFAULTS: Record<string, number> = {
   poNo: 120,
-  prNo: 120,
-  ref: 160,
-  vendor: 200,
+  prNo: 125,
+  ref: 150,
+  vendor: 155,
   files: 75,
-  status: 145,
-  comments: 190,
-  action: 250,
+  status: 150,
+  comments: 95,
+  action: 230,
 };
 const PO_REG_KEYS = Object.keys(PO_REG_DEFAULTS);
 
@@ -244,7 +243,7 @@ export function PoModule({
           onClick={() => setShowSummary(true)}
           className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-white hover:bg-surface-sunken text-ink border border-line text-xs font-medium rounded-md cursor-pointer"
         >
-          <FileBarChart2 className="w-3.5 h-3.5 text-ink-muted" /> Summary Report
+          <FileBarChart2 className="w-3.5 h-3.5 text-ink-muted" /> Summary report
         </button>
         <button
           onClick={() => setPrintPo(searchablePos[0] || pos[0] || null)}
@@ -252,7 +251,7 @@ export function PoModule({
           className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-white hover:bg-surface-sunken text-ink border border-line text-xs font-medium rounded-md cursor-pointer disabled:opacity-50"
           title="Print Official PO PDF Report"
         >
-          <Printer className="w-3.5 h-3.5 text-ink-muted" /> Print PO (PDF)
+          <Printer className="w-3.5 h-3.5 text-ink-muted" /> Print PO
         </button>
         {!showEntry && (
           <button
@@ -265,7 +264,7 @@ export function PoModule({
       </div>
 
       {showEntry && (
-      <div className="bg-white border border-line rounded-md">
+      <div className="bg-white border border-line rounded-lg">
         <div className="px-3 py-2 bg-surface-sunken border-b border-line flex flex-wrap items-center justify-between gap-2">
           <span className="text-sm font-semibold text-ink">
             New purchase order
@@ -284,7 +283,7 @@ export function PoModule({
               onClick={handleCreatePo}
               className="px-3 py-1 bg-brand hover:bg-brand-strong text-white text-xs font-semibold rounded-md cursor-pointer"
             >
-              Generate PO
+              Create purchase order
             </button>
           </div>
         </div>
@@ -482,7 +481,7 @@ export function PoModule({
       )}
 
       {/* PO Register */}
-      <div className="bg-white border border-line rounded-md">
+      <div className="bg-white border border-line rounded-lg">
         <div className="px-3 py-2 bg-surface-sunken border-b border-line flex flex-wrap items-center justify-between gap-2">
           <span className="text-sm font-semibold text-ink">
             PO Register
@@ -530,7 +529,7 @@ export function PoModule({
                     onClick={() => setPrintPo(po)}
                     className="flex-1 min-w-[100px] h-9 inline-flex items-center justify-center gap-1.5 bg-white hover:bg-surface-sunken text-ink border border-line rounded-lg text-xs font-medium cursor-pointer"
                   >
-                    <Printer className="w-3.5 h-3.5 text-brand" /> Print / PDF
+                    <Printer className="w-3.5 h-3.5 text-brand" /> Print
                   </button>
                   {po.status === 'Pending Approval' && activeRole === 'PO Approver' && (
                     <>
@@ -560,7 +559,7 @@ export function PoModule({
                       onClick={() => onNavigateToReceiving(po.poNo)}
                       className="h-9 px-3 inline-flex items-center justify-center gap-1 bg-brand text-white rounded-lg text-xs font-semibold cursor-pointer"
                     >
-                      Receive <ArrowRight className="w-3.5 h-3.5" />
+                      Receive
                     </button>
                   )}
                 </div>
@@ -645,7 +644,7 @@ export function PoModule({
                       className="inline-flex items-center gap-1 px-2 py-0.5 bg-white hover:bg-line-soft text-ink border border-line rounded-md text-2xs font-semibold cursor-pointer"
                       title="Print Official PO Report or Save as PDF"
                     >
-                      <Printer className="w-3 h-3 text-brand" /> Print / PDF
+                      <Printer className="w-3 h-3 text-brand" /> Print
                     </button>
                     {po.status === 'Pending Approval' && (
                       activeRole === 'PO Approver' ? (
@@ -679,7 +678,7 @@ export function PoModule({
                           onClick={() => onNavigateToReceiving(po.poNo)}
                           className="inline-flex items-center gap-1 px-2 py-0.5 bg-brand hover:bg-brand-strong text-white rounded-md text-2xs font-semibold cursor-pointer"
                         >
-                          Receive <ArrowRight className="w-3 h-3" />
+                          Receive
                         </button>
                       ) : (
                         <span className="text-2xs text-success font-medium">
@@ -698,7 +697,7 @@ export function PoModule({
       {rejectTargetPo && (
         <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
           <div className="bg-white rounded-md shadow-xl border border-ink-subtle w-full max-w-md overflow-hidden">
-            <div className="px-4 py-2.5 bg-ink text-white text-xs font-bold uppercase tracking-wide">
+            <div className="px-4 py-2.5 bg-ink text-white text-xs font-bold">
               REJECT {rejectTargetPo.poNo} — Return to Applicant ({rejectTargetPo.applicant})
             </div>
             <div className="p-4 space-y-3">

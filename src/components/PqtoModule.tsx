@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   AlertTriangle,
-  ArrowRight,
   CheckCircle2,
   Download,
   FilePen,
@@ -337,7 +336,7 @@ export function PqtoModule({
               onClick={() => setShowAddItem((v) => !v)}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-surface-sunken text-ink text-xs font-medium rounded-lg border border-line cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5 text-brand" /> Add Item
+              <Plus className="w-3.5 h-3.5 text-brand" /> Add item
             </button>
             <button
               type="button"
@@ -351,7 +350,7 @@ export function PqtoModule({
               className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-surface-sunken text-ink text-xs font-medium rounded-lg border border-line cursor-pointer"
               title="Upload the edited batch extract — you will see a preview before anything changes"
             >
-              <Upload className="w-3.5 h-3.5 text-success" /> Re-upload Edited
+              <Upload className="w-3.5 h-3.5 text-success" /> Import edited file
               <input type="file" accept=".xlsx,.xls,.csv" onChange={handleReupload} className="hidden" />
             </label>
             <button
@@ -359,7 +358,7 @@ export function PqtoModule({
               onClick={() => onNavigateToPr(activePqto.pqtoNo)}
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-brand hover:bg-brand-strong text-white text-xs font-semibold rounded-lg cursor-pointer"
             >
-              Create PR <ArrowRight className="w-3.5 h-3.5" />
+              Create requisition
             </button>
           </div>
         )}
@@ -420,7 +419,7 @@ export function PqtoModule({
                 onClick={() => setSelectedLines(needsActionLines.map((it) => it.boqItemId))}
                 className="text-xs font-medium text-brand hover:underline cursor-pointer whitespace-nowrap"
               >
-                Select Left-Behind ({needsActionLines.length})
+                Select not yet requested ({needsActionLines.length})
               </button>
             )}
             <button
@@ -429,7 +428,7 @@ export function PqtoModule({
               className="inline-flex items-center gap-1 text-xs font-medium text-ink-muted hover:text-ink cursor-pointer whitespace-nowrap"
               title="Restore default column widths"
             >
-              <RotateCcw className="w-3.5 h-3.5" /> Reset Columns
+              <RotateCcw className="w-3.5 h-3.5" /> Reset columns
             </button>
           </div>
         </div>
@@ -615,7 +614,7 @@ export function PqtoModule({
                   <React.Fragment key={it.boqItemId}>
                     {showSection && (
                       <tr className="bg-[#fff4e5] border-t-2 border-[#f5c27a]">
-                        <td colSpan={PQTO_COL_KEYS.length} className="px-2.5 py-1.5 text-xs font-bold uppercase tracking-wide text-[#8a4b00]">
+                        <td colSpan={PQTO_COL_KEYS.length} className="px-2.5 py-1.5 text-xs font-bold text-[#8a4b00]">
                           <span className="inline-flex items-center gap-1.5">
                             <Heading className="w-3.5 h-3.5 text-[#b26a00]" /> {it.section}
                           </span>
@@ -697,10 +696,10 @@ export function PqtoModule({
         <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-2 sm:p-4">
           <div className="bg-white border border-ink-subtle rounded-md shadow-xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
             <div className="px-4 py-2.5 bg-ink text-white flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wide">
+              <span className="text-xs font-bold">
                 Re-upload preview — {activePqto.pqtoNo} ({uploadPreview.fileName})
               </span>
-              <button onClick={() => setUploadPreview(null)} className="p-1 text-slate-300 hover:text-white cursor-pointer">
+              <button onClick={() => setUploadPreview(null)} className="p-1 text-ink-subtle hover:text-white cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -713,7 +712,7 @@ export function PqtoModule({
                   { label: 'Skipped / errors', value: uploadPreview.preview.errors.length, cls: 'text-danger' },
                 ].map((c) => (
                   <div key={c.label} className="border border-line rounded-md p-2 bg-surface-subtle">
-                    <div className="text-2xs uppercase font-semibold text-ink-muted">{c.label}</div>
+                    <div className="text-2xs font-semibold text-ink-muted">{c.label}</div>
                     <div className={`text-lg font-bold ${c.cls}`}>{c.value}</div>
                   </div>
                 ))}

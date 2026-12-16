@@ -305,7 +305,7 @@ export function QuickTrackProvider({
                   <Layers className="w-4 h-4 text-brand shrink-0" />
                 )}
                 <div className="min-w-0">
-                  <div className="text-2xs font-bold uppercase tracking-wider text-ink-muted">
+                  <div className="text-2xs font-bold text-ink-muted">
                     {current.kind === 'item' ? 'Item Quick-Track' : 'Transaction Quick-Track'}
                   </div>
                   <div className="text-sm font-mono font-bold text-ink truncate">
@@ -467,7 +467,7 @@ function ItemInspector({
       {/* Warehouse Stock */}
       {stockMatches.length > 0 && (
         <div>
-          <div className="text-2xs font-bold uppercase tracking-wide text-ink-muted mb-1.5">
+          <div className="text-2xs font-bold text-ink-muted mb-1.5">
             Warehouse Stock ({stockMatches.length})
           </div>
           <div className="border border-line rounded-md overflow-hidden">
@@ -499,7 +499,7 @@ function ItemInspector({
 
       {/* Linked Transactions */}
       <div>
-        <div className="text-2xs font-bold uppercase tracking-wide text-ink-muted mb-1.5">
+        <div className="text-2xs font-bold text-ink-muted mb-1.5">
           Linked Transactions
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -770,7 +770,7 @@ function TxnInspector({
       {/* Connected Chain Links */}
       {linkedDocs.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-2xs font-bold uppercase tracking-wide text-ink-muted">
+          <span className="text-2xs font-bold text-ink-muted">
             Connected Docs:
           </span>
           {linkedDocs.map((ld, idx) => (
@@ -780,7 +780,7 @@ function TxnInspector({
               onClick={() => onSelectTxn(ld.docNo)}
               className="inline-flex items-center gap-1 px-2 py-0.5 bg-brand-soft hover:bg-[#d0e6ff] text-brand-strong border border-brand-line rounded-md text-2xs font-mono font-semibold cursor-pointer"
             >
-              <span className="text-2xs uppercase opacity-75">{ld.label}:</span>
+              <span className="text-2xs opacity-75">{ld.label}:</span>
               {ld.docNo}
               <ArrowRight className="w-3 h-3" />
             </button>
@@ -791,7 +791,7 @@ function TxnInspector({
       {/* Line Items */}
       {lineItems.length > 0 && (
         <div>
-          <div className="text-2xs font-bold uppercase tracking-wide text-ink-muted mb-1.5">
+          <div className="text-2xs font-bold text-ink-muted mb-1.5">
             Line Items ({lineItems.length}) — click any Item Code to inspect
           </div>
           <div className="border border-line rounded-md overflow-hidden">
@@ -830,7 +830,7 @@ function TxnInspector({
 
       {/* Audit Logs */}
       <div>
-        <div className="text-2xs font-bold uppercase tracking-wide text-ink-muted mb-1.5 flex items-center gap-1">
+        <div className="text-2xs font-bold text-ink-muted mb-1.5 flex items-center gap-1">
           <History className="w-3.5 h-3.5" /> Audit Trail ({relatedLogs.length})
         </div>
         {relatedLogs.length === 0 ? (

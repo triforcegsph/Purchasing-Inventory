@@ -223,7 +223,7 @@ export function WithdrawalModule({
           onClick={() => setShowSummary(true)}
           className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-white hover:bg-surface-sunken text-ink border border-line text-xs font-medium rounded-md cursor-pointer"
         >
-          <FileBarChart2 className="w-3.5 h-3.5 text-ink-muted" /> Summary Report
+          <FileBarChart2 className="w-3.5 h-3.5 text-ink-muted" /> Summary report
         </button>
         {!showEntry && (
           <button
@@ -236,7 +236,7 @@ export function WithdrawalModule({
       </div>
 
       {showEntry && (
-      <div className="bg-white border border-line rounded-md">
+      <div className="bg-white border border-line rounded-lg">
         <div className="px-3 py-2 bg-surface-sunken border-b border-line flex flex-wrap items-center justify-between gap-2">
           <span className="text-sm font-semibold text-ink">
             New withdrawal
@@ -258,14 +258,14 @@ export function WithdrawalModule({
               className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-surface-sunken text-ink border border-line text-xs font-medium rounded-md cursor-pointer"
               title="Print a Withdrawal Slip before submitting so it can be signed"
             >
-              <Printer className="w-3.5 h-3.5 text-ink-muted" /> Print Withdrawal Slip
+              <Printer className="w-3.5 h-3.5 text-ink-muted" /> Print withdrawal slip
             </button>
             <button
               onClick={handleWithdraw}
               className="inline-flex items-center gap-1 px-3 py-1 bg-brand hover:bg-brand-strong text-white text-xs font-semibold rounded-md cursor-pointer"
             >
               <PackageMinus className="w-3.5 h-3.5" />{' '}
-              {activeRole === 'Applicant/Requestor' ? 'Submit for Approval' : 'Process Withdrawal'}
+              {activeRole === 'Applicant/Requestor' ? 'Submit for approval' : 'Issue materials'}
             </button>
           </div>
         </div>
@@ -404,7 +404,7 @@ export function WithdrawalModule({
       )}
 
       {/* Withdrawal Register */}
-      <div className="bg-white border border-line rounded-md">
+      <div className="bg-white border border-line rounded-lg">
         <div className="px-3 py-2 bg-surface-sunken border-b border-line text-sm font-semibold text-ink">
           Withdrawal Register
         </div>
@@ -485,7 +485,7 @@ export function WithdrawalModule({
                       className="inline-flex items-center gap-1 px-2 py-0.5 bg-white hover:bg-line-soft text-ink border border-line rounded-md text-2xs font-semibold cursor-pointer"
                       title="Print Material Issuance Slip for Receiver Signature"
                     >
-                      <Printer className="w-3 h-3 text-brand" /> Print Slip
+                      <Printer className="w-3 h-3 text-brand" /> Print slip
                     </button>
                   </td>
                 </tr>

@@ -84,7 +84,7 @@ export function WorkflowTimeline({
                 </div>
                 <div className="w-14 shrink-0">
                   <label className="block text-2xs font-medium text-ink-muted mb-1">Steps:</label>
-                  <div className="h-8 px-2 flex items-center justify-center text-xs font-semibold text-ink bg-white border border-line rounded-md">
+                  <div className="h-8 px-2 flex items-center justify-center text-xs font-semibold text-ink bg-white border border-line rounded-lg">
                     {phase.routes.length}
                   </div>
                 </div>
@@ -105,7 +105,7 @@ export function WorkflowTimeline({
                     <button
                       type="button"
                       onClick={() => setConfirmDeletePhaseId(phase.id)}
-                      className="h-8 w-8 flex items-center justify-center text-ink-muted hover:text-danger bg-white border border-line rounded-md cursor-pointer shrink-0"
+                      className="h-8 w-8 flex items-center justify-center text-ink-muted hover:text-danger bg-white border border-line rounded-lg cursor-pointer shrink-0"
                       title="Remove phase"
                     >
                       <Trash2 className="w-3.5 h-3.5" />

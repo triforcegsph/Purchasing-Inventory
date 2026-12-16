@@ -385,7 +385,7 @@ export function UserManagerModule({
       )}
 
       {/* SunSystems User Manager Navigation Tabs */}
-      <div className="bg-white border border-line rounded-md p-2 flex flex-wrap items-center justify-between gap-2">
+      <div className="bg-white border border-line rounded-lg p-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
           {[
             { key: 'users', label: `Users (${accounts.length})`, icon: Users },
@@ -420,9 +420,9 @@ export function UserManagerModule({
       {activeTab === 'users' && (
         <>
           {showCreateUser && (
-          <form onSubmit={handleCreateUser} className="bg-white border border-line rounded-md">
+          <form onSubmit={handleCreateUser} className="bg-white border border-line rounded-lg">
             <div className="px-3 py-2 bg-surface-sunken border-b border-line flex items-center justify-between gap-2">
-              <span className="text-xs font-bold uppercase tracking-wide text-ink flex items-center gap-1.5">
+              <span className="text-xs font-bold text-ink flex items-center gap-1.5">
                 <UserPlus className="w-3.5 h-3.5 text-brand" />
                 Create User &amp; Assign Group / Access
               </span>
@@ -556,7 +556,7 @@ export function UserManagerModule({
           </form>
           )}
 
-          <div className="bg-white border border-line rounded-md">
+          <div className="bg-white border border-line rounded-lg">
             <div className="px-3 py-2 bg-surface-sunken border-b border-line flex items-center justify-between gap-2">
               <span className="text-sm font-semibold text-ink">
                 User Directory ({accounts.length} Accounts)
@@ -606,7 +606,7 @@ export function UserManagerModule({
                           <div className="font-semibold text-ink flex items-center gap-1.5">
                             <span>{acc.fullName}</span>
                             {isSuspended && (
-                              <span className="text-2xs px-1.5 py-0.2 bg-danger-soft text-danger border border-danger-line rounded-md font-bold uppercase">
+                              <span className="text-2xs px-1.5 py-0.2 bg-danger-soft text-danger border border-danger-line rounded-md font-bold">
                                 Suspended
                               </span>
                             )}
@@ -692,7 +692,7 @@ export function UserManagerModule({
                             className="w-full inline-flex items-center justify-center gap-1 px-2 py-0.5 bg-white hover:bg-line-soft border border-line rounded-md text-2xs font-semibold text-ink cursor-pointer"
                             title="Sync permissions with assigned Group"
                           >
-                            <RotateCcw className="w-3 h-3" /> Sync Group
+                            <RotateCcw className="w-3 h-3" /> Sync with group
                           </button>
                           <button
                             type="button"
@@ -708,7 +708,7 @@ export function UserManagerModule({
                             className="w-full inline-flex items-center justify-center gap-1 px-2 py-0.5 bg-white hover:bg-line-soft border border-line rounded-md text-2xs font-semibold text-ink cursor-pointer"
                             title="Generate a new temporary password"
                           >
-                            <KeyRound className="w-3 h-3" /> Reset PW
+                            <KeyRound className="w-3 h-3" /> Reset password
                           </button>
                           {!isProtected && (
                             <button
@@ -743,9 +743,9 @@ export function UserManagerModule({
       {/* ========================================================= */}
       {activeTab === 'groups' && (
         <>
-          <form onSubmit={handleCreateGroup} className="bg-white border border-line rounded-md">
+          <form onSubmit={handleCreateGroup} className="bg-white border border-line rounded-lg">
             <div className="px-3 py-2 bg-surface-sunken border-b border-line flex items-center justify-between gap-2">
-              <span className="text-xs font-bold uppercase tracking-wide text-ink flex items-center gap-1.5">
+              <span className="text-xs font-bold text-ink flex items-center gap-1.5">
                 <Layers className="w-3.5 h-3.5 text-brand" />
                 Create Security User Group
               </span>
@@ -850,7 +850,7 @@ export function UserManagerModule({
             </div>
           </form>
 
-          <div className="bg-white border border-line rounded-md">
+          <div className="bg-white border border-line rounded-lg">
             <div className="px-3 py-2 bg-surface-sunken border-b border-line text-sm font-semibold text-ink">
               Configured Security Groups ({groups.length})
             </div>
@@ -951,7 +951,7 @@ export function UserManagerModule({
       {/* TAB 3: SECURITY ACCESS MATRIX                             */}
       {/* ========================================================= */}
       {activeTab === 'matrix' && (
-        <div className="bg-white border border-line rounded-md">
+        <div className="bg-white border border-line rounded-lg">
           <div className="px-3 py-2 bg-surface-sunken border-b border-line text-sm font-semibold text-ink">
             Effective User Security Matrix (User &times; Module)
           </div>

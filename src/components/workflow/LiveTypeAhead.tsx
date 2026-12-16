@@ -313,7 +313,7 @@ function SuggestionList({
         grouped.map(([category, items]) => (
           <div key={category || 'default'}>
             {category && (
-              <div className="px-3 py-1 text-2xs font-bold uppercase tracking-wider text-ink-muted bg-surface-subtle border-y border-surface-sunken first:border-t-0">
+              <div className="px-3 py-1 text-2xs font-bold text-ink-muted bg-surface-subtle border-y border-surface-sunken first:border-t-0">
                 {category}
               </div>
             )}

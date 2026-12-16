@@ -10,6 +10,7 @@ import { getRemainingPoLines, prStatusAfterPo, resolvePoUnitPrice } from '../src
 import { canResetData, formatLocalTimestamp, formatLogActor, sortLogsNewestFirst } from '../src/utils/audit';
 import { generateTempPassword, hashPassword, migrateAccountPasswords, verifyPassword, withoutSecrets } from '../src/utils/passwords';
 import { SYSTEM_ACCOUNTS } from '../src/components/LoginPage';
+import { widthOverrides } from '../src/utils/columnWidthStore';
 
 let passed = 0;
 let failed = 0;
@@ -169,6 +170,15 @@ await test('temporary passwords are 12 chars from an unambiguous alphabet and va
   const b = generateTempPassword();
   assert(/^[A-HJ-NP-Za-km-z2-9]{12}$/.test(a), `format: ${a}`);
   assert(a !== b, 'random');
+});
+
+console.log('\n📋 Column widths');
+await test('only columns the user resized are saved, so new defaults still apply', () => {
+  const saved = widthOverrides({ a: 100, b: 250, c: 80 }, { a: 100, b: 200, c: 80 });
+  eq(JSON.stringify(saved), JSON.stringify({ b: 250 }));
+});
+await test('nothing is saved when every column is at its default', () => {
+  eq(Object.keys(widthOverrides({ a: 100 }, { a: 100 })).length, 0);
 });
 
 console.log(`\n  RESULTS: ${passed} passed, ${failed} failed`);

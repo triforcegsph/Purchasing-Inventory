@@ -1,7 +1,6 @@
 
 import { useState } from 'react';
 import {
-  ArrowRight,
   ClipboardList,
   FileBarChart2,
   PackageMinus,
@@ -99,7 +98,7 @@ export function MyRequestsModal({
         <div className="flex items-center justify-between px-4 py-2.5 bg-ink text-white shrink-0">
           <div className="flex items-center gap-2">
             <ClipboardList className="w-4 h-4 text-[#4da3ff]" />
-            <span className="text-xs font-bold uppercase tracking-wide">
+            <span className="text-xs font-bold">
               All Requests Overview — {activeRole} ({totalCount} Total)
             </span>
           </div>
@@ -109,7 +108,7 @@ export function MyRequestsModal({
               onClick={() => setShowSummary(true)}
               className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#32363e] hover:bg-[#3f444e] text-white border border-[#454b56] text-2xs font-semibold rounded-md cursor-pointer"
             >
-              <FileBarChart2 className="w-3.5 h-3.5" /> Summary Report
+              <FileBarChart2 className="w-3.5 h-3.5" /> Summary report
             </button>
             <button
               type="button"
@@ -124,7 +123,7 @@ export function MyRequestsModal({
             <button
               type="button"
               onClick={onClose}
-              className="p-1 text-slate-300 hover:text-white cursor-pointer"
+              className="p-1 text-ink-subtle hover:text-white cursor-pointer"
               title="Close"
             >
               <X className="w-4 h-4" />
@@ -173,7 +172,7 @@ export function MyRequestsModal({
           {filteredPrs.length > 0 && (
             <div className="border border-line rounded-md overflow-hidden">
               <div className="px-3 py-1.5 bg-brand-soft border-b border-line flex items-center justify-between">
-                <span className="font-bold text-brand-strong flex items-center gap-1.5 uppercase text-2xs">
+                <span className="font-bold text-brand-strong flex items-center gap-1.5 text-2xs">
                   <ClipboardList className="w-3.5 h-3.5" /> Purchase Requisitions (PR)
                 </span>
                 <button
@@ -184,7 +183,7 @@ export function MyRequestsModal({
                   }}
                   className="text-2xs font-semibold text-brand-strong hover:underline inline-flex items-center gap-1 cursor-pointer"
                 >
-                  Open PR Module <ArrowRight className="w-3 h-3" />
+                  Open PR Module
                 </button>
               </div>
               <div className="overflow-x-auto">
@@ -244,7 +243,7 @@ export function MyRequestsModal({
           {filteredWithdrawals.length > 0 && (
             <div className="border border-line rounded-md overflow-hidden">
               <div className="px-3 py-1.5 bg-[#f4fbf6] border-b border-line flex items-center justify-between">
-                <span className="font-bold text-success flex items-center gap-1.5 uppercase text-2xs">
+                <span className="font-bold text-success flex items-center gap-1.5 text-2xs">
                   <PackageMinus className="w-3.5 h-3.5" /> Material Withdrawals (WD)
                 </span>
                 <button
@@ -255,7 +254,7 @@ export function MyRequestsModal({
                   }}
                   className="text-2xs font-semibold text-success hover:underline inline-flex items-center gap-1 cursor-pointer"
                 >
-                  Open WD Module <ArrowRight className="w-3 h-3" />
+                  Open WD Module
                 </button>
               </div>
               <div className="overflow-x-auto">
@@ -313,7 +312,7 @@ export function MyRequestsModal({
           {filteredPos.length > 0 && (
             <div className="border border-line rounded-md overflow-hidden">
               <div className="px-3 py-1.5 bg-surface-sunken border-b border-line flex items-center justify-between">
-                <span className="font-bold text-ink flex items-center gap-1.5 uppercase text-2xs">
+                <span className="font-bold text-ink flex items-center gap-1.5 text-2xs">
                   <ShoppingCart className="w-3.5 h-3.5" /> Purchase Orders (PO)
                 </span>
                 <button
@@ -324,7 +323,7 @@ export function MyRequestsModal({
                   }}
                   className="text-2xs font-semibold text-brand-strong hover:underline inline-flex items-center gap-1 cursor-pointer"
                 >
-                  Open PO Module <ArrowRight className="w-3 h-3" />
+                  Open PO Module
                 </button>
               </div>
               <div className="overflow-x-auto">

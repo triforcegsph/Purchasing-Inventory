@@ -54,7 +54,7 @@ export function LogsModule({ logs, activeRole }: { logs: TransactionLog[]; activ
   );
 
   return (
-    <div className="bg-white border border-line rounded-md">
+    <div className="bg-white border border-line rounded-lg">
       <div className="px-3 py-2 bg-surface-sunken border-b border-line flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="text-sm font-semibold text-ink">
@@ -81,7 +81,7 @@ export function LogsModule({ logs, activeRole }: { logs: TransactionLog[]; activ
             className="inline-flex items-center gap-1 h-7 px-2.5 bg-white hover:bg-line-soft border border-line rounded-md text-xs font-medium text-ink cursor-pointer shrink-0"
             title="Reset column widths"
           >
-            <RotateCcw className="w-3 h-3" /> Reset Columns
+            <RotateCcw className="w-3 h-3" /> Reset columns
           </button>
           <button
             type="button"

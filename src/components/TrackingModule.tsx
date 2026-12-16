@@ -341,7 +341,7 @@ export function TrackingModule({
   return (
     <div className="space-y-3">
       {/* Header & Summary Strip */}
-      <div className="bg-white border border-line rounded-md p-3 space-y-3">
+      <div className="bg-white border border-line rounded-lg p-3 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-soft pb-2">
           <div className="flex items-center gap-2">
             <Route className="w-4 h-4 text-brand" />
@@ -417,14 +417,14 @@ export function TrackingModule({
       {/* Tracked Request Chains */}
       <div className="space-y-3">
         {filteredChains.length === 0 ? (
-          <div className="bg-white border border-line rounded-md p-8 text-center text-xs text-ink-muted">
+          <div className="bg-white border border-line rounded-lg p-8 text-center text-xs text-ink-muted">
             No tracked orders match your filter.
           </div>
         ) : (
           filteredChains.map((chain) => (
             <div
               key={chain.pr.id}
-              className="bg-white border border-line rounded-md overflow-hidden"
+              className="bg-white border border-line rounded-lg overflow-hidden"
             >
               {/* Card Header */}
               <div className="px-3 py-2 bg-surface-sunken border-b border-line flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -503,7 +503,7 @@ export function TrackingModule({
                       onClick={() => onNavigate('receiving')}
                       className="inline-flex items-center gap-1 px-2 py-0.5 bg-brand hover:bg-brand-strong text-white rounded-md text-2xs font-semibold cursor-pointer"
                     >
-                      <Truck className="w-3 h-3" /> Track / Receive (RCV)
+                      <Truck className="w-3 h-3" /> Track and receive
                     </button>
                   )}
                 </div>
@@ -535,7 +535,7 @@ export function TrackingModule({
                       </div>
                       <div className="min-w-0 flex-1 border-b border-line-soft pb-1.5 last:border-b-0">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-2xs font-bold uppercase text-ink">{step.label}</span>
+                          <span className="text-2xs font-bold text-ink">{step.label}</span>
                           <span className="font-mono text-2xs font-semibold text-ink">{step.docNo}</span>
                         </div>
                         <div className="text-2xs text-ink-muted">{step.detail}</div>
@@ -604,7 +604,7 @@ export function TrackingModule({
                         </div>
 
                         {/* Step Labels */}
-                        <div className="text-2xs font-bold uppercase text-ink">
+                        <div className="text-2xs font-bold text-ink">
                           {step.label}
                         </div>
                         <div className="font-mono text-2xs font-semibold text-ink truncate max-w-full mt-0.5" title={step.docNo}>

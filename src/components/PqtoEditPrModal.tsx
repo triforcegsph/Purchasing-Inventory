@@ -141,11 +141,11 @@ export function PqtoEditPrModal({
     <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-2 sm:p-4">
       <div className="bg-white border border-ink-subtle rounded-md shadow-xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden">
         <div className="px-4 py-2.5 bg-ink text-white flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide">
+          <div className="flex items-center gap-2 text-xs font-bold">
             <span>Edit PR {pr.prNo} — Add items from {pqto.pqtoNo}</span>
             <StatusBadge status={pr.status} />
           </div>
-          <button onClick={onClose} className="p-1 text-slate-300 hover:text-white cursor-pointer" title="Close">
+          <button onClick={onClose} className="p-1 text-ink-subtle hover:text-white cursor-pointer" title="Close">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -153,7 +153,7 @@ export function PqtoEditPrModal({
         <div className="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-5 gap-0">
           {/* PQTO + Item Master lookup */}
           <div className="lg:col-span-2 border-b lg:border-b-0 lg:border-r border-line bg-brand-soft p-3 space-y-2">
-            <div className="flex items-center gap-1 bg-white border border-line rounded-md p-0.5 text-2xs font-semibold">
+            <div className="flex items-center gap-1 bg-white border border-line rounded-lg p-0.5 text-2xs font-semibold">
               <button
                 type="button"
                 onClick={() => setSourceTab('pqto')}
@@ -227,8 +227,8 @@ export function PqtoEditPrModal({
               </div>
             ) : (
               <div className="space-y-2">
-                <div className="p-2 bg-white border border-line rounded-md space-y-1.5">
-                  <div className="text-2xs font-bold uppercase text-ink-muted">Add Custom / Unlisted Item</div>
+                <div className="p-2 bg-white border border-line rounded-lg space-y-1.5">
+                  <div className="text-2xs font-bold text-ink-muted">Add Custom / Unlisted Item</div>
                   <div className="grid grid-cols-2 gap-1.5">
                     <input
                       value={customCode}
@@ -349,9 +349,9 @@ export function PqtoEditPrModal({
                         <td className="px-2 py-1.5 border-r border-line-soft align-top">
                           <div className="font-mono font-semibold">
                             {l.itemCode}
-                            {isNew && <span className="ml-1 text-2xs font-bold text-success uppercase">new</span>}
+                            {isNew && <span className="ml-1 text-2xs font-bold text-success">new</span>}
                             {l.isNewItem && (
-                              <span className="ml-1 text-2xs font-bold text-warning uppercase">boq approval</span>
+                              <span className="ml-1 text-2xs font-bold text-warning">boq approval</span>
                             )}
                           </div>
                           <div className="text-2xs text-ink-muted whitespace-normal break-words">{l.description}</div>

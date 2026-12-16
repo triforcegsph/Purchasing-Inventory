@@ -380,17 +380,17 @@ export function NewRequestModal({
         <div className="flex items-center justify-between px-4 py-2.5 bg-ink text-white shrink-0">
           <div className="flex items-center gap-2">
             <FilePlus2 className="w-4 h-4 text-[#4da3ff]" />
-            <span className="text-xs font-bold uppercase tracking-wide">
+            <span className="text-xs font-bold">
               {roleCfg.title}
             </span>
-            <span className="text-2xs font-mono bg-[#181a1e] border border-[#3c414a] px-2 py-0.5 rounded-md text-slate-300">
+            <span className="text-2xs font-mono bg-[#181a1e] border border-[#3c414a] px-2 py-0.5 rounded-md text-ink-subtle">
               {businessUnit}
             </span>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1 text-slate-300 hover:text-white cursor-pointer"
+            className="p-1 text-ink-subtle hover:text-white cursor-pointer"
             title="Close"
           >
             <X className="w-4 h-4" />
@@ -624,7 +624,7 @@ export function NewRequestModal({
           {/* Requested Items Table */}
           <div className="border border-line rounded-md overflow-hidden">
             <div className="px-3 py-1.5 bg-surface-sunken border-b border-line flex items-center justify-between">
-              <span className="text-2xs font-bold uppercase text-ink">
+              <span className="text-2xs font-bold text-ink">
                 Requested Items ({rows.length})
               </span>
               <button
@@ -825,7 +825,7 @@ export function NewRequestModal({
                 onClick={() => handleSubmit(true)}
                 className="px-3 py-1.5 text-xs font-semibold text-ink bg-white border border-line hover:bg-line-soft rounded-md cursor-pointer"
               >
-                Save as Draft
+                Save draft
               </button>
             )}
             <button

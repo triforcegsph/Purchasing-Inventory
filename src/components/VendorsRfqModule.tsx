@@ -200,7 +200,7 @@ export function VendorsRfqModule({
       )}
 
       {/* Sub-Tabs */}
-      <div className="bg-white border border-line rounded-md px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+      <div className="bg-white border border-line rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
           <button
             type="button"
@@ -252,7 +252,7 @@ export function VendorsRfqModule({
       {activeTab === 'rfq' && (
         <div className="space-y-3">
           {/* Create RFQ */}
-          <div className="bg-white border border-line rounded-md p-3 space-y-2.5">
+          <div className="bg-white border border-line rounded-lg p-3 space-y-2.5">
             <div className="text-sm font-semibold text-ink">
               Create Request for Quotation (RFQ)
             </div>
@@ -303,7 +303,7 @@ export function VendorsRfqModule({
 
           {/* Active RFQ Canvass Comparison */}
           {activeRfq && (
-            <div className="bg-white border border-line rounded-md">
+            <div className="bg-white border border-line rounded-lg">
               <div className="px-3 py-2 bg-surface-sunken border-b border-line flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-xs">
                   <select
@@ -473,7 +473,7 @@ export function VendorsRfqModule({
       {activeTab === 'vendors' && (
         <div className="space-y-3">
           {/* Add Vendor */}
-          <div className="bg-white border border-line rounded-md p-3 space-y-2.5">
+          <div className="bg-white border border-line rounded-lg p-3 space-y-2.5">
             <div className="text-sm font-semibold text-ink">
               Register New Supplier / Vendor
             </div>
@@ -536,7 +536,7 @@ export function VendorsRfqModule({
           </div>
 
           {/* Vendor Directory */}
-          <div className="bg-white border border-line rounded-md">
+          <div className="bg-white border border-line rounded-lg">
             <div className="px-3 py-2 bg-surface-sunken border-b border-line flex flex-wrap items-center justify-between gap-2">
               <span className="text-sm font-semibold text-ink">
                 Approved Vendor Directory

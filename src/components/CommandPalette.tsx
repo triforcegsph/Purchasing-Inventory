@@ -225,7 +225,7 @@ export function CommandPalette({
           {/* Modules */}
           {matchedModules.length > 0 && (
             <div>
-              <div className="px-2 pb-1 text-2xs font-bold uppercase tracking-wider text-[#94a3b8] flex items-center gap-1">
+              <div className="px-2 pb-1 text-2xs font-bold text-[#94a3b8] flex items-center gap-1">
                 <Command className="w-3 h-3" /> Modules
               </div>
               <div className="space-y-0.5">
@@ -246,7 +246,7 @@ export function CommandPalette({
                       <span className="font-medium text-ink">{m.label}</span>
                     </span>
                     {favorites.includes(m.key) && (
-                      <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-400" />
+                      <Star className="w-3.5 h-3.5 text-warning fill-amber-400" />
                     )}
                   </button>
                 ))}
@@ -257,7 +257,7 @@ export function CommandPalette({
           {/* Documents / Recent */}
           {matchedDocs.length > 0 && (
             <div>
-              <div className="px-2 pb-1 text-2xs font-bold uppercase tracking-wider text-[#94a3b8] flex items-center gap-1">
+              <div className="px-2 pb-1 text-2xs font-bold text-[#94a3b8] flex items-center gap-1">
                 <Clock className="w-3 h-3" /> {q ? 'Matching Transactions' : 'Recent & Active Documents'}
               </div>
               <div className="space-y-0.5">
@@ -286,7 +286,7 @@ export function CommandPalette({
           {/* Catalog / Stock Items */}
           {matchedItems.length > 0 && (
             <div>
-              <div className="px-2 pb-1 text-2xs font-bold uppercase tracking-wider text-[#94a3b8] flex items-center gap-1">
+              <div className="px-2 pb-1 text-2xs font-bold text-[#94a3b8] flex items-center gap-1">
                 <Package className="w-3 h-3" /> Stock Items
               </div>
               <div className="space-y-0.5">

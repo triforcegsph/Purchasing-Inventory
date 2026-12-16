@@ -392,7 +392,7 @@ export function TransfersAndSettingsModule({
 
       {/* Clean Sub-Navigation Tabs */}
       {mode === 'inventory' && (
-      <div className="bg-white border border-line rounded-md p-2 space-y-1.5">
+      <div className="bg-white border border-line rounded-lg p-2 space-y-1.5">
         <div className="flex flex-wrap items-center gap-1.5">
           {(
             isPurchaser
@@ -448,7 +448,7 @@ export function TransfersAndSettingsModule({
       {/* ========================================================================= */}
       {/* 1. ISSUANCE TOTAL / TOTAL ORDER % OF COMPLETION & PROJECTION COST CARD   */}
       {/* ========================================================================= */}
-      <div className="bg-white border border-line rounded-md p-3.5 space-y-3">
+      <div className="bg-white border border-line rounded-lg p-3.5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-soft pb-2">
           <div className="flex items-center gap-2">
             <TrendingUp className="w-4 h-4 text-brand" />
@@ -459,20 +459,18 @@ export function TransfersAndSettingsModule({
               (Site Withdrawals vs. Purchase Order Budget)
             </span>
           </div>
-          <span className="text-2xs text-ink-muted font-mono">
-            Project: {businessUnit} • Base Currency: PHP (₱)
-          </span>
+          <span className="text-2xs text-ink-muted">Amounts in Philippine pesos for {businessUnit}</span>
         </div>
 
         {/* 4 Metric Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border border-line-soft rounded-lg divide-y sm:divide-y-0 lg:divide-x divide-line-soft overflow-hidden">
           {/* Total Order */}
-          <div className="border border-line rounded-md p-2.5 bg-surface-subtle space-y-1">
-            <div className="text-2xs font-bold uppercase text-ink-muted flex items-center justify-between">
+          <div className="px-4 py-3.5 bg-white space-y-1">
+            <div className="text-xs text-ink-muted flex items-center justify-between">
               <span>Total Orders (PO Budget)</span>
-              <Boxes className="w-3.5 h-3.5 text-brand-strong" />
+              <Boxes className="w-3.5 h-3.5 text-ink-subtle" />
             </div>
-            <div className="text-lg font-bold text-ink font-mono">
+            <div className="text-2xl font-semibold text-ink">
               ₱ {totalOrderBudget.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </div>
             <div className="text-2xs text-ink-muted">
@@ -481,12 +479,12 @@ export function TransfersAndSettingsModule({
           </div>
 
           {/* Total Issuance */}
-          <div className="border border-line rounded-md p-2.5 bg-surface-subtle space-y-1">
-            <div className="text-2xs font-bold uppercase text-ink-muted flex items-center justify-between">
+          <div className="px-4 py-3.5 bg-white space-y-1">
+            <div className="text-xs text-ink-muted flex items-center justify-between">
               <span>Total Issuance to Site</span>
-              <PackageMinus className="w-3.5 h-3.5 text-success" />
+              <PackageMinus className="w-3.5 h-3.5 text-ink-subtle" />
             </div>
-            <div className="text-lg font-bold text-success font-mono">
+            <div className="text-2xl font-semibold text-success">
               ₱ {totalIssuedCost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </div>
             <div className="text-2xs text-ink-muted">
@@ -495,13 +493,13 @@ export function TransfersAndSettingsModule({
           </div>
 
           {/* Percentage of Completion */}
-          <div className="border border-line rounded-md p-2.5 bg-surface-subtle space-y-1.5">
-            <div className="text-2xs font-bold uppercase text-ink-muted flex items-center justify-between">
+          <div className="px-4 py-3.5 bg-white space-y-1.5">
+            <div className="text-xs text-ink-muted flex items-center justify-between">
               <span>Percentage of Completion</span>
-              <Percent className="w-3.5 h-3.5 text-brand" />
+              <Percent className="w-3.5 h-3.5 text-ink-subtle" />
             </div>
             <div className="flex items-baseline gap-2">
-              <span className="text-xl font-black text-brand font-mono">
+              <span className="text-2xl font-semibold text-brand">
                 {completionPercentage.toFixed(1)}%
               </span>
               <span className="text-2xs text-ink-muted">
@@ -518,12 +516,12 @@ export function TransfersAndSettingsModule({
           </div>
 
           {/* Projection Cost at Completion */}
-          <div className="border border-line rounded-md p-2.5 bg-surface-subtle space-y-1">
-            <div className="text-2xs font-bold uppercase text-ink-muted flex items-center justify-between">
+          <div className="px-4 py-3.5 bg-white space-y-1">
+            <div className="text-xs text-ink-muted flex items-center justify-between">
               <span>Projected Cost at Completion</span>
-              <ShieldCheck className="w-3.5 h-3.5 text-success" />
+              <ShieldCheck className="w-3.5 h-3.5 text-ink-subtle" />
             </div>
-            <div className="text-lg font-bold text-ink font-mono">
+            <div className="text-2xl font-semibold text-ink">
               ₱ {projectedCostAtCompletion.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </div>
             <div className="text-2xs text-success font-medium flex items-center gap-1">
@@ -558,11 +556,11 @@ export function TransfersAndSettingsModule({
                   </svg>
                   <div className="absolute inset-0 flex flex-col items-center justify-center">
                     <span className="text-xs font-black text-ink font-mono">{pct.toFixed(1)}%</span>
-                    <span className="text-2xs uppercase text-ink-muted">Issued</span>
+                    <span className="text-2xs text-ink-muted">Issued</span>
                   </div>
                 </div>
                 <div className="space-y-1.5 text-xs flex-1 min-w-0">
-                  <div className="font-bold text-ink uppercase text-2xs tracking-wide">
+                  <div className="font-bold text-ink text-2xs">
                     Material Completion (Units)
                   </div>
                   <div className="flex items-center justify-between gap-2">
@@ -608,11 +606,11 @@ export function TransfersAndSettingsModule({
                   </svg>
                   <div className="absolute inset-0 flex flex-col items-center justify-center">
                     <span className="text-xs font-black text-ink font-mono">{pct.toFixed(1)}%</span>
-                    <span className="text-2xs uppercase text-ink-muted">Spent</span>
+                    <span className="text-2xs text-ink-muted">Spent</span>
                   </div>
                 </div>
                 <div className="space-y-1.5 text-xs flex-1 min-w-0">
-                  <div className="font-bold text-ink uppercase text-2xs tracking-wide">
+                  <div className="font-bold text-ink text-2xs">
                     Budget Spend Breakdown (PHP)
                   </div>
                   <div className="flex items-center justify-between gap-2">
@@ -648,7 +646,7 @@ export function TransfersAndSettingsModule({
       {/* ========================================================================= */}
       {/* 2. INVENTORY 2 FORMS: FORM 1 (ISSUANCE) vs FORM 2 (PO RECEIVING)         */}
       {/* ========================================================================= */}
-      <div className="bg-white border border-line rounded-md">
+      <div className="bg-white border border-line rounded-lg">
         <div className="px-3 py-2 bg-surface-sunken border-b border-line flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="text-sm font-semibold text-ink">
@@ -729,7 +727,7 @@ export function TransfersAndSettingsModule({
                         className="inline-flex items-center gap-1 px-2 py-0.5 bg-white hover:bg-line-soft text-ink border border-line rounded-md text-2xs font-semibold cursor-pointer"
                         title="Print Issuance Receipt for Signature"
                       >
-                        <Printer className="w-3 h-3 text-brand" /> Print Receipt
+                        <Printer className="w-3 h-3 text-brand" /> Print receipt
                       </button>
                     </td>
                   </tr>
@@ -794,7 +792,7 @@ export function TransfersAndSettingsModule({
       {/* ========================================================================= */}
       {/* 3. INVENTORY SYSTEM FOR ADMIN CHECKING THE ITEMS (STOCK INSPECTION)       */}
       {/* ========================================================================= */}
-      <div className="bg-white border border-line rounded-md">
+      <div className="bg-white border border-line rounded-lg">
         <div className="px-3 py-2 bg-surface-sunken border-b border-line flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="text-sm font-semibold text-ink">
@@ -811,7 +809,7 @@ export function TransfersAndSettingsModule({
               onClick={() => setShowStockSummary(true)}
               className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-line-soft text-ink border border-line rounded-md text-2xs font-semibold cursor-pointer"
             >
-              <FileBarChart2 className="w-3 h-3" /> Summary Report
+              <FileBarChart2 className="w-3 h-3" /> Summary report
             </button>
             <button
               type="button"
@@ -868,7 +866,7 @@ export function TransfersAndSettingsModule({
 
         {showAddItemForm && (
           <div className="px-3 py-3 bg-brand-soft border-b border-brand-line">
-            <div className="text-2xs font-bold text-brand-strong uppercase tracking-wide mb-2 flex items-center justify-between">
+            <div className="text-2xs font-bold text-brand-strong mb-2 flex items-center justify-between">
               <span>New Inventory Item</span>
               <button onClick={() => setShowAddItemForm(false)} className="text-ink-muted hover:text-ink cursor-pointer">
                 <X className="w-3.5 h-3.5" />
@@ -876,7 +874,7 @@ export function TransfersAndSettingsModule({
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
               <div className="flex flex-col gap-0.5">
-                <label className="text-2xs font-semibold text-ink-muted uppercase">Item Code *</label>
+                <label className="text-2xs font-semibold text-ink-muted">Item Code *</label>
                 <input
                   value={newItemCode}
                   onChange={(e) => setNewItemCode(e.target.value)}
@@ -885,7 +883,7 @@ export function TransfersAndSettingsModule({
                 />
               </div>
               <div className="flex flex-col gap-0.5 col-span-2">
-                <label className="text-2xs font-semibold text-ink-muted uppercase">Description *</label>
+                <label className="text-2xs font-semibold text-ink-muted">Description *</label>
                 <input
                   value={newItemDesc}
                   onChange={(e) => setNewItemDesc(e.target.value)}
@@ -894,7 +892,7 @@ export function TransfersAndSettingsModule({
                 />
               </div>
               <div className="flex flex-col gap-0.5">
-                <label className="text-2xs font-semibold text-ink-muted uppercase">UOM</label>
+                <label className="text-2xs font-semibold text-ink-muted">UOM</label>
                 <select
                   value={newItemUom}
                   onChange={(e) => setNewItemUom(e.target.value)}
@@ -908,7 +906,7 @@ export function TransfersAndSettingsModule({
                 </select>
               </div>
               <div className="flex flex-col gap-0.5">
-                <label className="text-2xs font-semibold text-ink-muted uppercase">System Tag</label>
+                <label className="text-2xs font-semibold text-ink-muted">System Tag</label>
                 <select
                   value={newItemTag}
                   onChange={(e) => setNewItemTag(e.target.value)}
@@ -930,7 +928,7 @@ export function TransfersAndSettingsModule({
                 </select>
               </div>
               <div className="flex flex-col gap-0.5">
-                <label className="text-2xs font-semibold text-ink-muted uppercase">Location</label>
+                <label className="text-2xs font-semibold text-ink-muted">Location</label>
                 <input
                   value={newItemLocation}
                   onChange={(e) => setNewItemLocation(e.target.value)}
@@ -939,7 +937,7 @@ export function TransfersAndSettingsModule({
                 />
               </div>
               <div className="flex flex-col gap-0.5">
-                <label className="text-2xs font-semibold text-ink-muted uppercase">Opening Stock</label>
+                <label className="text-2xs font-semibold text-ink-muted">Opening Stock</label>
                 <input
                   type="number"
                   value={newItemQty}
@@ -1014,7 +1012,7 @@ export function TransfersAndSettingsModule({
                     </td>
                     <td className="px-2.5 py-1.5 text-center text-ink-muted border-r border-line-soft">{s.uom}</td>
                     <td className="px-2.5 py-1.5">
-                      <span className={`inline-block px-1.5 py-0.5 rounded-md text-2xs font-semibold uppercase tracking-wide border ${statusStyle}`}>
+                      <span className={`inline-block px-1.5 py-0.5 rounded-md text-2xs font-semibold border ${statusStyle}`}>
                         {statusBadge}
                       </span>
                     </td>
@@ -1030,7 +1028,7 @@ export function TransfersAndSettingsModule({
       {(() => {
         const lowItems = stock.filter((s) => s.availableStock < (s.reorderPoint ?? 10));
         return (
-          <div className="bg-white border border-line rounded-md px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="bg-white border border-line rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2">
               <AlertTriangle className={`w-4 h-4 ${lowItems.length > 0 ? 'text-warning' : 'text-success'}`} />
               <span>
@@ -1076,7 +1074,7 @@ export function TransfersAndSettingsModule({
       {/* Physical Count / Stock Adjustments & Stock Ledger (Bin Card) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
         {canManageInventory && (
-          <div className="bg-white border border-line rounded-md">
+          <div className="bg-white border border-line rounded-lg">
             <div className="px-3 py-2 bg-surface-sunken border-b border-line text-sm font-semibold text-ink">
               Physical Count / Stock Adjustment
             </div>
@@ -1147,7 +1145,7 @@ export function TransfersAndSettingsModule({
         )}
 
         {/* Stock Ledger (Bin Card) */}
-        <div className={`bg-white border border-line rounded-md ${!canManageInventory ? 'lg:col-span-2' : ''}`}>
+        <div className={`bg-white border border-line rounded-lg ${!canManageInventory ? 'lg:col-span-2' : ''}`}>
           <div className="px-3 py-2 bg-surface-sunken border-b border-line flex items-center justify-between gap-2">
             <span className="text-sm font-semibold text-ink">
               Stock Ledger / Bin Card Movements
@@ -1232,13 +1230,13 @@ export function TransfersAndSettingsModule({
       {activeSection === 'rules' && (
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
         {/* SMTP Configuration for BOQ to PR Email Dispatch */}
-        <div className="bg-white border border-line rounded-md">
+        <div className="bg-white border border-line rounded-lg">
           <div className="px-3 py-2 bg-surface-sunken border-b border-line flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wide text-ink flex items-center gap-1.5">
+            <span className="text-xs font-bold text-ink flex items-center gap-1.5">
               <Mail className="w-3.5 h-3.5 text-brand" />
               SMTP Setup for BOQ to PR Email Notifications
             </span>
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-success-soft text-success border border-success-line rounded-md text-2xs font-bold uppercase">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-success-soft text-success border border-success-line rounded-md text-2xs font-bold">
               <CheckCircle2 className="w-3 h-3 text-success" /> {activeSmtp.status}
             </span>
           </div>
@@ -1297,7 +1295,7 @@ export function TransfersAndSettingsModule({
 
             {/* Notification Event Triggers */}
             <div className="border border-line-soft rounded-md p-2 bg-surface-subtle space-y-1.5">
-              <div className="text-2xs font-bold uppercase text-ink-muted">
+              <div className="text-2xs font-bold text-ink-muted">
                 Automated SMTP Event Triggers
               </div>
               <label className="flex items-center gap-2 cursor-pointer">
@@ -1335,14 +1333,14 @@ export function TransfersAndSettingsModule({
                 className="inline-flex items-center gap-1.5 px-3 py-1 bg-brand hover:bg-brand-strong text-white text-xs font-semibold rounded-md cursor-pointer disabled:opacity-50"
               >
                 <Send className="w-3 h-3" />
-                <span>{isTestingSmtp ? 'Testing...' : 'Test SMTP Connection'}</span>
+                <span>{isTestingSmtp ? 'Testing…' : 'Test connection'}</span>
               </button>
             </div>
           </div>
         </div>
 
         {/* Validation Rules */}
-        <div className="bg-white border border-line rounded-md">
+        <div className="bg-white border border-line rounded-lg">
           <div className="px-3 py-2 bg-surface-sunken border-b border-line text-sm font-semibold text-ink">
               System Field &amp; Validation Rules
             </div>
@@ -1378,7 +1376,7 @@ export function TransfersAndSettingsModule({
       {activeSection === 'transfers' && (
         <>
           {/* Stock Transfer & Excess Return Form */}
-          <div className="bg-white border border-line rounded-md">
+          <div className="bg-white border border-line rounded-lg">
             <div className="px-3 py-2 bg-surface-sunken border-b border-line flex items-center justify-between">
               <span className="text-sm font-semibold text-ink">
                 Stock transfer & excess return
@@ -1478,7 +1476,7 @@ export function TransfersAndSettingsModule({
           </div>
 
       {/* Transfer & Return Register Table */}
-      <div className="bg-white border border-line rounded-md">
+      <div className="bg-white border border-line rounded-lg">
         <div className="px-3 py-2 bg-surface-sunken border-b border-line flex items-center justify-between gap-2">
           <span className="text-sm font-semibold text-ink">
             Transfer &amp; Return Register ({transfers.length} Recorded)
@@ -1488,7 +1486,7 @@ export function TransfersAndSettingsModule({
             onClick={() => setShowTransferSummary(true)}
             className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-line-soft text-ink border border-line rounded-md text-2xs font-semibold cursor-pointer"
           >
-            <FileBarChart2 className="w-3 h-3" /> Summary Report
+            <FileBarChart2 className="w-3 h-3" /> Summary report
           </button>
         </div>
         <div className="overflow-x-auto">
@@ -1540,7 +1538,7 @@ export function TransfersAndSettingsModule({
       {(() => {
         const lowItems = stock.filter((s) => s.availableStock < (s.reorderPoint ?? 10));
         return (
-          <div className="bg-white border border-line rounded-md px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="bg-white border border-line rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2">
               <AlertTriangle className={`w-4 h-4 ${lowItems.length > 0 ? 'text-warning' : 'text-success'}`} />
               <span>
@@ -1586,7 +1584,7 @@ export function TransfersAndSettingsModule({
       {/* Physical Count / Stock Adjustments & Stock Ledger (Bin Card) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
         {canManageInventory && (
-          <div className="bg-white border border-line rounded-md">
+          <div className="bg-white border border-line rounded-lg">
             <div className="px-3 py-2 bg-surface-sunken border-b border-line text-sm font-semibold text-ink">
               Physical Count / Stock Adjustment
             </div>
@@ -1657,7 +1655,7 @@ export function TransfersAndSettingsModule({
         )}
 
         {/* Stock Ledger (Bin Card) */}
-        <div className={`bg-white border border-line rounded-md ${!canManageInventory ? 'lg:col-span-2' : ''}`}>
+        <div className={`bg-white border border-line rounded-lg ${!canManageInventory ? 'lg:col-span-2' : ''}`}>
           <div className="px-3 py-2 bg-surface-sunken border-b border-line flex items-center justify-between gap-2">
             <span className="text-sm font-semibold text-ink">
               Stock Ledger / Bin Card Movements
