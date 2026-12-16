@@ -69,7 +69,7 @@ export function ItemLink({
       }}
       onMouseEnter={(e) => showHover({ kind: 'item', code }, e.currentTarget)}
       onMouseLeave={hideHover}
-      className={`inline-flex items-center gap-1 font-mono text-left text-[#005ec4] hover:text-[#004494] hover:underline decoration-[#005ec4]/60 underline-offset-2 cursor-pointer ${className}`}
+      className={`inline-flex items-center gap-1 font-mono text-left text-brand-strong hover:text-[#004494] hover:underline decoration-brand-strong/60 underline-offset-2 cursor-pointer ${className}`}
     >
       <span>{children ?? code}</span>
     </button>
@@ -99,7 +99,7 @@ export function TxnLink({
       }}
       onMouseEnter={(e) => showHover({ kind: 'txn', docNo }, e.currentTarget)}
       onMouseLeave={hideHover}
-      className={`inline-flex items-center gap-1 font-mono text-left text-[#005ec4] hover:text-[#004494] hover:underline decoration-[#005ec4]/60 underline-offset-2 cursor-pointer ${className}`}
+      className={`inline-flex items-center gap-1 font-mono text-left text-brand-strong hover:text-[#004494] hover:underline decoration-brand-strong/60 underline-offset-2 cursor-pointer ${className}`}
     >
       <span>{children ?? docNo}</span>
     </button>
@@ -194,7 +194,7 @@ export function QuickTrackProvider({
       {hoverCard && !current && (
         <div
           style={{ left: hoverCard.left, top: hoverCard.top, width: 310 }}
-          className="fixed z-[60] pointer-events-none bg-[#2c3e96] text-white rounded-md shadow-xl border border-[#4357b8] px-3 py-2.5 text-[11px] space-y-1.5"
+          className="fixed z-[60] pointer-events-none bg-brand text-white rounded-md shadow-xl border border-[#4357b8] px-3 py-2.5 text-2xs space-y-1.5"
         >
           {(() => {
             if (hoverCard.target.kind === 'item') {
@@ -214,12 +214,12 @@ export function QuickTrackProvider({
                 <>
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-mono font-bold text-xs">{hoverCard.target.code}</span>
-                    <span className="px-1.5 py-0.5 rounded bg-white/15 text-[10px] font-semibold">
+                    <span className="px-1.5 py-0.5 rounded bg-white/15 text-2xs font-semibold">
                       Stock: {avail}
                     </span>
                   </div>
                   <div className="text-white/90 leading-snug line-clamp-2">{desc}</div>
-                  <div className="pt-1 border-t border-white/20 flex items-center justify-between text-[10px] text-white/80">
+                  <div className="pt-1 border-t border-white/20 flex items-center justify-between text-2xs text-white/80">
                     <span>PQTO: {pqtoQty} (Ordered: {ordered})</span>
                     <span>{prCount} PR • {poCount} PO</span>
                   </div>
@@ -263,12 +263,12 @@ export function QuickTrackProvider({
               <>
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono font-bold text-xs">{docNo}</span>
-                  <span className="px-1.5 py-0.5 rounded bg-white/15 text-[10px] font-semibold">
+                  <span className="px-1.5 py-0.5 rounded bg-white/15 text-2xs font-semibold">
                     {status}
                   </span>
                 </div>
                 <div className="text-white/90 leading-snug">{subtitle}</div>
-                <div className="pt-1 border-t border-white/20 flex items-center justify-between text-[10px] text-white/80">
+                <div className="pt-1 border-t border-white/20 flex items-center justify-between text-2xs text-white/80">
                   <span>{meta}</span>
                   <span>Click to track →</span>
                 </div>
@@ -284,31 +284,31 @@ export function QuickTrackProvider({
           onClick={closeAll}
         >
           <div
-            className="bg-white border border-[#cfd5dc] rounded-[4px] shadow-xl w-full max-w-3xl max-h-[86vh] flex flex-col overflow-hidden"
+            className="bg-white border border-line rounded-[4px] shadow-xl w-full max-w-3xl max-h-[86vh] flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="px-4 py-2.5 bg-[#f4f6f8] border-b border-[#cfd5dc] flex items-center justify-between gap-2">
+            <div className="px-4 py-2.5 bg-surface-sunken border-b border-line flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 {history.length > 1 && (
                   <button
                     type="button"
                     onClick={goBack}
-                    className="inline-flex items-center gap-1 px-2 py-1 bg-white hover:bg-[#eef0f3] border border-[#b9c0c8] rounded-[2px] text-[11px] font-semibold text-[#1f2328] cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2 py-1 bg-white hover:bg-line-soft border border-line rounded-md text-2xs font-semibold text-ink cursor-pointer"
                   >
                     <ArrowLeft className="w-3 h-3" /> Back
                   </button>
                 )}
                 {current.kind === 'item' ? (
-                  <Package className="w-4 h-4 text-[#0072ed] shrink-0" />
+                  <Package className="w-4 h-4 text-brand shrink-0" />
                 ) : (
-                  <Layers className="w-4 h-4 text-[#0072ed] shrink-0" />
+                  <Layers className="w-4 h-4 text-brand shrink-0" />
                 )}
                 <div className="min-w-0">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#5c646d]">
+                  <div className="text-2xs font-bold uppercase tracking-wider text-ink-muted">
                     {current.kind === 'item' ? 'Item Quick-Track' : 'Transaction Quick-Track'}
                   </div>
-                  <div className="text-sm font-mono font-bold text-[#1f2328] truncate">
+                  <div className="text-sm font-mono font-bold text-ink truncate">
                     {current.kind === 'item' ? current.code : current.docNo}
                   </div>
                 </div>
@@ -321,7 +321,7 @@ export function QuickTrackProvider({
                     onClick={() =>
                       jumpToTracking(current.kind === 'item' ? current.code : current.docNo)
                     }
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#0072ed] hover:bg-[#005ec4] text-white rounded-[2px] text-[11px] font-semibold cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-brand hover:bg-brand-strong text-white rounded-md text-2xs font-semibold cursor-pointer"
                   >
                     <Route className="w-3.5 h-3.5" /> Track in TRK
                   </button>
@@ -329,7 +329,7 @@ export function QuickTrackProvider({
                 <button
                   type="button"
                   onClick={closeAll}
-                  className="p-1 text-[#5c646d] hover:text-[#1f2328] rounded-[2px] cursor-pointer"
+                  className="p-1 text-ink-muted hover:text-ink rounded-md cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -431,14 +431,14 @@ function ItemInspector({
 
   return (
     <>
-      <div className="bg-[#fafbfd] border border-[#cfd5dc] rounded-[2px] p-3 space-y-2">
+      <div className="bg-surface-subtle border border-line rounded-md p-3 space-y-2">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <div className="font-semibold text-[#1f2328] text-sm">{description}</div>
-            <div className="text-[11px] text-[#5c646d] mt-0.5">
+            <div className="font-semibold text-ink text-sm">{description}</div>
+            <div className="text-2xs text-ink-muted mt-0.5">
               BOQ Lines: <strong>{boqMatches.length}</strong> • PQTO Budget:{' '}
               <strong>{totalPqto}</strong> • PR Ordered: <strong>{totalPrOrdered}</strong> •
-              Warehouse Available: <strong className="text-[#137333]">{totalAvailable}</strong>
+              Warehouse Available: <strong className="text-success">{totalAvailable}</strong>
             </div>
           </div>
           <div className="flex items-center gap-1.5">
@@ -446,7 +446,7 @@ function ItemInspector({
               <button
                 type="button"
                 onClick={() => onOpenModule('boq')}
-                className="inline-flex items-center gap-1 px-2 py-1 bg-white hover:bg-[#eef0f3] border border-[#b9c0c8] rounded-[2px] text-[11px] font-semibold text-[#1f2328] cursor-pointer"
+                className="inline-flex items-center gap-1 px-2 py-1 bg-white hover:bg-line-soft border border-line rounded-md text-2xs font-semibold text-ink cursor-pointer"
               >
                 Open BOQ <ExternalLink className="w-3 h-3" />
               </button>
@@ -455,7 +455,7 @@ function ItemInspector({
               <button
                 type="button"
                 onClick={() => onOpenModule('pqto')}
-                className="inline-flex items-center gap-1 px-2 py-1 bg-white hover:bg-[#eef0f3] border border-[#b9c0c8] rounded-[2px] text-[11px] font-semibold text-[#1f2328] cursor-pointer"
+                className="inline-flex items-center gap-1 px-2 py-1 bg-white hover:bg-line-soft border border-line rounded-md text-2xs font-semibold text-ink cursor-pointer"
               >
                 Open PQTO <ExternalLink className="w-3 h-3" />
               </button>
@@ -467,25 +467,25 @@ function ItemInspector({
       {/* Warehouse Stock */}
       {stockMatches.length > 0 && (
         <div>
-          <div className="text-[11px] font-bold uppercase tracking-wide text-[#495057] mb-1.5">
+          <div className="text-2xs font-bold uppercase tracking-wide text-ink-muted mb-1.5">
             Warehouse Stock ({stockMatches.length})
           </div>
-          <div className="border border-[#cfd5dc] rounded-[2px] overflow-hidden">
+          <div className="border border-line rounded-md overflow-hidden">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-[#eef2f6] border-b border-[#cfd5dc]">
+                <tr className="bg-surface-sunken border-b border-line">
                   <th className="px-2.5 py-1.5 font-semibold">Location</th>
                   <th className="px-2.5 py-1.5 font-semibold">System</th>
                   <th className="px-2.5 py-1.5 font-semibold text-right">Available</th>
                   <th className="px-2.5 py-1.5 font-semibold text-right">Reserved</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#e5e8ec]">
+              <tbody className="divide-y divide-line-soft">
                 {stockMatches.map((st) => (
                   <tr key={st.id}>
                     <td className="px-2.5 py-1.5">{st.assignedLocation}</td>
-                    <td className="px-2.5 py-1.5 font-mono text-[#5c646d]">{st.systemTag}</td>
-                    <td className="px-2.5 py-1.5 text-right font-mono font-bold text-[#137333]">
+                    <td className="px-2.5 py-1.5 font-mono text-ink-muted">{st.systemTag}</td>
+                    <td className="px-2.5 py-1.5 text-right font-mono font-bold text-success">
                       {st.availableStock} {st.uom}
                     </td>
                     <td className="px-2.5 py-1.5 text-right font-mono">{st.reservedStock}</td>
@@ -499,7 +499,7 @@ function ItemInspector({
 
       {/* Linked Transactions */}
       <div>
-        <div className="text-[11px] font-bold uppercase tracking-wide text-[#495057] mb-1.5">
+        <div className="text-2xs font-bold uppercase tracking-wide text-ink-muted mb-1.5">
           Linked Transactions
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -575,28 +575,28 @@ function TxnGroupCard({
   onSelectTxn: (docNo: string) => void;
 }) {
   return (
-    <div className="border border-[#cfd5dc] rounded-[2px] bg-white">
-      <div className="px-2.5 py-1.5 bg-[#f4f6f8] border-b border-[#cfd5dc] text-[11px] font-semibold text-[#1f2328]">
+    <div className="border border-line rounded-md bg-white">
+      <div className="px-2.5 py-1.5 bg-surface-sunken border-b border-line text-2xs font-semibold text-ink">
         {title}
       </div>
       <div className="p-2 space-y-1.5 max-h-40 overflow-y-auto">
         {items.length === 0 ? (
-          <div className="text-[11px] text-[#6b7280] italic">None</div>
+          <div className="text-2xs text-ink-muted italic">None</div>
         ) : (
           items.map((it, idx) => (
             <div
               key={`${it.docNo}-${idx}`}
-              className="flex items-center justify-between gap-2 text-[11px] border-b border-[#f1f3f5] last:border-b-0 pb-1 last:pb-0"
+              className="flex items-center justify-between gap-2 text-2xs border-b border-surface-sunken last:border-b-0 pb-1 last:pb-0"
             >
               <div className="min-w-0">
                 <button
                   type="button"
                   onClick={() => onSelectTxn(it.docNo)}
-                  className="font-mono font-bold text-[#005ec4] hover:underline cursor-pointer"
+                  className="font-mono font-bold text-brand-strong hover:underline cursor-pointer"
                 >
                   {it.docNo}
                 </button>
-                <div className="text-[10px] text-[#5c646d] truncate">{it.meta}</div>
+                <div className="text-2xs text-ink-muted truncate">{it.meta}</div>
               </div>
               <StatusBadge status={it.status} />
             </div>
@@ -734,10 +734,10 @@ function TxnInspector({
 
   return (
     <>
-      <div className="bg-[#fafbfd] border border-[#cfd5dc] rounded-[2px] p-3 flex flex-wrap items-center justify-between gap-2">
+      <div className="bg-surface-subtle border border-line rounded-md p-3 flex flex-wrap items-center justify-between gap-2">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="font-mono font-bold text-sm text-[#1f2328]">{docNo}</span>
+            <span className="font-mono font-bold text-sm text-ink">{docNo}</span>
             {pqto && <StatusBadge status={pqto.status} />}
             {pr && <StatusBadge status={pr.status} />}
             {po && <StatusBadge status={po.status} />}
@@ -745,7 +745,7 @@ function TxnInspector({
             {wd && <StatusBadge status={wd.status} />}
             {tr && <StatusBadge status={tr.type} />}
           </div>
-          <div className="text-[11px] text-[#5c646d]">
+          <div className="text-2xs text-ink-muted">
             {pqto && `Job: ${pqto.jobNo} • Lines: ${pqto.items.length}`}
             {pr && `Requester: ${pr.applicant} • Ref: ${pr.refDocNo} • ${pr.createdAt}`}
             {po && `Vendor: ${po.vendor} • IAAS2: ${po.iaas2RefNo} • ${po.createdAt}`}
@@ -760,7 +760,7 @@ function TxnInspector({
           <button
             type="button"
             onClick={() => onOpenModule(targetModule)}
-            className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-[#eef0f3] border border-[#b9c0c8] rounded-[2px] text-[11px] font-semibold text-[#1f2328] cursor-pointer"
+            className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-line-soft border border-line rounded-md text-2xs font-semibold text-ink cursor-pointer"
           >
             Open in {targetModule.toUpperCase()} <ExternalLink className="w-3 h-3" />
           </button>
@@ -770,7 +770,7 @@ function TxnInspector({
       {/* Connected Chain Links */}
       {linkedDocs.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[11px] font-bold uppercase tracking-wide text-[#495057]">
+          <span className="text-2xs font-bold uppercase tracking-wide text-ink-muted">
             Connected Docs:
           </span>
           {linkedDocs.map((ld, idx) => (
@@ -778,9 +778,9 @@ function TxnInspector({
               key={`${ld.docNo}-${idx}`}
               type="button"
               onClick={() => onSelectTxn(ld.docNo)}
-              className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#e7f1ff] hover:bg-[#d0e6ff] text-[#004a99] border border-[#b3d1ff] rounded-[2px] text-[11px] font-mono font-semibold cursor-pointer"
+              className="inline-flex items-center gap-1 px-2 py-0.5 bg-brand-soft hover:bg-[#d0e6ff] text-brand-strong border border-brand-line rounded-md text-2xs font-mono font-semibold cursor-pointer"
             >
-              <span className="text-[10px] uppercase opacity-75">{ld.label}:</span>
+              <span className="text-2xs uppercase opacity-75">{ld.label}:</span>
               {ld.docNo}
               <ArrowRight className="w-3 h-3" />
             </button>
@@ -791,27 +791,27 @@ function TxnInspector({
       {/* Line Items */}
       {lineItems.length > 0 && (
         <div>
-          <div className="text-[11px] font-bold uppercase tracking-wide text-[#495057] mb-1.5">
+          <div className="text-2xs font-bold uppercase tracking-wide text-ink-muted mb-1.5">
             Line Items ({lineItems.length}) — click any Item Code to inspect
           </div>
-          <div className="border border-[#cfd5dc] rounded-[2px] overflow-hidden">
+          <div className="border border-line rounded-md overflow-hidden">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-[#eef2f6] border-b border-[#cfd5dc]">
+                <tr className="bg-surface-sunken border-b border-line">
                   <th className="px-2.5 py-1.5 font-semibold">Item Code</th>
                   <th className="px-2.5 py-1.5 font-semibold">Description</th>
                   <th className="px-2.5 py-1.5 font-semibold">Qty</th>
                   <th className="px-2.5 py-1.5 font-semibold">Location</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#e5e8ec]">
+              <tbody className="divide-y divide-line-soft">
                 {lineItems.map((li, idx) => (
                   <tr key={`${li.itemCode}-${idx}`}>
                     <td className="px-2.5 py-1.5">
                       <button
                         type="button"
                         onClick={() => onSelectItem(li.itemCode)}
-                        className="font-mono font-semibold text-[#005ec4] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                        className="font-mono font-semibold text-brand-strong hover:underline inline-flex items-center gap-1 cursor-pointer"
                       >
                         <Search className="w-3 h-3 opacity-70" />
                         {li.itemCode}
@@ -819,7 +819,7 @@ function TxnInspector({
                     </td>
                     <td className="px-2.5 py-1.5">{li.description}</td>
                     <td className="px-2.5 py-1.5 font-mono">{li.qty}</td>
-                    <td className="px-2.5 py-1.5 text-[#5c646d]">{li.location || '—'}</td>
+                    <td className="px-2.5 py-1.5 text-ink-muted">{li.location || '—'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -830,23 +830,23 @@ function TxnInspector({
 
       {/* Audit Logs */}
       <div>
-        <div className="text-[11px] font-bold uppercase tracking-wide text-[#495057] mb-1.5 flex items-center gap-1">
+        <div className="text-2xs font-bold uppercase tracking-wide text-ink-muted mb-1.5 flex items-center gap-1">
           <History className="w-3.5 h-3.5" /> Audit Trail ({relatedLogs.length})
         </div>
         {relatedLogs.length === 0 ? (
-          <div className="text-[11px] text-[#6b7280] italic border border-[#e5e8ec] rounded-[2px] p-2.5">
+          <div className="text-2xs text-ink-muted italic border border-line-soft rounded-md p-2.5">
             No audit log entries recorded for {docNo}.
           </div>
         ) : (
-          <div className="border border-[#cfd5dc] rounded-[2px] divide-y divide-[#e5e8ec]">
+          <div className="border border-line rounded-md divide-y divide-line-soft">
             {relatedLogs.map((l) => (
-              <div key={l.id} className="px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <div key={l.id} className="px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2 text-2xs">
                 <div>
-                  <span className="font-semibold text-[#1f2328]">{l.action}</span>{' '}
-                  <span className="text-[#5c646d]">by {l.adminOrUser}</span>
-                  {l.comments && <div className="text-[#495057] mt-0.5">{l.comments}</div>}
+                  <span className="font-semibold text-ink">{l.action}</span>{' '}
+                  <span className="text-ink-muted">by {l.adminOrUser}</span>
+                  {l.comments && <div className="text-ink-muted mt-0.5">{l.comments}</div>}
                 </div>
-                <span className="font-mono text-[10px] text-[#6b7280]">{l.timestamp}</span>
+                <span className="font-mono text-2xs text-ink-muted">{l.timestamp}</span>
               </div>
             ))}
           </div>

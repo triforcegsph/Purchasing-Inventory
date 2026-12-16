@@ -176,11 +176,11 @@ export function CommandPalette({
       onClick={onClose}
     >
       <div
-        className="bg-white border border-[#cbd5e1] rounded-xl shadow-2xl w-full max-w-xl overflow-hidden"
+        className="bg-white border border-line rounded-xl shadow-2xl w-full max-w-xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-3.5 py-2.5 border-b border-[#e2e8f0] flex items-center gap-2.5 bg-[#f8fafc]">
-          <Search className="w-4 h-4 text-[#64748b] shrink-0" />
+        <div className="px-3.5 py-2.5 border-b border-line flex items-center gap-2.5 bg-surface-subtle">
+          <Search className="w-4 h-4 text-ink-muted shrink-0" />
           <input
             autoFocus
             value={query}
@@ -190,15 +190,15 @@ export function CommandPalette({
             }}
             onKeyDown={handleKeyDown}
             placeholder="Type a module, PR, PO, GRN, WD, or item code... (↑↓ + Enter)"
-            className="flex-1 bg-transparent text-sm text-[#1e293b] placeholder:text-[#94a3b8] focus:outline-none"
+            className="flex-1 bg-transparent text-sm text-ink placeholder:text-[#94a3b8] focus:outline-none"
           />
-          <span className="hidden sm:inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-mono text-[#64748b] bg-white border border-[#cbd5e1] rounded">
+          <span className="hidden sm:inline-flex items-center gap-0.5 px-1.5 py-0.5 text-2xs font-mono text-ink-muted bg-white border border-line rounded">
             ESC
           </span>
           <button
             type="button"
             onClick={onClose}
-            className="p-1 text-[#64748b] hover:text-[#1e293b] cursor-pointer"
+            className="p-1 text-ink-muted hover:text-ink cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -225,7 +225,7 @@ export function CommandPalette({
           {/* Modules */}
           {matchedModules.length > 0 && (
             <div>
-              <div className="px-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#94a3b8] flex items-center gap-1">
+              <div className="px-2 pb-1 text-2xs font-bold uppercase tracking-wider text-[#94a3b8] flex items-center gap-1">
                 <Command className="w-3 h-3" /> Modules
               </div>
               <div className="space-y-0.5">
@@ -237,13 +237,13 @@ export function CommandPalette({
                       onNavigate(m.key);
                       onClose();
                     }}
-                    className="w-full px-2.5 py-1.5 rounded-md hover:bg-[#f1f5f9] flex items-center justify-between text-left cursor-pointer"
+                    className="w-full px-2.5 py-1.5 rounded-md hover:bg-surface-sunken flex items-center justify-between text-left cursor-pointer"
                   >
                     <span className="flex items-center gap-2">
-                      <span className="font-mono text-[10px] px-1.5 py-0.5 bg-[#f1f5f9] border border-[#e2e8f0] rounded font-semibold text-[#334155]">
+                      <span className="font-mono text-2xs px-1.5 py-0.5 bg-surface-sunken border border-line rounded font-semibold text-[#334155]">
                         {m.code}
                       </span>
-                      <span className="font-medium text-[#1e293b]">{m.label}</span>
+                      <span className="font-medium text-ink">{m.label}</span>
                     </span>
                     {favorites.includes(m.key) && (
                       <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-400" />
@@ -257,7 +257,7 @@ export function CommandPalette({
           {/* Documents / Recent */}
           {matchedDocs.length > 0 && (
             <div>
-              <div className="px-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#94a3b8] flex items-center gap-1">
+              <div className="px-2 pb-1 text-2xs font-bold uppercase tracking-wider text-[#94a3b8] flex items-center gap-1">
                 <Clock className="w-3 h-3" /> {q ? 'Matching Transactions' : 'Recent & Active Documents'}
               </div>
               <div className="space-y-0.5">
@@ -273,10 +273,10 @@ export function CommandPalette({
                       onClose();
                       openTxn(d.docNo);
                     }}
-                    className="w-full px-2.5 py-1.5 rounded-md hover:bg-[#f1f5f9] flex items-center justify-between text-left cursor-pointer"
+                    className="w-full px-2.5 py-1.5 rounded-md hover:bg-surface-sunken flex items-center justify-between text-left cursor-pointer"
                   >
-                    <span className="font-mono font-semibold text-[#005ec4]">{d.docNo}</span>
-                    <span className="text-[11px] text-[#64748b] truncate ml-2">{d.subtitle}</span>
+                    <span className="font-mono font-semibold text-brand-strong">{d.docNo}</span>
+                    <span className="text-2xs text-ink-muted truncate ml-2">{d.subtitle}</span>
                   </button>
                 ))}
               </div>
@@ -286,7 +286,7 @@ export function CommandPalette({
           {/* Catalog / Stock Items */}
           {matchedItems.length > 0 && (
             <div>
-              <div className="px-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#94a3b8] flex items-center gap-1">
+              <div className="px-2 pb-1 text-2xs font-bold uppercase tracking-wider text-[#94a3b8] flex items-center gap-1">
                 <Package className="w-3 h-3" /> Stock Items
               </div>
               <div className="space-y-0.5">
@@ -298,13 +298,13 @@ export function CommandPalette({
                       onClose();
                       openItem(s.itemCode);
                     }}
-                    className="w-full px-2.5 py-1.5 rounded-md hover:bg-[#f1f5f9] flex items-center justify-between text-left cursor-pointer"
+                    className="w-full px-2.5 py-1.5 rounded-md hover:bg-surface-sunken flex items-center justify-between text-left cursor-pointer"
                   >
                     <span className="flex items-center gap-2 min-w-0">
-                      <span className="font-mono font-semibold text-[#005ec4]">{s.itemCode}</span>
-                      <span className="text-[#475569] truncate">{s.description}</span>
+                      <span className="font-mono font-semibold text-brand-strong">{s.itemCode}</span>
+                      <span className="text-ink-muted truncate">{s.description}</span>
                     </span>
-                    <span className="font-mono text-[11px] text-[#137333] font-semibold shrink-0 ml-2">
+                    <span className="font-mono text-2xs text-success font-semibold shrink-0 ml-2">
                       {s.availableStock} {s.uom}
                     </span>
                   </button>

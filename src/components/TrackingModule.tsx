@@ -341,12 +341,12 @@ export function TrackingModule({
   return (
     <div className="space-y-3">
       {/* Header & Summary Strip */}
-      <div className="bg-white border border-[#cfd5dc] rounded-[2px] p-3 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e5e8ec] pb-2">
+      <div className="bg-white border border-line rounded-md p-3 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-soft pb-2">
           <div className="flex items-center gap-2">
-            <Route className="w-4 h-4 text-[#0072ed]" />
-            <span className="text-xs font-bold uppercase tracking-wide text-[#1f2328]">
-              TRK — End-to-End Order &amp; Material Tracking
+            <Route className="w-4 h-4 text-brand" />
+            <span className="text-sm font-semibold text-ink">
+              Requests and their progress
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -360,19 +360,19 @@ export function TrackingModule({
                   trackingRows
                 )
               }
-              className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#137333] hover:bg-[#0f5c29] text-white text-[11px] font-semibold rounded-[2px] cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 bg-success hover:bg-success text-white text-2xs font-semibold rounded-md cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" /> Excel
             </button>
             <button
               type="button"
               onClick={() => setShowSummary(true)}
-              className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-[#eef0f3] text-[#1f2328] border border-[#b9c0c8] text-[11px] font-semibold rounded-[2px] cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-line-soft text-ink border border-line text-2xs font-semibold rounded-md cursor-pointer"
             >
-              <FileBarChart2 className="w-3.5 h-3.5 text-[#0072ed]" /> Summary / PDF
+              <FileBarChart2 className="w-3.5 h-3.5 text-brand" /> Summary / PDF
             </button>
-            <span className="hidden sm:inline text-[11px] font-mono text-[#5c646d] ml-1">
-              Role: <strong className="text-[#1f2328]">{activeRole}</strong>
+            <span className="hidden sm:inline text-2xs font-mono text-ink-muted ml-1">
+              Role: <strong className="text-ink">{activeRole}</strong>
             </span>
           </div>
         </div>
@@ -391,10 +391,10 @@ export function TrackingModule({
                 key={tab.key}
                 type="button"
                 onClick={() => setStageFilter(tab.key as typeof stageFilter)}
-                className={`px-2.5 py-1 rounded-[2px] text-[11px] font-semibold border cursor-pointer ${
+                className={`px-2.5 py-1 rounded-md text-2xs font-semibold border cursor-pointer ${
                   stageFilter === tab.key
-                    ? 'bg-[#0072ed] text-white border-[#0072ed]'
-                    : 'bg-white text-[#1f2328] border-[#b9c0c8] hover:bg-[#eef0f3]'
+                    ? 'bg-brand text-white border-brand'
+                    : 'bg-white text-ink border-line hover:bg-line-soft'
                 }`}
               >
                 {tab.label}
@@ -403,12 +403,12 @@ export function TrackingModule({
           </div>
 
           <div className="relative w-full sm:w-72">
-            <Search className="w-3.5 h-3.5 text-[#6b7280] absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-ink-muted absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Track by PR, PO, RCV, DR, Item, Vendor..."
-              className="w-full h-7 pl-8 pr-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white"
+              className="w-full h-7 pl-8 pr-2 text-xs border border-line rounded-md bg-white"
             />
           </div>
         </div>
@@ -417,26 +417,26 @@ export function TrackingModule({
       {/* Tracked Request Chains */}
       <div className="space-y-3">
         {filteredChains.length === 0 ? (
-          <div className="bg-white border border-[#cfd5dc] rounded-[2px] p-8 text-center text-xs text-[#5c646d]">
+          <div className="bg-white border border-line rounded-md p-8 text-center text-xs text-ink-muted">
             No tracked orders match your filter.
           </div>
         ) : (
           filteredChains.map((chain) => (
             <div
               key={chain.pr.id}
-              className="bg-white border border-[#cfd5dc] rounded-[2px] overflow-hidden"
+              className="bg-white border border-line rounded-md overflow-hidden"
             >
               {/* Card Header */}
-              <div className="px-3 py-2 bg-[#f4f6f8] border-b border-[#cfd5dc] flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="px-3 py-2 bg-surface-sunken border-b border-line flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div className="flex flex-wrap items-center gap-2">
                   <TxnLink docNo={chain.pr.prNo} className="font-bold" />
                   {chain.linkedPos.length > 0 && (
                     <>
-                      <ArrowRight className="w-3 h-3 text-[#6b7280]" />
+                      <ArrowRight className="w-3 h-3 text-ink-muted" />
                       <span className="inline-flex flex-wrap items-center gap-1">
                         {chain.linkedPos.map((p, i) => (
                           <span key={p.id} className="inline-flex items-center gap-1">
-                            {i > 0 && <span className="text-[#6b7280]">,</span>}
+                            {i > 0 && <span className="text-ink-muted">,</span>}
                             <TxnLink docNo={p.poNo} className="font-bold" />
                           </span>
                         ))}
@@ -445,25 +445,25 @@ export function TrackingModule({
                   )}
                   {chain.linkedReceivings.length > 0 && (
                     <>
-                      <ArrowRight className="w-3 h-3 text-[#6b7280]" />
+                      <ArrowRight className="w-3 h-3 text-ink-muted" />
                       <span className="inline-flex flex-wrap items-center gap-1">
                         {chain.linkedReceivings.map((r, i) => (
                           <span key={r.id} className="inline-flex items-center gap-1">
-                            {i > 0 && <span className="text-[#6b7280]">,</span>}
-                            <TxnLink docNo={r.grnNo} className="font-bold text-[#137333]" />
+                            {i > 0 && <span className="text-ink-muted">,</span>}
+                            <TxnLink docNo={r.grnNo} className="font-bold text-success" />
                           </span>
                         ))}
                       </span>
                     </>
                   )}
-                  <span className="text-[#5c646d]">•</span>
-                  <span className="text-[#495057]">
+                  <span className="text-ink-muted">•</span>
+                  <span className="text-ink-muted">
                     Requester: <strong>{chain.pr.applicant}</strong>
                   </span>
-                  <span className="text-[#5c646d]">•</span>
+                  <span className="text-ink-muted">•</span>
                   <StatusBadge status={chain.primaryPo ? chain.primaryPo.status : chain.pr.status} />
                   {chain.totalPqtoItems > 0 && chain.approvedItemsOnPqto < chain.totalPqtoItems && (
-                    <span className="px-2 py-0.5 text-[10px] font-semibold rounded-[2px] border bg-[#fff4e5] text-[#8a4b00] border-[#f5c27a]">
+                    <span className="px-2 py-0.5 text-2xs font-semibold rounded-md border bg-[#fff4e5] text-[#8a4b00] border-[#f5c27a]">
                       {chain.approvedItemsOnPqto}/{chain.totalPqtoItems} BOQ/PQTO Approved
                     </span>
                   )}
@@ -483,7 +483,7 @@ export function TrackingModule({
                     <button
                       type="button"
                       onClick={() => onNavigate('pr')}
-                      className="px-2 py-0.5 bg-white hover:bg-[#eef0f3] border border-[#b9c0c8] rounded-[2px] text-[11px] font-semibold text-[#005ec4] cursor-pointer"
+                      className="px-2 py-0.5 bg-white hover:bg-line-soft border border-line rounded-md text-2xs font-semibold text-brand-strong cursor-pointer"
                     >
                       Open PR
                     </button>
@@ -492,7 +492,7 @@ export function TrackingModule({
                     <button
                       type="button"
                       onClick={() => onNavigate('po')}
-                      className="px-2 py-0.5 bg-white hover:bg-[#eef0f3] border border-[#b9c0c8] rounded-[2px] text-[11px] font-semibold text-[#005ec4] cursor-pointer"
+                      className="px-2 py-0.5 bg-white hover:bg-line-soft border border-line rounded-md text-2xs font-semibold text-brand-strong cursor-pointer"
                     >
                       Open PO
                     </button>
@@ -501,7 +501,7 @@ export function TrackingModule({
                     <button
                       type="button"
                       onClick={() => onNavigate('receiving')}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#0072ed] hover:bg-[#005ec4] text-white rounded-[2px] text-[11px] font-semibold cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 bg-brand hover:bg-brand-strong text-white rounded-md text-2xs font-semibold cursor-pointer"
                     >
                       <Truck className="w-3 h-3" /> Track / Receive (RCV)
                     </button>
@@ -510,16 +510,16 @@ export function TrackingModule({
               </div>
 
               {/* Mobile Vertical Timeline (< md) */}
-              <div className="md:hidden px-3 py-3 bg-[#fafbfd] space-y-2">
+              <div className="md:hidden px-3 py-3 bg-surface-subtle space-y-2">
                 {chain.steps.map((step, idx) => {
                   const dotBg =
                     step.state === 'done'
-                      ? 'bg-[#137333] border-[#137333] text-white'
+                      ? 'bg-success border-success text-white'
                       : step.state === 'active'
-                      ? 'bg-[#0072ed] border-[#0072ed] text-white'
+                      ? 'bg-brand border-brand text-white'
                       : step.state === 'rejected'
-                      ? 'bg-[#d5002b] border-[#d5002b] text-white'
-                      : 'bg-white border-[#b9c0c8] text-[#9aa0a6]';
+                      ? 'bg-danger border-danger text-white'
+                      : 'bg-white border-line text-[#9aa0a6]';
                   return (
                     <div key={`mob-${idx}`} className="flex items-start gap-2.5">
                       <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5 ${dotBg}`}>
@@ -530,15 +530,15 @@ export function TrackingModule({
                         ) : step.state === 'rejected' ? (
                           <XCircle className="w-3.5 h-3.5 text-white" />
                         ) : (
-                          <span className="text-[10px] font-bold">{idx + 1}</span>
+                          <span className="text-2xs font-bold">{idx + 1}</span>
                         )}
                       </div>
-                      <div className="min-w-0 flex-1 border-b border-[#e5e8ec] pb-1.5 last:border-b-0">
+                      <div className="min-w-0 flex-1 border-b border-line-soft pb-1.5 last:border-b-0">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[10px] font-bold uppercase text-[#2d3339]">{step.label}</span>
-                          <span className="font-mono text-[11px] font-semibold text-[#1f2328]">{step.docNo}</span>
+                          <span className="text-2xs font-bold uppercase text-ink">{step.label}</span>
+                          <span className="font-mono text-2xs font-semibold text-ink">{step.docNo}</span>
                         </div>
-                        <div className="text-[11px] text-[#5c646d]">{step.detail}</div>
+                        <div className="text-2xs text-ink-muted">{step.detail}</div>
                       </div>
                     </div>
                   );
@@ -546,7 +546,7 @@ export function TrackingModule({
               </div>
 
               {/* Desktop 6-Stage Connected Dot-Line Stepper (md+) */}
-              <div className="hidden md:block px-4 py-4 bg-[#fafbfd] overflow-x-auto">
+              <div className="hidden md:block px-4 py-4 bg-surface-subtle overflow-x-auto">
                 <div className="min-w-[680px] grid grid-cols-6 relative">
                   {chain.steps.map((step, idx) => {
                     const isFirst = idx === 0;
@@ -554,30 +554,30 @@ export function TrackingModule({
                     const prevState = !isFirst ? chain.steps[idx - 1].state : 'pending';
                     const leftLineColor =
                       prevState === 'done'
-                        ? 'bg-[#137333]'
+                        ? 'bg-success'
                         : prevState === 'active'
-                        ? 'bg-[#0072ed]'
+                        ? 'bg-brand'
                         : prevState === 'rejected'
-                        ? 'bg-[#d5002b]'
-                        : 'bg-[#cfd5dc]';
+                        ? 'bg-danger'
+                        : 'bg-line';
 
                     const rightLineColor =
                       step.state === 'done'
-                        ? 'bg-[#137333]'
+                        ? 'bg-success'
                         : step.state === 'active'
                         ? 'bg-[#84b8ff]'
                         : step.state === 'rejected'
-                        ? 'bg-[#f6aea9]'
-                        : 'bg-[#cfd5dc]';
+                        ? 'bg-danger-line'
+                        : 'bg-line';
 
                     const dotBg =
                       step.state === 'done'
-                        ? 'bg-[#137333] border-[#137333] text-white'
+                        ? 'bg-success border-success text-white'
                         : step.state === 'active'
-                        ? 'bg-[#0072ed] border-[#0072ed] text-white ring-4 ring-[#0072ed]/20'
+                        ? 'bg-brand border-brand text-white ring-4 ring-brand/20'
                         : step.state === 'rejected'
-                        ? 'bg-[#d5002b] border-[#d5002b] text-white'
-                        : 'bg-white border-[#b9c0c8] text-[#9aa0a6]';
+                        ? 'bg-danger border-danger text-white'
+                        : 'bg-white border-line text-[#9aa0a6]';
 
                     return (
                       <div key={idx} className="flex flex-col items-center text-center px-1.5 relative">
@@ -596,7 +596,7 @@ export function TrackingModule({
                             ) : step.state === 'rejected' ? (
                               <XCircle className="w-4 h-4 text-white" />
                             ) : (
-                              <span className="text-[10px] font-bold">{idx + 1}</span>
+                              <span className="text-2xs font-bold">{idx + 1}</span>
                             )}
                           </div>
                           {/* Right connector */}
@@ -604,13 +604,13 @@ export function TrackingModule({
                         </div>
 
                         {/* Step Labels */}
-                        <div className="text-[10px] font-bold uppercase text-[#2d3339]">
+                        <div className="text-2xs font-bold uppercase text-ink">
                           {step.label}
                         </div>
-                        <div className="font-mono text-[11px] font-semibold text-[#1f2328] truncate max-w-full mt-0.5" title={step.docNo}>
+                        <div className="font-mono text-2xs font-semibold text-ink truncate max-w-full mt-0.5" title={step.docNo}>
                           {step.docNo}
                         </div>
-                        <div className="text-[10px] text-[#5c646d] leading-tight mt-0.5">
+                        <div className="text-2xs text-ink-muted leading-tight mt-0.5">
                           {step.detail}
                         </div>
                       </div>
@@ -621,9 +621,9 @@ export function TrackingModule({
 
               {/* Latest Audit Event */}
               {chain.lastLog && (
-                <div className="px-3 py-1.5 bg-white border-t border-[#e5e8ec] text-[10.5px] text-[#5c646d] flex flex-wrap items-center justify-between gap-2">
+                <div className="px-3 py-1.5 bg-white border-t border-line-soft text-2xs text-ink-muted flex flex-wrap items-center justify-between gap-2">
                   <span>
-                    Latest Update: <strong className="text-[#1f2328]">{chain.lastLog.action}</strong> — {chain.lastLog.comments}
+                    Latest Update: <strong className="text-ink">{chain.lastLog.action}</strong> — {chain.lastLog.comments}
                   </span>
                   <span className="font-mono">{chain.lastLog.timestamp}</span>
                 </div>

@@ -12,7 +12,8 @@ import { createElement } from 'react';
  *
  * Widths are saved per table in localStorage so each user keeps their layout.
  */
-const STORAGE_PREFIX = 'erp_colwidths_';
+// v2: widths re-based for the 13px type scale (Phase 3); older saved layouts were sized for 11px text.
+const STORAGE_PREFIX = 'erp_colwidths_v2_';
 const MIN_WIDTH = 40;
 
 export function useColumnWidths(tableKey: string, defaults: Record<string, number>) {

@@ -49,7 +49,7 @@ interface DashboardModuleProps {
 
 export function DashboardModule({
   activeRole,
-  businessUnit,
+  businessUnit: _businessUnit,
   prs,
   pos,
   stock,
@@ -221,25 +221,10 @@ export function DashboardModule({
       {/* Role-Personalized Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[#202B38]">
-            Operations Dashboard
-          </h1>
-          <p className="mt-1 text-[13px] text-[#64748B] flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span>
-              Project: <span className="font-semibold text-[#202B38]">{businessUnit}</span>
-            </span>
-            <span className="text-[#E2E7ED]">•</span>
-            <span>
-              Role: <span className="font-medium text-[#202B38]">{activeRole}</span>
-            </span>
-            <span className="text-[#E2E7ED]">•</span>
-            <span>
-              Period: <span className="font-mono text-[#202B38]">2026/011</span>
-            </span>
-            <span className="text-[#E2E7ED]">•</span>
+          <p className="text-xs text-ink-muted flex flex-wrap items-center gap-x-2 gap-y-1">
             <span>
               PO Fulfillment:{' '}
-              <span className="font-semibold text-[#16845B] tabular-nums">{fulfillmentPct}%</span>
+              <span className="font-semibold text-success tabular-nums">{fulfillmentPct}%</span>
             </span>
           </p>
         </div>
@@ -250,7 +235,7 @@ export function DashboardModule({
             <button
               type="button"
               onClick={() => onNavigate('pr')}
-              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-[#244A73] hover:bg-[#1E354D] text-white rounded-lg text-xs font-semibold cursor-pointer"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-brand hover:bg-brand-strong text-white rounded-lg text-xs font-semibold cursor-pointer"
             >
               <FilePlus2 className="w-3.5 h-3.5" /> New Requisition
             </button>
@@ -259,24 +244,24 @@ export function DashboardModule({
             <button
               type="button"
               onClick={() => onNavigate('po')}
-              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-white hover:bg-[#F4F6F8] text-[#202B38] border border-[#E2E7ED] rounded-lg text-xs font-medium cursor-pointer"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-white hover:bg-surface-sunken text-ink border border-line rounded-lg text-xs font-medium cursor-pointer"
             >
-              <ShoppingCart className="w-3.5 h-3.5 text-[#244A73]" /> Purchase Orders
+              <ShoppingCart className="w-3.5 h-3.5 text-brand" /> Purchase Orders
             </button>
           )}
           {canGo('tracking') && (
             <button
               type="button"
               onClick={() => onNavigate('tracking')}
-              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-white hover:bg-[#F4F6F8] text-[#202B38] border border-[#E2E7ED] rounded-lg text-xs font-medium cursor-pointer"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-white hover:bg-surface-sunken text-ink border border-line rounded-lg text-xs font-medium cursor-pointer"
             >
-              <ArrowRight className="w-3.5 h-3.5 text-[#244A73]" /> Track Orders
+              <ArrowRight className="w-3.5 h-3.5 text-brand" /> Track Orders
             </button>
           )}
         </div>
         {onSendSummaryEmail && (
           <div className="flex items-center gap-2">
-            {digestStatus && <span className="text-[11px] font-medium text-[#15803d]">{digestStatus}</span>}
+            {digestStatus && <span className="text-2xs font-medium text-[#15803d]">{digestStatus}</span>}
             <button
               type="button"
               onClick={async () => {
@@ -285,7 +270,7 @@ export function DashboardModule({
                 setDigestStatus(res.ok ? 'Summary emailed!' : res.error || 'Failed to send.');
                 window.setTimeout(() => setDigestStatus(null), 4000);
               }}
-              className="px-3 py-1.5 bg-white hover:bg-[#f8fafc] border border-[#cbd5e1] text-[#1e293b] rounded text-xs font-semibold cursor-pointer"
+              className="px-3 py-1.5 bg-white hover:bg-surface-subtle border border-line text-ink rounded text-xs font-semibold cursor-pointer"
             >
               Email Summary
             </button>
@@ -296,14 +281,14 @@ export function DashboardModule({
       {/* Recently Viewed Strip */}
       {recentDocs.length > 0 && (
         <div className="bg-white border border-slate-200/80 rounded-xl px-4 py-2.5 flex flex-wrap items-center gap-2 text-xs shadow-2xs">
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
+          <span className="inline-flex items-center gap-1.5 text-2xs font-medium text-slate-500">
             <Clock className="w-3.5 h-3.5 text-slate-400" /> Recently Viewed
           </span>
           <div className="h-3.5 w-px bg-slate-200 hidden sm:block" />
           {recentDocs.slice(0, 6).map((doc) => (
             <span
               key={doc}
-              className="inline-flex items-center px-2.5 py-0.5 bg-slate-50 hover:bg-slate-100 border border-slate-200/80 rounded-md text-[11px] transition-colors"
+              className="inline-flex items-center px-2.5 py-0.5 bg-slate-50 hover:bg-slate-100 border border-slate-200/80 rounded-md text-2xs transition-colors"
             >
               <TxnLink docNo={doc} />
             </span>
@@ -363,10 +348,10 @@ export function DashboardModule({
 
       {/* Row 2: Unified Approval Center (with Status Tabs & Bulk Actions) + Intelligent Inventory Alerts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-        <div className="bg-white border border-[#E2E7ED] rounded-lg overflow-hidden">
-          <div className="px-4 py-3 bg-[#F8FAFC] border-b border-[#E2E7ED] flex flex-wrap items-center justify-between gap-2">
+        <div className="bg-white border border-line rounded-lg overflow-hidden">
+          <div className="px-4 py-3 bg-surface-subtle border-b border-line flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 flex-wrap">
-              <span className="text-base font-semibold text-[#202B38]">
+              <span className="text-base font-semibold text-ink">
                 Unified Approval Center
               </span>
               <div className="inline-flex items-center bg-slate-200/60 p-0.5 rounded-lg">
@@ -380,7 +365,7 @@ export function DashboardModule({
                         setApprovalStatusTab(tab);
                         setSelectedIds([]);
                       }}
-                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-medium capitalize transition-all cursor-pointer ${
+                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-2xs font-medium capitalize transition-all cursor-pointer ${
                         approvalStatusTab === tab
                           ? 'bg-white text-slate-900 shadow-2xs'
                           : 'text-slate-500 hover:text-slate-800'
@@ -388,7 +373,7 @@ export function DashboardModule({
                     >
                       <span>{tab}</span>
                       <span
-                        className={`text-[10px] font-mono tabular-nums px-1 rounded ${
+                        className={`text-2xs font-mono tabular-nums px-1 rounded ${
                           approvalStatusTab === tab
                             ? 'bg-slate-100 text-slate-700'
                             : 'text-slate-400'
@@ -407,10 +392,10 @@ export function DashboardModule({
                   key={f}
                   type="button"
                   onClick={() => setApprovalFilter(f)}
-                  className={`px-2 py-0.5 rounded-md text-[10px] font-semibold transition-colors cursor-pointer ${
+                  className={`px-2 py-0.5 rounded-md text-2xs font-semibold transition-colors cursor-pointer ${
                     approvalFilter === f
-                      ? 'bg-[#244A73] text-white'
-                      : 'bg-white text-[#64748B] border border-[#E2E7ED] hover:bg-[#F4F6F8]'
+                      ? 'bg-brand text-white'
+                      : 'bg-white text-ink-muted border border-line hover:bg-surface-sunken'
                   }`}
                 >
                   {f}
@@ -420,7 +405,7 @@ export function DashboardModule({
                 <button
                   type="button"
                   onClick={handleBulkApprove}
-                  className="ml-1 inline-flex items-center gap-1 px-2.5 py-0.5 bg-[#16845B] hover:bg-[#116948] text-white rounded-md text-[10px] font-semibold transition-colors cursor-pointer"
+                  className="ml-1 inline-flex items-center gap-1 px-2.5 py-0.5 bg-success hover:bg-[#116948] text-white rounded-md text-2xs font-semibold transition-colors cursor-pointer"
                 >
                   <CheckSquare className="w-3 h-3" /> Approve ({selectedIds.length})
                 </button>
@@ -454,20 +439,20 @@ export function DashboardModule({
                     )}
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-slate-100 text-slate-600 border border-slate-200/80">
+                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-2xs font-mono font-semibold bg-slate-100 text-slate-600 border border-slate-200/80">
                           {row.kind}
                         </span>
                         <TxnLink docNo={row.docNo} className="font-mono font-semibold text-slate-900" />
                         <StatusBadge status={row.status} />
                       </div>
-                      <div className="text-[11px] text-slate-500 truncate mt-1">{row.subtitle}</div>
+                      <div className="text-2xs text-slate-500 truncate mt-1">{row.subtitle}</div>
                     </div>
                   </div>
                   {canGo(row.targetMod) && (
                     <button
                       type="button"
                       onClick={() => onNavigate(row.targetMod)}
-                      className="px-2.5 py-1 bg-white hover:bg-slate-50 border border-slate-200 rounded-md text-[11px] font-medium text-slate-700 transition-colors cursor-pointer shrink-0 shadow-2xs"
+                      className="px-2.5 py-1 bg-white hover:bg-slate-50 border border-slate-200 rounded-md text-2xs font-medium text-slate-700 transition-colors cursor-pointer shrink-0 shadow-2xs"
                     >
                       Review
                     </button>
@@ -479,22 +464,22 @@ export function DashboardModule({
         </div>
 
         {/* Intelligent Inventory Alerts & Smart Reorder Recommendations */}
-        <div className="bg-white border border-[#E2E7ED] rounded-lg overflow-hidden">
-          <div className="px-4 py-3 bg-[#F8FAFC] border-b border-[#E2E7ED] flex items-center justify-between">
-            <span className="text-base font-semibold text-[#202B38] flex items-center gap-2">
-              <Package className="w-4 h-4 text-[#244A73]" /> Inventory Intelligence
+        <div className="bg-white border border-line rounded-lg overflow-hidden">
+          <div className="px-4 py-3 bg-surface-subtle border-b border-line flex items-center justify-between">
+            <span className="text-base font-semibold text-ink flex items-center gap-2">
+              <Package className="w-4 h-4 text-brand" /> Inventory Intelligence
             </span>
             {canGo('transfers') && (
               <button
                 type="button"
                 onClick={() => onNavigate('transfers')}
-                className="inline-flex items-center gap-1 text-[13px] font-medium text-[#244A73] hover:text-[#1E354D] hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:text-brand-strong hover:underline cursor-pointer"
               >
                 Open Inventory <ArrowRight className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
-          <div className="divide-y divide-[#E2E7ED]/70">
+          <div className="divide-y divide-line/70">
             {stock.slice(0, 4).map((s) => {
               const reorderAt = s.reorderPoint ?? 10;
               const isAlert = s.availableStock < reorderAt;
@@ -506,31 +491,31 @@ export function DashboardModule({
               return (
                 <div
                   key={s.id}
-                  className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-[13px] hover:bg-[#F8FAFC] transition-colors"
+                  className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs hover:bg-surface-subtle transition-colors"
                 >
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span
                         className={`w-2 h-2 rounded-full shrink-0 ${
                           s.availableStock === 0
-                            ? 'bg-[#C34D4D]'
+                            ? 'bg-danger'
                             : isAlert
-                            ? 'bg-[#C58A32]'
-                            : 'bg-[#16845B]'
+                            ? 'bg-warning'
+                            : 'bg-success'
                         }`}
                       />
-                      <ItemLink code={s.itemCode} className="font-mono font-semibold text-[#202B38]" />
-                      <span className="text-xs text-[#64748B] flex items-center gap-1">
-                        <MapPin className="w-3 h-3 text-[#64748B] shrink-0" />
+                      <ItemLink code={s.itemCode} className="font-mono font-semibold text-ink" />
+                      <span className="text-xs text-ink-muted flex items-center gap-1">
+                        <MapPin className="w-3 h-3 text-ink-muted shrink-0" />
                         {s.assignedLocation}
                       </span>
                       {isAck && (
-                        <span className="inline-flex items-center gap-0.5 text-[11px] text-[#16845B] font-medium">
+                        <span className="inline-flex items-center gap-0.5 text-2xs text-success font-medium">
                           <CheckCircle2 className="w-3 h-3" /> Ack
                         </span>
                       )}
                     </div>
-                    <p className="text-[13px] text-[#202B38] leading-snug pl-4">
+                    <p className="text-xs text-ink leading-snug pl-4">
                       {s.description}
                     </p>
                     {isAlert && (
@@ -544,7 +529,7 @@ export function DashboardModule({
                       <button
                         type="button"
                         onClick={() => onCreateDraftPrFromReorder(s, suggestedQty)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-md text-[11px] font-medium transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-md text-2xs font-medium transition-colors cursor-pointer"
                         title="Generate Draft PR (follows standard approval workflow)"
                       >
                         <FilePlus2 className="w-3 h-3" /> Draft PR
@@ -554,7 +539,7 @@ export function DashboardModule({
                       <button
                         type="button"
                         onClick={() => setAcknowledgedKeys((prev) => [...prev, alertKey])}
-                        className="px-2.5 py-1 bg-white hover:bg-slate-50 border border-slate-200 rounded-md text-[11px] font-medium text-slate-600 transition-colors cursor-pointer"
+                        className="px-2.5 py-1 bg-white hover:bg-slate-50 border border-slate-200 rounded-md text-2xs font-medium text-slate-600 transition-colors cursor-pointer"
                         title="Acknowledge alert"
                       >
                         Ack
@@ -583,32 +568,32 @@ export function DashboardModule({
       {!isWarehouse && supplierStats.length > 0 && (
         <div className="bg-white border border-slate-200/80 rounded-xl overflow-hidden shadow-2xs">
           <div className="px-4 py-3 bg-slate-50/70 border-b border-slate-200/80 flex items-center justify-between">
-            <span className="text-base font-semibold text-[#202B38] flex items-center gap-2">
-              <Building2 className="w-4 h-4 text-[#244A73]" /> Supplier Performance
+            <span className="text-base font-semibold text-ink flex items-center gap-2">
+              <Building2 className="w-4 h-4 text-brand" /> Supplier Performance
             </span>
-            <span className="text-[11px] text-slate-500">Actual PO &amp; Receiving Data</span>
+            <span className="text-2xs text-slate-500">Actual PO &amp; Receiving Data</span>
           </div>
           {/* Mobile Supplier Cards */}
-          <div className="md:hidden divide-y divide-[#E2E7ED]/70">
+          <div className="md:hidden divide-y divide-line/70">
             {supplierStats.map((sp) => {
               const rate = sp.orderedQty > 0 ? Math.round((sp.receivedQty / sp.orderedQty) * 100) : 0;
               return (
                 <div key={sp.vendor} className="p-3.5 space-y-2 text-xs">
                   <div className="flex items-start justify-between gap-2">
-                    <span className="font-semibold text-[#202B38]">{sp.vendor}</span>
-                    <span className="font-mono font-semibold text-[#202B38] tabular-nums shrink-0">
+                    <span className="font-semibold text-ink">{sp.vendor}</span>
+                    <span className="font-mono font-semibold text-ink tabular-nums shrink-0">
                       ₱{sp.totalValue.toLocaleString()}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between text-[11px] text-[#64748B]">
+                  <div className="flex items-center justify-between text-2xs text-ink-muted">
                     <span>{sp.poCount} POs ({sp.completedCount} completed)</span>
-                    <span className={`font-mono font-semibold ${rate >= 90 ? 'text-[#16845B]' : rate >= 50 ? 'text-[#C58A32]' : 'text-[#C34D4D]'}`}>
+                    <span className={`font-mono font-semibold ${rate >= 90 ? 'text-success' : rate >= 50 ? 'text-warning' : 'text-danger'}`}>
                       {sp.receivedQty}/{sp.orderedQty} ({rate}%)
                     </span>
                   </div>
-                  <div className="w-full h-1.5 bg-[#F4F6F8] rounded-full overflow-hidden">
+                  <div className="w-full h-1.5 bg-surface-sunken rounded-full overflow-hidden">
                     <div
-                      className={`h-full rounded-full ${rate >= 90 ? 'bg-[#16845B]' : rate >= 50 ? 'bg-[#C58A32]' : 'bg-[#C34D4D]'}`}
+                      className={`h-full rounded-full ${rate >= 90 ? 'bg-success' : rate >= 50 ? 'bg-warning' : 'bg-danger'}`}
                       style={{ width: `${Math.min(100, Math.max(0, rate))}%` }}
                     />
                   </div>
@@ -663,34 +648,34 @@ export function DashboardModule({
 
       <div className="bg-white border border-slate-200/80 rounded-xl overflow-hidden shadow-2xs">
         <div className="px-4 py-3 bg-slate-50/70 border-b border-slate-200/80 flex items-center justify-between">
-          <span className="text-base font-semibold text-[#202B38]">
+          <span className="text-base font-semibold text-ink">
             Recent Transactions
           </span>
           {canGo('logs') && (
             <button
               type="button"
               onClick={() => onNavigate('logs')}
-              className="inline-flex items-center gap-1 text-[11px] font-medium text-[#244A73] hover:text-[#1E354D] hover:underline cursor-pointer"
+              className="inline-flex items-center gap-1 text-2xs font-medium text-brand hover:text-brand-strong hover:underline cursor-pointer"
             >
               View Audit Logs <ArrowRight className="w-3 h-3" />
             </button>
           )}
         </div>
         {/* Mobile Recent Activity Cards */}
-        <div className="md:hidden divide-y divide-[#E2E7ED]/70">
+        <div className="md:hidden divide-y divide-line/70">
           {recentLogs.map((l) => (
             <div key={l.id} className="p-3.5 space-y-1 text-xs">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-[#F4F6F8] text-[#202B38] border border-[#E2E7ED]">
+                  <span className="inline-flex items-center px-2 py-0.5 rounded text-2xs font-semibold bg-surface-sunken text-ink border border-line">
                     {l.module}
                   </span>
                   <span className="font-mono font-medium truncate"><TxnLink docNo={l.docNo} /></span>
                 </div>
-                <span className="font-mono text-[10px] text-[#64748B] shrink-0">{l.timestamp}</span>
+                <span className="font-mono text-2xs text-ink-muted shrink-0">{l.timestamp}</span>
               </div>
-              <div className="text-[#202B38]">{l.action}</div>
-              <div className="text-[11px] text-[#64748B]">{l.adminOrUser}</div>
+              <div className="text-ink">{l.action}</div>
+              <div className="text-2xs text-ink-muted">{l.adminOrUser}</div>
             </div>
           ))}
         </div>
@@ -710,7 +695,7 @@ export function DashboardModule({
               {recentLogs.map((l) => (
                 <tr key={l.id} className="hover:bg-slate-50/70 transition-colors">
                   <td className="px-4 py-2.5 font-mono text-slate-500 whitespace-nowrap tabular-nums">{l.timestamp}</td>
-                  <td className="px-4 py-2.5 font-medium text-[#202B38]">
+                  <td className="px-4 py-2.5 font-medium text-ink">
                     {l.module}
                   </td>
                   <td className="px-4 py-2.5 font-mono"><TxnLink docNo={l.docNo} /></td>

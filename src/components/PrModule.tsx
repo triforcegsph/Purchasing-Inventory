@@ -115,7 +115,7 @@ export function PrModule({
   pos = [],
   logs = [],
   itemMaster = [],
-  businessUnit = 'PROJ-TWRB',
+  businessUnit: _businessUnit = 'PROJ-TWRB',
   config,
   activeRole,
   requesterName = 'Engr. John Doe',
@@ -659,19 +659,10 @@ export function PrModule({
       {/* Page Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[#202B38]">
-            Purchase Requisitions
-          </h1>
-          <p className="mt-1 text-[13px] text-[#64748B] flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span>Create, track, and approve material requisitions linked to project budgets.</span>
-            <span className="text-[#E2E7ED]">•</span>
-            <span>
-              Project: <span className="font-semibold text-[#202B38]">{businessUnit}</span>
-            </span>
-            <span className="text-[#E2E7ED]">•</span>
+          <p className="text-xs text-ink-muted flex flex-wrap items-center gap-x-2 gap-y-1">
             <span
               className={`font-medium ${
-                pendingRequestCount >= maxPendingRequests ? 'text-[#C34D4D]' : 'text-[#244A73]'
+                pendingRequestCount >= maxPendingRequests ? 'text-danger' : 'text-brand'
               }`}
             >
               Pending Quota: {pendingRequestCount} / {maxPendingRequests}
@@ -721,7 +712,7 @@ export function PrModule({
                 setViewMode('create');
                 setErrorMsg(null);
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#244A73] hover:bg-[#1E354D] text-white rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-brand hover:bg-brand-strong text-white rounded-lg text-xs font-semibold transition-colors cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" /> Create New PR
             </button>
@@ -862,7 +853,7 @@ export function PrModule({
                       setDateFilter('ALL');
                       setCurrentPage(1);
                     }}
-                    className="text-[11px] font-medium text-blue-600 hover:underline cursor-pointer"
+                    className="text-2xs font-medium text-blue-600 hover:underline cursor-pointer"
                   >
                     Clear Filters
                   </button>
@@ -870,7 +861,7 @@ export function PrModule({
                 <button
                   type="button"
                   onClick={regCols.resetWidths}
-                  className="text-[11px] font-medium text-slate-500 hover:text-slate-800 cursor-pointer"
+                  className="text-2xs font-medium text-slate-500 hover:text-slate-800 cursor-pointer"
                 >
                   Reset Columns
                 </button>
@@ -888,7 +879,7 @@ export function PrModule({
                     <button
                       type="button"
                       onClick={() => setViewMode('create')}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#244A73] hover:bg-[#1E354D] text-white rounded-lg text-xs font-semibold cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand hover:bg-brand-strong text-white rounded-lg text-xs font-semibold cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" /> Create New PR
                     </button>
@@ -898,7 +889,7 @@ export function PrModule({
             ) : (
               <>
                 {/* Mobile Card List */}
-                <div className="md:hidden divide-y divide-[#E2E7ED]/70">
+                <div className="md:hidden divide-y divide-line/70">
                   {pagedPrs.map((pr) => {
                     const totalQty = pr.items.reduce((s, it) => s + it.requestedQty, 0);
                     const estAmount = getPrEstimatedAmount(pr);
@@ -909,33 +900,33 @@ export function PrModule({
                             <button
                               type="button"
                               onClick={() => openPrDetail(pr)}
-                              className="font-mono text-sm font-semibold text-[#244A73] hover:underline cursor-pointer"
+                              className="font-mono text-sm font-semibold text-brand hover:underline cursor-pointer"
                             >
                               {pr.prNo}
                             </button>
-                            <div className="text-[11px] font-mono text-[#64748B] mt-0.5">
+                            <div className="text-2xs font-mono text-ink-muted mt-0.5">
                               {pr.refDocNo} • {pr.createdAt}
                             </div>
                           </div>
                           <StatusBadge status={pr.status} />
                         </div>
 
-                        <div className="grid grid-cols-2 gap-2 bg-[#F4F6F8] rounded-lg p-2.5 text-[11px]">
+                        <div className="grid grid-cols-2 gap-2 bg-surface-sunken rounded-lg p-2.5 text-2xs">
                           <div>
-                            <span className="text-[#64748B]">Project: </span>
-                            <span className="font-semibold text-[#202B38]">{pr.jobNo}</span>
+                            <span className="text-ink-muted">Project: </span>
+                            <span className="font-semibold text-ink">{pr.jobNo}</span>
                           </div>
                           <div>
-                            <span className="text-[#64748B]">Requestor: </span>
-                            <span className="font-medium text-[#202B38]">{pr.applicant}</span>
+                            <span className="text-ink-muted">Requestor: </span>
+                            <span className="font-medium text-ink">{pr.applicant}</span>
                           </div>
                           <div>
-                            <span className="text-[#64748B]">Items: </span>
-                            <span className="font-semibold text-[#202B38]">{pr.items.length} ({totalQty} qty)</span>
+                            <span className="text-ink-muted">Items: </span>
+                            <span className="font-semibold text-ink">{pr.items.length} ({totalQty} qty)</span>
                           </div>
                           <div>
-                            <span className="text-[#64748B]">Est. Amount: </span>
-                            <span className="font-mono font-semibold text-[#202B38]">
+                            <span className="text-ink-muted">Est. Amount: </span>
+                            <span className="font-mono font-semibold text-ink">
                               {estAmount > 0 ? `₱${estAmount.toLocaleString()}` : '—'}
                             </span>
                           </div>
@@ -945,7 +936,7 @@ export function PrModule({
                           <button
                             type="button"
                             onClick={() => openPrDetail(pr)}
-                            className="flex-1 min-w-[100px] h-9 inline-flex items-center justify-center gap-1.5 bg-white hover:bg-[#F4F6F8] text-[#202B38] border border-[#E2E7ED] rounded-lg text-xs font-medium cursor-pointer"
+                            className="flex-1 min-w-[100px] h-9 inline-flex items-center justify-center gap-1.5 bg-white hover:bg-surface-sunken text-ink border border-line rounded-lg text-xs font-medium cursor-pointer"
                           >
                             <Eye className="w-3.5 h-3.5" /> Details
                           </button>
@@ -953,7 +944,7 @@ export function PrModule({
                             <button
                               type="button"
                               onClick={() => setEditingPrId(pr.id)}
-                              className="h-9 px-3 inline-flex items-center justify-center gap-1 bg-[#EEF3F8] text-[#244A73] border border-[#CBD8E6] rounded-lg text-xs font-medium cursor-pointer"
+                              className="h-9 px-3 inline-flex items-center justify-center gap-1 bg-brand-soft text-brand border border-brand-line rounded-lg text-xs font-medium cursor-pointer"
                             >
                               <Plus className="w-3.5 h-3.5" /> Edit
                             </button>
@@ -962,7 +953,7 @@ export function PrModule({
                             <button
                               type="button"
                               onClick={() => handleSubmitDraftPr(pr)}
-                              className="h-9 px-3 inline-flex items-center justify-center gap-1 bg-[#244A73] text-white rounded-lg text-xs font-semibold cursor-pointer"
+                              className="h-9 px-3 inline-flex items-center justify-center gap-1 bg-brand text-white rounded-lg text-xs font-semibold cursor-pointer"
                             >
                               <Send className="w-3.5 h-3.5" /> Submit
                             </button>
@@ -972,7 +963,7 @@ export function PrModule({
                               <button
                                 type="button"
                                 onClick={() => onApprovePr(pr.id)}
-                                className="h-9 px-3 bg-[#16845B] text-white rounded-lg text-xs font-semibold cursor-pointer"
+                                className="h-9 px-3 bg-success text-white rounded-lg text-xs font-semibold cursor-pointer"
                               >
                                 Approve
                               </button>
@@ -983,7 +974,7 @@ export function PrModule({
                                   setRejectComment('');
                                   setRejectError(null);
                                 }}
-                                className="h-9 px-3 bg-[#C34D4D] text-white rounded-lg text-xs font-semibold cursor-pointer"
+                                className="h-9 px-3 bg-danger text-white rounded-lg text-xs font-semibold cursor-pointer"
                               >
                                 Reject
                               </button>
@@ -993,7 +984,7 @@ export function PrModule({
                             <button
                               type="button"
                               onClick={() => onNavigateToPo(pr.prNo)}
-                              className="h-9 px-3 inline-flex items-center justify-center gap-1 bg-[#244A73] text-white rounded-lg text-xs font-semibold cursor-pointer"
+                              className="h-9 px-3 inline-flex items-center justify-center gap-1 bg-brand text-white rounded-lg text-xs font-semibold cursor-pointer"
                             >
                               To PO <ArrowRight className="w-3.5 h-3.5" />
                             </button>
@@ -1006,7 +997,7 @@ export function PrModule({
 
                 {/* Desktop Data Table */}
                 <div className="hidden md:block overflow-x-auto">
-                <table
+                <table data-sticky-actions
                   className="text-left border-collapse text-xs min-w-full"
                   style={{ tableLayout: 'fixed', width: regCols.totalWidth(PR_REG_COL_KEYS) }}
                 >
@@ -1058,7 +1049,7 @@ export function PrModule({
                                 {pr.prNo}
                               </button>
                             </div>
-                            <div className="text-[10px] font-mono text-slate-400 mt-0.5 truncate">
+                            <div className="text-2xs font-mono text-slate-400 mt-0.5 truncate">
                               {pr.refDocNo}
                             </div>
                           </td>
@@ -1067,7 +1058,7 @@ export function PrModule({
                           </td>
                           <td className="px-3 py-2.5 border-r border-slate-100">
                             <div className="font-medium text-slate-800 truncate">{pr.jobNo}</div>
-                            <div className="text-[10px] font-mono text-slate-400 truncate">
+                            <div className="text-2xs font-mono text-slate-400 truncate">
                               <TxnLink docNo={pr.pqtoNo} />
                             </div>
                           </td>
@@ -1089,7 +1080,7 @@ export function PrModule({
                               <button
                                 type="button"
                                 onClick={() => openPrDetail(pr)}
-                                className="inline-flex items-center gap-1 px-2 py-1 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-md text-[11px] font-medium cursor-pointer"
+                                className="inline-flex items-center gap-1 px-2 py-1 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-md text-2xs font-medium cursor-pointer"
                                 title="View PR Details & Timeline"
                               >
                                 <Eye className="w-3 h-3" /> Details
@@ -1098,7 +1089,7 @@ export function PrModule({
                                 <button
                                   type="button"
                                   onClick={() => setEditingPrId(pr.id)}
-                                  className="inline-flex items-center gap-1 px-2 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-md text-[11px] font-medium cursor-pointer"
+                                  className="inline-flex items-center gap-1 px-2 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-md text-2xs font-medium cursor-pointer"
                                   title="Edit or add items to this PR"
                                 >
                                   <Plus className="w-3 h-3" /> Edit
@@ -1109,7 +1100,7 @@ export function PrModule({
                                   <button
                                     type="button"
                                     onClick={() => handleSubmitDraftPr(pr)}
-                                    className="inline-flex items-center gap-1 px-2 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-md text-[11px] font-medium cursor-pointer"
+                                    className="inline-flex items-center gap-1 px-2 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-md text-2xs font-medium cursor-pointer"
                                     title="Submit draft for approval"
                                   >
                                     <Send className="w-3 h-3" /> Submit
@@ -1129,7 +1120,7 @@ export function PrModule({
                                   <button
                                     type="button"
                                     onClick={() => onApprovePr(pr.id)}
-                                    className="px-2 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-md text-[11px] font-medium cursor-pointer"
+                                    className="px-2 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-md text-2xs font-medium cursor-pointer"
                                   >
                                     Approve
                                   </button>
@@ -1140,7 +1131,7 @@ export function PrModule({
                                       setRejectComment('');
                                       setRejectError(null);
                                     }}
-                                    className="px-2 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-md text-[11px] font-medium cursor-pointer"
+                                    className="px-2 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-md text-2xs font-medium cursor-pointer"
                                   >
                                     Reject
                                   </button>
@@ -1150,7 +1141,7 @@ export function PrModule({
                                 <button
                                   type="button"
                                   onClick={() => onNavigateToPo(pr.prNo)}
-                                  className="inline-flex items-center gap-1 px-2 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-md text-[11px] font-medium cursor-pointer"
+                                  className="inline-flex items-center gap-1 px-2 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-md text-2xs font-medium cursor-pointer"
                                 >
                                   To PO <ArrowRight className="w-3 h-3" />
                                 </button>
@@ -1187,18 +1178,18 @@ export function PrModule({
                   Section A — General Information
                 </span>
                 {activePqto?.boqNo && (
-                  <span className="text-[11px] font-mono font-medium px-2 py-0.5 rounded-md border bg-white text-slate-700 border-slate-200">
+                  <span className="text-2xs font-mono font-medium px-2 py-0.5 rounded-md border bg-white text-slate-700 border-slate-200">
                     BOQ: {activePqto.boqNo}
                   </span>
                 )}
               </div>
-              <span className="text-[11px] text-slate-500">
+              <span className="text-2xs text-slate-500">
                 Linked to Project Quantity Take-Off (PQTO)
               </span>
             </div>
             <div className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
               <div>
-                <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                <label className="block text-2xs font-medium text-slate-600 mb-1">
                   Linked PQTO
                 </label>
                 <select
@@ -1214,7 +1205,7 @@ export function PrModule({
                 </select>
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                <label className="block text-2xs font-medium text-slate-600 mb-1">
                   Reference Document No. {config.refDocNo && <span className="text-rose-600">*</span>}
                 </label>
                 <input
@@ -1224,7 +1215,7 @@ export function PrModule({
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                <label className="block text-2xs font-medium text-slate-600 mb-1">
                   Project / Job No. <span className="text-rose-600">*</span>
                 </label>
                 <LiveTypeAhead
@@ -1242,7 +1233,7 @@ export function PrModule({
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                <label className="block text-2xs font-medium text-slate-600 mb-1">
                   SP Name / Cost Code
                 </label>
                 <LiveTypeAhead
@@ -1260,7 +1251,7 @@ export function PrModule({
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                <label className="block text-2xs font-medium text-slate-600 mb-1">
                   Requestor
                 </label>
                 <input
@@ -1270,7 +1261,7 @@ export function PrModule({
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                <label className="block text-2xs font-medium text-slate-600 mb-1">
                   Request Date
                 </label>
                 <input
@@ -1280,7 +1271,7 @@ export function PrModule({
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                <label className="block text-2xs font-medium text-slate-600 mb-1">
                   Required Date
                 </label>
                 <input
@@ -1291,7 +1282,7 @@ export function PrModule({
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                <label className="block text-2xs font-medium text-slate-600 mb-1">
                   Purpose
                 </label>
                 <input
@@ -1302,7 +1293,7 @@ export function PrModule({
                 />
               </div>
               <div className="sm:col-span-2 lg:col-span-4">
-                <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                <label className="block text-2xs font-medium text-slate-600 mb-1">
                   Remarks
                 </label>
                 <input
@@ -1325,7 +1316,7 @@ export function PrModule({
                 <button
                   type="button"
                   onClick={addNewItemNotInBoq}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-slate-50 text-blue-600 border border-slate-200 rounded-lg text-[11px] font-medium cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-slate-50 text-blue-600 border border-slate-200 rounded-lg text-2xs font-medium cursor-pointer"
                 >
                   <FilePlus2 className="w-3.5 h-3.5" /> + New Item (Non-BOQ)
                 </button>
@@ -1335,7 +1326,7 @@ export function PrModule({
             {/* PQTO Lookup Picker */}
             <div className="px-4 py-2.5 bg-blue-50/40 border-b border-slate-200/80">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                <span className="text-[11px] font-semibold text-blue-800">
+                <span className="text-2xs font-semibold text-blue-800">
                   PQTO Lookup ({selectedPqtoNo}): Click an item to add
                 </span>
                 <div className="relative w-full sm:w-64">
@@ -1344,7 +1335,7 @@ export function PrModule({
                     value={pqtoSearch}
                     onChange={(e) => setPqtoSearch(e.target.value)}
                     placeholder="Search item code or description..."
-                    className="w-full h-7 pl-8 pr-2.5 text-[11px] border border-slate-200 rounded-lg bg-white"
+                    className="w-full h-7 pl-8 pr-2.5 text-2xs border border-slate-200 rounded-lg bg-white"
                   />
                 </div>
               </div>
@@ -1362,7 +1353,7 @@ export function PrModule({
                           ? 'All planned units already ordered. Go to Withdrawal (WD) to issue from warehouse stock.'
                           : `${rem} ${it.pqtoUom} remaining in project budget`
                       }
-                      className={`inline-flex items-center gap-1 px-2.5 py-1 border rounded-md text-[11px] cursor-pointer transition-colors ${
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 border rounded-md text-2xs cursor-pointer transition-colors ${
                         fullyOrdered
                           ? 'bg-slate-50 border-slate-200 text-slate-400 hover:bg-slate-100'
                           : 'bg-white hover:bg-blue-50 border-slate-200 text-slate-800'
@@ -1384,31 +1375,31 @@ export function PrModule({
             </div>
 
             {/* Mobile Material Cards */}
-            <div className="md:hidden divide-y divide-[#E2E7ED]/70">
+            <div className="md:hidden divide-y divide-line/70">
               {draftItems.map((it) => {
                 const exceeds = !it.isNewItem && it.requestedQty > it.pqtoQty;
                 const unitPrice = getLineUnitPrice(it);
                 const subtotal = (Number(it.requestedQty) || 0) * unitPrice;
                 return (
-                  <div key={it.id} className={`p-4 space-y-2.5 text-xs ${exceeds ? 'bg-[#FDF1F1]/60' : ''}`}>
+                  <div key={it.id} className={`p-4 space-y-2.5 text-xs ${exceeds ? 'bg-danger-soft/60' : ''}`}>
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <span className="font-mono font-semibold text-[#202B38]">{it.itemCode}</span>
-                        <span className="ml-2 text-[11px] text-[#64748B]">({it.uom})</span>
+                        <span className="font-mono font-semibold text-ink">{it.itemCode}</span>
+                        <span className="ml-2 text-2xs text-ink-muted">({it.uom})</span>
                       </div>
                       <button
                         type="button"
                         onClick={() => setDraftItems((prev) => prev.filter((r) => r.id !== it.id))}
-                        className="p-1.5 text-[#64748B] hover:text-[#C34D4D] cursor-pointer"
+                        className="p-1.5 text-ink-muted hover:text-danger cursor-pointer"
                         title="Remove row"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
-                    <p className="text-xs text-[#202B38] leading-snug">{it.description}</p>
+                    <p className="text-xs text-ink leading-snug">{it.description}</p>
                     <div className="grid grid-cols-2 gap-2.5">
                       <div className="col-span-2">
-                        <label className="block text-[10px] font-medium text-[#64748B] mb-1">Assigned Location</label>
+                        <label className="block text-2xs font-medium text-ink-muted mb-1">Assigned Location</label>
                         <input
                           value={it.assignedLocation}
                           onChange={(e) =>
@@ -1418,11 +1409,11 @@ export function PrModule({
                               )
                             )
                           }
-                          className="w-full h-9 px-2.5 border border-[#E2E7ED] rounded-lg text-xs bg-white"
+                          className="w-full h-9 px-2.5 border border-line rounded-lg text-xs bg-white"
                         />
                       </div>
                       <div>
-                        <label className="block text-[10px] font-medium text-[#64748B] mb-1">
+                        <label className="block text-2xs font-medium text-ink-muted mb-1">
                           Qty {it.isNewItem ? '' : `(Max ${it.pqtoQty})`}
                         </label>
                         <input
@@ -1435,11 +1426,11 @@ export function PrModule({
                               )
                             )
                           }
-                          className="w-full h-9 px-2.5 border border-[#E2E7ED] rounded-lg text-xs font-mono font-semibold bg-white"
+                          className="w-full h-9 px-2.5 border border-line rounded-lg text-xs font-mono font-semibold bg-white"
                         />
                       </div>
                       <div>
-                        <label className="block text-[10px] font-medium text-[#64748B] mb-1">Est. Unit Price</label>
+                        <label className="block text-2xs font-medium text-ink-muted mb-1">Est. Unit Price</label>
                         <input
                           type="number"
                           min={0}
@@ -1451,15 +1442,15 @@ export function PrModule({
                               )
                             )
                           }
-                          className="w-full h-9 px-2.5 border border-[#E2E7ED] rounded-lg text-xs font-mono bg-white"
+                          className="w-full h-9 px-2.5 border border-line rounded-lg text-xs font-mono bg-white"
                         />
                       </div>
                     </div>
-                    <div className="flex items-center justify-between pt-1 text-[11px]">
-                      <span className={exceeds ? 'font-semibold text-[#C34D4D]' : 'text-[#16845B] font-medium'}>
+                    <div className="flex items-center justify-between pt-1 text-2xs">
+                      <span className={exceeds ? 'font-semibold text-danger' : 'text-success font-medium'}>
                         {it.isNewItem ? 'New Item (Approval Req)' : exceeds ? 'Exceeds PQTO budget' : 'Budget OK'}
                       </span>
-                      <span className="font-mono font-semibold text-[#202B38]">
+                      <span className="font-mono font-semibold text-ink">
                         Subtotal: ₱{subtotal.toLocaleString()}
                       </span>
                     </div>
@@ -1565,7 +1556,7 @@ export function PrModule({
                         <td className="px-2.5 py-2 text-right font-mono font-medium tabular-nums text-slate-800 border-r border-slate-100">
                           ₱{subtotal.toLocaleString()}
                         </td>
-                        <td className="px-2.5 py-2 text-[11px] border-r border-slate-100">
+                        <td className="px-2.5 py-2 text-2xs border-r border-slate-100">
                           {it.isNewItem ? (
                             <span className="font-semibold text-blue-600">New Item (Approval Req)</span>
                           ) : exceeds ? (
@@ -1609,7 +1600,7 @@ export function PrModule({
           <div className="bg-white border border-slate-200/80 rounded-xl shadow-2xs p-4 flex flex-wrap items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-6">
               <div>
-                <div className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
+                <div className="text-2xs font-medium uppercase tracking-wider text-slate-500">
                   Total Items
                 </div>
                 <div className="text-lg font-semibold text-slate-900 font-mono tabular-nums">
@@ -1618,7 +1609,7 @@ export function PrModule({
               </div>
               <div className="h-8 w-px bg-slate-200 hidden sm:block" />
               <div>
-                <div className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
+                <div className="text-2xs font-medium uppercase tracking-wider text-slate-500">
                   Total Quantity
                 </div>
                 <div className="text-lg font-semibold text-slate-900 font-mono tabular-nums">
@@ -1627,7 +1618,7 @@ export function PrModule({
               </div>
               <div className="h-8 w-px bg-slate-200 hidden sm:block" />
               <div>
-                <div className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
+                <div className="text-2xs font-medium uppercase tracking-wider text-slate-500">
                   Estimated Amount
                 </div>
                 <div className="text-lg font-semibold text-emerald-700 font-mono tabular-nums">
@@ -1657,7 +1648,7 @@ export function PrModule({
               <button
                 type="button"
                 onClick={() => handleCreatePr(false)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#244A73] hover:bg-[#1E354D] text-white rounded-lg text-xs font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-brand hover:bg-brand-strong text-white rounded-lg text-xs font-semibold cursor-pointer"
               >
                 <Copy className="w-3.5 h-3.5" /> Submit Requisition
               </button>
@@ -1665,7 +1656,7 @@ export function PrModule({
                 <button
                   type="button"
                   onClick={() => handleCreatePr(false, true)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#16845B] hover:bg-[#116948] text-white rounded-lg text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-success hover:bg-[#116948] text-white rounded-lg text-xs font-semibold cursor-pointer"
                   title="Create and immediately approve this Purchase Requisition"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" /> Submit &amp; Approve PR
@@ -1689,7 +1680,7 @@ export function PrModule({
                   </h2>
                   <StatusBadge status={detailPr.status} />
                   {detailPr.requiresBoqApproval && (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                    <span className="px-2 py-0.5 rounded-full text-2xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
                       Includes Non-BOQ Item
                     </span>
                   )}
@@ -1769,32 +1760,32 @@ export function PrModule({
 
             <div className="pt-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 text-xs">
               <div>
-                <div className="text-[11px] text-slate-500">Project / Job No.</div>
+                <div className="text-2xs text-slate-500">Project / Job No.</div>
                 <div className="font-semibold text-slate-900 mt-0.5">{detailPr.jobNo}</div>
               </div>
               <div>
-                <div className="text-[11px] text-slate-500">Requestor</div>
+                <div className="text-2xs text-slate-500">Requestor</div>
                 <div className="font-medium text-slate-900 mt-0.5 flex items-center gap-1">
                   <User className="w-3 h-3 text-slate-400" />
                   {detailPr.applicant}
                 </div>
               </div>
               <div>
-                <div className="text-[11px] text-slate-500">Request Date</div>
+                <div className="text-2xs text-slate-500">Request Date</div>
                 <div className="font-mono text-slate-800 mt-0.5">{detailPr.createdAt}</div>
               </div>
               <div>
-                <div className="text-[11px] text-slate-500">Required Date</div>
+                <div className="text-2xs text-slate-500">Required Date</div>
                 <div className="font-mono text-slate-800 mt-0.5">{detailPr.requiredDate || '—'}</div>
               </div>
               <div>
-                <div className="text-[11px] text-slate-500">Total Quantity</div>
+                <div className="text-2xs text-slate-500">Total Quantity</div>
                 <div className="font-mono font-semibold text-slate-900 mt-0.5 tabular-nums">
                   {detailPr.items.reduce((s, i) => s + i.requestedQty, 0).toLocaleString()}
                 </div>
               </div>
               <div>
-                <div className="text-[11px] text-slate-500">Estimated Amount</div>
+                <div className="text-2xs text-slate-500">Estimated Amount</div>
                 <div className="font-mono font-semibold text-emerald-700 mt-0.5 tabular-nums">
                   {getPrEstimatedAmount(detailPr) > 0
                     ? `₱${getPrEstimatedAmount(detailPr).toLocaleString()}`
@@ -1807,13 +1798,13 @@ export function PrModule({
               <div className="mt-4 pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 {detailPr.purpose && (
                   <div>
-                    <span className="text-[11px] font-medium text-slate-500">Purpose: </span>
+                    <span className="text-2xs font-medium text-slate-500">Purpose: </span>
                     <span className="text-slate-800">{detailPr.purpose}</span>
                   </div>
                 )}
                 {detailPr.remarks && (
                   <div>
-                    <span className="text-[11px] font-medium text-slate-500">Remarks: </span>
+                    <span className="text-2xs font-medium text-slate-500">Remarks: </span>
                     <span className="text-slate-800">{detailPr.remarks}</span>
                   </div>
                 )}
@@ -1888,7 +1879,7 @@ export function PrModule({
                 <span className="text-xs font-semibold text-slate-900 flex items-center gap-1.5">
                   <ShoppingCart className="w-3.5 h-3.5 text-blue-600" /> Related Purchase Orders
                 </span>
-                <span className="text-[11px] font-mono text-slate-500">
+                <span className="text-2xs font-mono text-slate-500">
                   {detailRelatedPos.length} linked
                 </span>
               </div>
@@ -1915,7 +1906,7 @@ export function PrModule({
                             <TxnLink docNo={po.poNo} className="font-mono font-semibold" />
                             <StatusBadge status={po.status} />
                           </div>
-                          <div className="text-[11px] text-slate-500 mt-0.5">
+                          <div className="text-2xs text-slate-500 mt-0.5">
                             {po.vendor} • {po.createdAt}
                           </div>
                         </div>
@@ -1946,7 +1937,7 @@ export function PrModule({
                     <div className="text-xs font-semibold text-slate-900">
                       1. Requisition Created
                     </div>
-                    <div className="text-[11px] text-slate-500 mt-0.5">
+                    <div className="text-2xs text-slate-500 mt-0.5">
                       {detailPr.applicant} • <span className="font-mono">{detailPr.createdAt}</span>
                     </div>
                   </li>
@@ -1975,7 +1966,7 @@ export function PrModule({
                     <div className="text-xs font-semibold text-slate-900">
                       2. REQ Approver Review
                     </div>
-                    <div className="text-[11px] text-slate-500 mt-0.5">
+                    <div className="text-2xs text-slate-500 mt-0.5">
                       Status: <span className="font-medium text-slate-700">{detailPr.status}</span>
                     </div>
                   </li>
@@ -2000,7 +1991,7 @@ export function PrModule({
                     <div className="text-xs font-semibold text-slate-900">
                       3. Purchase Order Conversion
                     </div>
-                    <div className="text-[11px] text-slate-500 mt-0.5">
+                    <div className="text-2xs text-slate-500 mt-0.5">
                       {detailRelatedPos.length > 0
                         ? `${detailRelatedPos.map((p) => p.poNo).join(', ')} generated`
                         : 'Awaiting PO creation'}
@@ -2010,11 +2001,11 @@ export function PrModule({
 
                 {detailLogs.length > 0 && (
                   <div className="mt-5 pt-4 border-t border-slate-100 space-y-2">
-                    <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                    <div className="text-2xs font-semibold uppercase tracking-wider text-slate-400">
                       Audit Events
                     </div>
                     {detailLogs.slice(0, 6).map((l) => (
-                      <div key={l.id} className="text-[11px] bg-slate-50 rounded-lg px-3 py-2 border border-slate-100">
+                      <div key={l.id} className="text-2xs bg-slate-50 rounded-lg px-3 py-2 border border-slate-100">
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-semibold text-slate-800">{l.action}</span>
                           <span className="font-mono text-slate-400">{l.timestamp}</span>

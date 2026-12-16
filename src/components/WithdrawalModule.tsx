@@ -76,6 +76,7 @@ export function WithdrawalModule({
   const [jobNo, setJobNo] = useState('JOB-2026-884');
   const [attachments, setAttachments] = useState<FileAttachment[]>([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [showEntry, setShowEntry] = useState(false);
   const stkCols = useColumnWidths('wd-stock', WD_STK_DEFAULTS);
   const regCols = useColumnWidths('wd-register', WD_REG_DEFAULTS);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -140,6 +141,7 @@ export function WithdrawalModule({
     setLastPostedWd(newWd);
     setPrintingWd(newWd);
     setAttachments([]);
+    setShowEntry(false);
     setSuccessMsg(
       isRequestor
         ? `${wdNo} submitted for approval (Pending Warehouse / Approver review).`
@@ -182,13 +184,13 @@ export function WithdrawalModule({
   return (
     <div className="space-y-3">
       {errorMsg && (
-        <div className="bg-[#fce8e6] border border-[#f6aea9] text-[#c5221f] px-3 py-1.5 rounded-[2px] text-xs font-medium flex items-center gap-2">
+        <div className="bg-danger-soft border border-danger-line text-danger px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-2">
           <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
           {errorMsg}
         </div>
       )}
       {successMsg && (
-        <div className="bg-[#e6f4ea] border border-[#a8dab5] text-[#137333] px-3 py-1.5 rounded-[2px] text-xs font-medium flex flex-wrap items-center justify-between gap-2">
+        <div className="bg-success-soft border border-success-line text-success px-3 py-1.5 rounded-md text-xs font-medium flex flex-wrap items-center justify-between gap-2">
           <span className="flex items-center gap-2">
             <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
             {successMsg}
@@ -198,15 +200,15 @@ export function WithdrawalModule({
               <button
                 type="button"
                 onClick={() => setPrintingWd(lastPostedWd)}
-                className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-white hover:bg-[#eef0f3] text-[#1f2328] border border-[#a8dab5] rounded-[2px] text-[11px] font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-white hover:bg-line-soft text-ink border border-success-line rounded-md text-2xs font-semibold cursor-pointer"
               >
-                <Printer className="w-3 h-3 text-[#0072ed]" /> Print Issuance Receipt ({lastPostedWd.wdNo})
+                <Printer className="w-3 h-3 text-brand" /> Print Issuance Receipt ({lastPostedWd.wdNo})
               </button>
             )}
             <button
               type="button"
               onClick={() => setSuccessMsg(null)}
-              className="p-0.5 text-[#137333] hover:text-[#0b4f21] cursor-pointer"
+              className="p-0.5 text-success hover:text-[#0b4f21] cursor-pointer"
               title="Dismiss"
             >
               <X className="w-3.5 h-3.5" />
@@ -215,29 +217,52 @@ export function WithdrawalModule({
         </div>
       )}
 
-      <div className="bg-white border border-[#cfd5dc] rounded-[2px]">
-        <div className="px-3 py-2 bg-[#f4f6f8] border-b border-[#cfd5dc] flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-bold uppercase tracking-wide text-[#1f2328]">
-            WD — Material Withdrawal & Stock Lookup
+      {/* Page actions: register first, entry form on demand */}
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <button
+          onClick={() => setShowSummary(true)}
+          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-white hover:bg-surface-sunken text-ink border border-line text-xs font-medium rounded-md cursor-pointer"
+        >
+          <FileBarChart2 className="w-3.5 h-3.5 text-ink-muted" /> Summary Report
+        </button>
+        {!showEntry && (
+          <button
+            onClick={() => setShowEntry(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand hover:bg-brand-strong text-white text-xs font-semibold rounded-md cursor-pointer"
+          >
+            <PackageMinus className="w-3.5 h-3.5" /> New withdrawal
+          </button>
+        )}
+      </div>
+
+      {showEntry && (
+      <div className="bg-white border border-line rounded-md">
+        <div className="px-3 py-2 bg-surface-sunken border-b border-line flex flex-wrap items-center justify-between gap-2">
+          <span className="text-sm font-semibold text-ink">
+            New withdrawal
           </span>
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
-              onClick={handlePrintDraftSlip}
-              className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-[#eef0f3] text-[#1f2328] border border-[#b9c0c8] text-xs font-semibold rounded-[2px] cursor-pointer"
-              title="Print a Withdrawal Slip before submitting so it can be signed"
+              onClick={() => {
+                setShowEntry(false);
+                setErrorMsg(null);
+              }}
+              className="px-2.5 py-1 bg-white hover:bg-surface-sunken text-ink border border-line text-xs font-medium rounded-md cursor-pointer"
             >
-              <Printer className="w-3.5 h-3.5 text-[#0072ed]" /> Print Withdrawal Slip
+              Cancel
             </button>
             <button
-              onClick={() => setShowSummary(true)}
-              className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-[#eef0f3] text-[#1f2328] border border-[#b9c0c8] text-xs font-semibold rounded-[2px] cursor-pointer"
+              type="button"
+              onClick={handlePrintDraftSlip}
+              className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-surface-sunken text-ink border border-line text-xs font-medium rounded-md cursor-pointer"
+              title="Print a Withdrawal Slip before submitting so it can be signed"
             >
-              <FileBarChart2 className="w-3.5 h-3.5" /> Summary Report
+              <Printer className="w-3.5 h-3.5 text-ink-muted" /> Print Withdrawal Slip
             </button>
             <button
               onClick={handleWithdraw}
-              className="inline-flex items-center gap-1 px-3 py-1 bg-[#0072ed] hover:bg-[#005ec4] text-white text-xs font-semibold rounded-[2px] cursor-pointer"
+              className="inline-flex items-center gap-1 px-3 py-1 bg-brand hover:bg-brand-strong text-white text-xs font-semibold rounded-md cursor-pointer"
             >
               <PackageMinus className="w-3.5 h-3.5" />{' '}
               {activeRole === 'Applicant/Requestor' ? 'Submit for Approval' : 'Process Withdrawal'}
@@ -246,11 +271,11 @@ export function WithdrawalModule({
         </div>
 
         {/* Search & Filter */}
-        <div className="px-3 py-2 bg-[#fafbfd] border-b border-[#cfd5dc] flex flex-wrap items-center gap-2">
+        <div className="px-3 py-2 bg-surface-subtle border-b border-line flex flex-wrap items-center gap-2">
           <select
             value={systemFilter}
             onChange={(e) => setSystemFilter(e.target.value)}
-            className="h-7 text-xs border border-[#b9c0c8] rounded-[2px] px-2 bg-white font-medium"
+            className="h-7 text-xs border border-line rounded-md px-2 bg-white font-medium"
           >
             <option value="ALL">All Systems</option>
             {systems.map((sys) => (
@@ -261,24 +286,24 @@ export function WithdrawalModule({
           </select>
 
           <div className="relative flex-1 min-w-[200px] max-w-sm">
-            <Search className="w-3 h-3 text-[#6b7280] absolute left-2 top-1/2 -translate-y-1/2" />
+            <Search className="w-3 h-3 text-ink-muted absolute left-2 top-1/2 -translate-y-1/2" />
             <input
               value={itemSearch}
               onChange={(e) => setItemSearch(e.target.value)}
               placeholder="Search item code, description, location..."
-              className="w-full h-7 pl-7 pr-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white"
+              className="w-full h-7 pl-7 pr-2 text-xs border border-line rounded-md bg-white"
             />
           </div>
         </div>
 
-        <div className="overflow-x-auto border-b border-[#cfd5dc]">
+        <div className="overflow-x-auto border-b border-line">
           <table
             className="text-left border-collapse text-xs min-w-full"
             style={{ tableLayout: 'fixed', width: stkCols.totalWidth(WD_STK_KEYS) }}
           >
             <colgroup>{stkCols.colEls(WD_STK_KEYS)}</colgroup>
             <thead>
-              <tr className="bg-[#eef2f6] border-b border-[#cfd5dc] text-[#2d3339]">
+              <tr className="bg-surface-sunken border-b border-line text-ink">
                 {[
                   ['sel', 'Sel', ''],
                   ['sys', 'System', ''],
@@ -287,7 +312,7 @@ export function WithdrawalModule({
                   ['loc', 'Location', ''],
                   ['avail', 'Available', 'text-right'],
                 ].map(([k, lbl, extra]) => (
-                  <th key={k} className={`relative px-2.5 py-1.5 border-r border-[#d5dbe2] ${extra}`}>
+                  <th key={k} className={`relative px-2.5 py-1.5 border-r border-line ${extra}`}>
                     <div className="truncate">{lbl}</div>
                     <ColumnResizer onMouseDown={stkCols.startResize(k)} />
                   </th>
@@ -295,20 +320,20 @@ export function WithdrawalModule({
                 <th className="px-2.5 py-1.5">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#d5dbe2]">
+            <tbody className="divide-y divide-line">
               {filteredStock.map((s, idx) => (
                 <tr
                   key={s.id}
                   onClick={() => setSelectedStockId(s.id)}
                   className={`cursor-pointer ${
                     activeStock?.id === s.id
-                      ? 'bg-[#e7f1ff]'
+                      ? 'bg-brand-soft'
                       : idx % 2 === 1
-                      ? 'bg-[#fafbfd]'
+                      ? 'bg-surface-subtle'
                       : 'bg-white'
                   }`}
                 >
-                  <td className="px-2.5 py-1.5 border-r border-[#e5e8ec] text-center">
+                  <td className="px-2.5 py-1.5 border-r border-line-soft text-center">
                     <input
                       type="radio"
                       name="stockSelect"
@@ -316,11 +341,11 @@ export function WithdrawalModule({
                       onChange={() => setSelectedStockId(s.id)}
                     />
                   </td>
-                  <td className="px-2.5 py-1.5 text-[#495057] border-r border-[#e5e8ec]">{s.systemTag}</td>
-                  <td className="px-2.5 py-1.5 font-mono font-semibold border-r border-[#e5e8ec]">{s.itemCode}</td>
-                  <td className="px-2.5 py-1.5 border-r border-[#e5e8ec]">{s.description}</td>
-                  <td className="px-2.5 py-1.5 text-[#495057] border-r border-[#e5e8ec]">{s.assignedLocation}</td>
-                  <td className="px-2.5 py-1.5 text-right font-bold border-r border-[#e5e8ec]">
+                  <td className="px-2.5 py-1.5 text-ink-muted border-r border-line-soft">{s.systemTag}</td>
+                  <td className="px-2.5 py-1.5 font-mono font-semibold border-r border-line-soft">{s.itemCode}</td>
+                  <td className="px-2.5 py-1.5 border-r border-line-soft">{s.description}</td>
+                  <td className="px-2.5 py-1.5 text-ink-muted border-r border-line-soft">{s.assignedLocation}</td>
+                  <td className="px-2.5 py-1.5 text-right font-bold border-r border-line-soft">
                     {s.availableStock} {s.uom}
                   </td>
                   <td className="px-2.5 py-1.5">
@@ -332,28 +357,28 @@ export function WithdrawalModule({
           </table>
         </div>
 
-        <div className="p-3 bg-[#fafbfd] border-b border-[#cfd5dc] grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <div className="p-3 bg-surface-subtle border-b border-line grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <div>
-            <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">Requested By</label>
+            <label className="block text-2xs font-semibold text-ink-muted mb-0.5">Requested By</label>
             <input
               value={requestedBy}
               onChange={(e) => setRequestedBy(e.target.value)}
               readOnly={activeRole === 'Applicant/Requestor'}
-              className={`w-full h-7 text-xs border border-[#b9c0c8] rounded-[2px] px-2 ${
-                activeRole === 'Applicant/Requestor' ? 'bg-[#f1f3f5] text-[#495057] cursor-not-allowed' : 'bg-white'
+              className={`w-full h-7 text-xs border border-line rounded-md px-2 ${
+                activeRole === 'Applicant/Requestor' ? 'bg-surface-sunken text-ink-muted cursor-not-allowed' : 'bg-white'
               }`}
             />
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">Job No.</label>
+            <label className="block text-2xs font-semibold text-ink-muted mb-0.5">Job No.</label>
             <input
               value={jobNo}
               onChange={(e) => setJobNo(e.target.value)}
-              className="w-full h-7 text-xs border border-[#b9c0c8] rounded-[2px] px-2 bg-white"
+              className="w-full h-7 text-xs border border-line rounded-md px-2 bg-white"
             />
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">
+            <label className="block text-2xs font-semibold text-ink-muted mb-0.5">
               Qty to Withdraw ({activeStock?.uom || 'PC/s'})
             </label>
             <input
@@ -361,7 +386,7 @@ export function WithdrawalModule({
               min={1}
               value={requestQty}
               onChange={(e) => setRequestQty(Number(e.target.value))}
-              className="w-full h-7 text-xs border border-[#b9c0c8] rounded-[2px] px-2 bg-white font-semibold"
+              className="w-full h-7 text-xs border border-line rounded-md px-2 bg-white font-semibold"
             />
           </div>
         </div>
@@ -376,20 +401,21 @@ export function WithdrawalModule({
           />
         </div>
       </div>
+      )}
 
       {/* Withdrawal Register */}
-      <div className="bg-white border border-[#cfd5dc] rounded-[2px]">
-        <div className="px-3 py-2 bg-[#f4f6f8] border-b border-[#cfd5dc] text-xs font-bold uppercase tracking-wide text-[#1f2328]">
+      <div className="bg-white border border-line rounded-md">
+        <div className="px-3 py-2 bg-surface-sunken border-b border-line text-sm font-semibold text-ink">
           Withdrawal Register
         </div>
         <div className="overflow-x-auto">
-          <table
+          <table data-sticky-actions
             className="text-left border-collapse text-xs min-w-full"
             style={{ tableLayout: 'fixed', width: regCols.totalWidth(WD_REG_KEYS) }}
           >
             <colgroup>{regCols.colEls(WD_REG_KEYS)}</colgroup>
             <thead>
-              <tr className="bg-[#eef2f6] border-b border-[#cfd5dc] text-[#2d3339]">
+              <tr className="bg-surface-sunken border-b border-line text-ink">
                 {[
                   ['wdNo', 'WD No.', ''],
                   ['sys', 'System', ''],
@@ -398,7 +424,7 @@ export function WithdrawalModule({
                   ['by', 'Requested By', ''],
                   ['status', 'Status', ''],
                 ].map(([k, lbl, extra]) => (
-                  <th key={k} className={`relative px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] ${extra}`}>
+                  <th key={k} className={`relative px-2.5 py-1.5 font-semibold border-r border-line ${extra}`}>
                     <div className="truncate">{lbl}</div>
                     <ColumnResizer onMouseDown={regCols.startResize(k)} />
                   </th>
@@ -406,22 +432,22 @@ export function WithdrawalModule({
                 <th className="px-2.5 py-1.5 font-semibold text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#d5dbe2]">
+            <tbody className="divide-y divide-line">
               {withdrawals.map((w, idx) => (
-                <tr key={w.id} className={idx % 2 === 1 ? 'bg-[#fafbfd]' : 'bg-white'}>
-                  <td className="px-2.5 py-1.5 font-mono font-semibold border-r border-[#e5e8ec]">
+                <tr key={w.id} className={idx % 2 === 1 ? 'bg-surface-subtle' : 'bg-white'}>
+                  <td className="px-2.5 py-1.5 font-mono font-semibold border-r border-line-soft">
                     <TxnLink docNo={w.wdNo} className="font-semibold" />
                   </td>
-                  <td className="px-2.5 py-1.5 text-[#495057] border-r border-[#e5e8ec]">{w.systemTag}</td>
-                  <td className="px-2.5 py-1.5 border-r border-[#e5e8ec]">
+                  <td className="px-2.5 py-1.5 text-ink-muted border-r border-line-soft">{w.systemTag}</td>
+                  <td className="px-2.5 py-1.5 border-r border-line-soft">
                     {w.items[0]?.itemCode && <ItemLink code={w.items[0].itemCode} className="font-semibold" />}
                     {w.items[0]?.description ? ` — ${w.items[0].description}` : ''}
                   </td>
-                  <td className="px-2.5 py-1.5 text-right font-semibold border-r border-[#e5e8ec]">
+                  <td className="px-2.5 py-1.5 text-right font-semibold border-r border-line-soft">
                     {w.items[0]?.requestedQty} {w.items[0]?.uom}
                   </td>
-                  <td className="px-2.5 py-1.5 border-r border-[#e5e8ec]">{w.requestedBy}</td>
-                  <td className="px-2.5 py-1.5 border-r border-[#e5e8ec]">
+                  <td className="px-2.5 py-1.5 border-r border-line-soft">{w.requestedBy}</td>
+                  <td className="px-2.5 py-1.5 border-r border-line-soft">
                     <StatusBadge status={w.status} />
                   </td>
                   <td className="px-2.5 py-1.5 text-right whitespace-nowrap space-x-1">
@@ -437,7 +463,7 @@ export function WithdrawalModule({
                                 onApproveWithdrawal(w.id);
                                 setPrintingWd({ ...w, status: 'With Stock' });
                               }}
-                              className="px-2 py-0.5 bg-[#137333] hover:bg-[#0f5c29] text-white rounded-[2px] text-[11px] font-semibold cursor-pointer"
+                              className="px-2 py-0.5 bg-success hover:bg-success text-white rounded-md text-2xs font-semibold cursor-pointer"
                             >
                               Approve &amp; Issue
                             </button>
@@ -446,7 +472,7 @@ export function WithdrawalModule({
                             <button
                               type="button"
                               onClick={() => onRejectWithdrawal(w.id)}
-                              className="px-2 py-0.5 bg-[#d5002b] hover:bg-[#b00023] text-white rounded-[2px] text-[11px] font-semibold cursor-pointer"
+                              className="px-2 py-0.5 bg-danger hover:bg-[#b00023] text-white rounded-md text-2xs font-semibold cursor-pointer"
                             >
                               Reject
                             </button>
@@ -456,10 +482,10 @@ export function WithdrawalModule({
                     <button
                       type="button"
                       onClick={() => setPrintingWd(w)}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 bg-white hover:bg-[#eef0f3] text-[#1f2328] border border-[#b9c0c8] rounded-[2px] text-[11px] font-semibold cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 bg-white hover:bg-line-soft text-ink border border-line rounded-md text-2xs font-semibold cursor-pointer"
                       title="Print Material Issuance Slip for Receiver Signature"
                     >
-                      <Printer className="w-3 h-3 text-[#0072ed]" /> Print Slip
+                      <Printer className="w-3 h-3 text-brand" /> Print Slip
                     </button>
                   </td>
                 </tr>

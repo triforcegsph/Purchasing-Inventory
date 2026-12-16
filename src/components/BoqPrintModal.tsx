@@ -66,10 +66,10 @@ export function BoqPrintModal({ items, boqStatus, showItemCode = false, onClose 
   return (
     <div className="print-modal-backdrop fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
       {/* Modal Container */}
-      <div className="print-modal-container bg-[#f4f6f8] rounded-[2px] shadow-2xl border border-[#8d96a0] w-full max-w-4xl max-h-[95vh] flex flex-col overflow-hidden my-auto">
+      <div className="print-modal-container bg-surface-sunken rounded-md shadow-2xl border border-ink-subtle w-full max-w-4xl max-h-[95vh] flex flex-col overflow-hidden my-auto">
         
         {/* Top Control Bar (Hidden when printed) */}
-        <div className="no-print flex flex-wrap items-center justify-between px-4 py-2 bg-[#23262b] text-white shrink-0 gap-2 border-b border-[#3c414a]">
+        <div className="no-print flex flex-wrap items-center justify-between px-4 py-2 bg-ink text-white shrink-0 gap-2 border-b border-[#3c414a]">
           <div className="flex items-center gap-2">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-100">
               Bill of Quantities (BOQ) Document Viewer
@@ -80,7 +80,7 @@ export function BoqPrintModal({ items, boqStatus, showItemCode = false, onClose 
 
           <div className="flex items-center gap-2">
             <span
-              className={`px-2 py-0.5 rounded-[2px] text-[11px] font-mono font-bold uppercase border ${
+              className={`px-2 py-0.5 rounded-md text-2xs font-mono font-bold uppercase border ${
                 isCopy
                   ? 'bg-amber-900/50 text-amber-300 border-amber-500/50'
                   : 'bg-emerald-900/50 text-emerald-300 border-emerald-500/50'
@@ -92,7 +92,7 @@ export function BoqPrintModal({ items, boqStatus, showItemCode = false, onClose 
               <button
                 type="button"
                 onClick={handleResetOriginal}
-                className="inline-flex items-center gap-1 px-2 py-1 bg-[#2b2f36] hover:bg-[#383d46] text-slate-300 hover:text-white border border-[#495057] rounded-[2px] text-xs cursor-pointer"
+                className="inline-flex items-center gap-1 px-2 py-1 bg-[#2b2f36] hover:bg-[#383d46] text-slate-300 hover:text-white border border-ink-muted rounded-md text-xs cursor-pointer"
                 title="Reset copy counter back to 1st Original"
               >
                 <RotateCcw className="w-3 h-3" /> Reset Original
@@ -100,7 +100,7 @@ export function BoqPrintModal({ items, boqStatus, showItemCode = false, onClose 
             )}
             <button
               onClick={handlePrint}
-              className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#0072ed] hover:bg-[#005ec4] text-white text-xs font-semibold rounded-[2px] shadow-sm transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1 bg-brand hover:bg-brand-strong text-white text-xs font-semibold rounded-md shadow-sm transition-colors cursor-pointer"
               title="Print Document or Save as PDF"
             >
               <Printer className="w-3.5 h-3.5" /> Print / Save as PDF
@@ -108,7 +108,7 @@ export function BoqPrintModal({ items, boqStatus, showItemCode = false, onClose 
 
             <button
               onClick={onClose}
-              className="p-1 text-slate-400 hover:text-white rounded-[2px] transition-colors cursor-pointer"
+              className="p-1 text-slate-400 hover:text-white rounded-md transition-colors cursor-pointer"
               title="Close"
             >
               <X className="w-4 h-4" />
@@ -117,10 +117,10 @@ export function BoqPrintModal({ items, boqStatus, showItemCode = false, onClose 
         </div>
 
         {/* Scrollable Printable Paper Container */}
-        <div className="overflow-y-auto p-4 sm:p-6 bg-[#cfd5dc]">
+        <div className="overflow-y-auto p-4 sm:p-6 bg-line">
           <div
             id="printable-po-document"
-            className="relative bg-white text-black font-sans p-8 sm:p-12 shadow-md border border-[#b9c0c8] max-w-3xl mx-auto min-h-[1050px] flex flex-col justify-between text-[11px] leading-normal overflow-hidden"
+            className="relative bg-white text-black font-sans p-8 sm:p-12 shadow-md border border-line max-w-3xl mx-auto min-h-[1050px] flex flex-col justify-between text-2xs leading-normal overflow-hidden"
             style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}
           >
             {/* Diagonal Sample Data Watermark (Visible on screen and on print/PDF) */}
@@ -131,7 +131,7 @@ export function BoqPrintModal({ items, boqStatus, showItemCode = false, onClose 
             </div>
 
             {/* Prominent Sample Data Notice Banner */}
-            <div className="relative z-10 border border-red-300 bg-red-50 text-red-800 text-[10px] font-bold uppercase tracking-wider text-center py-1 px-2 rounded-[2px] mb-3 print:border-black print:bg-gray-100 print:text-black">
+            <div className="relative z-10 border border-red-300 bg-red-50 text-red-800 text-2xs font-bold uppercase tracking-wider text-center py-1 px-2 rounded-md mb-3 print:border-black print:bg-gray-100 print:text-black">
               *** SAMPLE DATA — FOR DEMONSTRATION &amp; TESTING PURPOSES ONLY • NON-TRANSACTIONAL ***
             </div>
 
@@ -142,10 +142,10 @@ export function BoqPrintModal({ items, boqStatus, showItemCode = false, onClose 
                 <div className="flex items-center justify-between">
                   <div>
                     <div className="text-[15px] font-bold tracking-tight">PURCHASING &amp; INVENTORY SYSTEM</div>
-                    <div className="text-[13px] font-bold flex items-center gap-2">
+                    <div className="text-xs font-bold flex items-center gap-2">
                       <span>Bill of Quantities (BOQ) Specification</span>
                       <span
-                        className={`px-2 py-0.5 text-[10px] font-black uppercase tracking-widest border ${
+                        className={`px-2 py-0.5 text-2xs font-black uppercase tracking-widest border ${
                           isCopy
                             ? 'border-black bg-black text-white'
                             : 'border-black text-black bg-white'
@@ -155,7 +155,7 @@ export function BoqPrintModal({ items, boqStatus, showItemCode = false, onClose 
                       </span>
                     </div>
                   </div>
-                  <div className="border-2 border-red-600 text-red-600 px-2.5 py-0.5 font-black text-[11px] uppercase tracking-widest rounded-xs rotate-[-3deg] print:border-black print:text-black">
+                  <div className="border-2 border-red-600 text-red-600 px-2.5 py-0.5 font-black text-2xs uppercase tracking-widest rounded-xs rotate-[-3deg] print:border-black print:text-black">
                     SAMPLE DATA
                   </div>
                 </div>
@@ -163,7 +163,7 @@ export function BoqPrintModal({ items, boqStatus, showItemCode = false, onClose 
               </div>
 
               {/* Project & Document References */}
-              <div className="grid grid-cols-2 gap-8 text-[11px] pt-1">
+              <div className="grid grid-cols-2 gap-8 text-2xs pt-1">
                 <div className="space-y-1">
                   <div><span className="font-bold">Project Name: </span><span>PROJ-TWRB (Tower B High-Rise Development)</span></div>
                   <div><span className="font-bold">Job Reference: </span><span className="font-mono">JOB-2026-884</span></div>
@@ -178,7 +178,7 @@ export function BoqPrintModal({ items, boqStatus, showItemCode = false, onClose 
 
               {/* Items Table */}
               <div className="pt-2">
-                <div className="border-t border-b border-black py-1 text-[10px] font-bold">
+                <div className="border-t border-b border-black py-1 text-2xs font-bold">
                   <div className="grid grid-cols-12 gap-1">
                     <div className="col-span-1">Line #</div>
                     {showItemCode && <div className="col-span-2">Item Code</div>}
@@ -194,26 +194,26 @@ export function BoqPrintModal({ items, boqStatus, showItemCode = false, onClose 
                   {items.map((it, idx) => {
                     if (it.isSectionHeader) {
                       return (
-                        <div key={it.id || idx} className="pt-3 pb-1 text-[11px] font-black uppercase tracking-wide border-b border-black">
+                        <div key={it.id || idx} className="pt-3 pb-1 text-2xs font-black uppercase tracking-wide border-b border-black">
                           {it.description}
                         </div>
                       );
                     }
                     if (it.isBlankRow) {
                       return (
-                        <div key={it.id || idx} className="py-1 text-[10px] text-gray-400 italic">
+                        <div key={it.id || idx} className="py-1 text-2xs text-gray-400 italic">
                           [Empty Line - Structural Spacer]
                         </div>
                       );
                     }
                     return (
-                      <div key={it.id || idx} className={`py-1.5 text-[10px] grid grid-cols-12 gap-1 ${it.isWorksRelated ? 'bg-amber-50/50' : ''}`}>
+                      <div key={it.id || idx} className={`py-1.5 text-2xs grid grid-cols-12 gap-1 ${it.isWorksRelated ? 'bg-amber-50/50' : ''}`}>
                         <div className="col-span-1 font-mono text-gray-600">{it.lineNo || idx + 1}</div>
                         {showItemCode && <div className="col-span-2 font-mono font-semibold">{it.itemCode}</div>}
                         <div className={showItemCode ? 'col-span-4' : 'col-span-6'}>
                           <div className="font-medium">{it.description}</div>
-                          {it.remarks && <div className="text-[9px] text-gray-500 italic">• {it.remarks}</div>}
-                          {it.isWorksRelated && <span className="inline-block mt-0.5 text-[9px] bg-amber-100 text-amber-800 px-1 rounded-xs font-semibold">Works-related (Excluded from PO)</span>}
+                          {it.remarks && <div className="text-2xs text-gray-500 italic">• {it.remarks}</div>}
+                          {it.isWorksRelated && <span className="inline-block mt-0.5 text-2xs bg-amber-100 text-amber-800 px-1 rounded-xs font-semibold">Works-related (Excluded from PO)</span>}
                         </div>
                         <div className="col-span-1 text-right font-mono">{it.boqQty}</div>
                         <div className="col-span-1 text-gray-600">{it.boqUom}</div>
@@ -225,10 +225,10 @@ export function BoqPrintModal({ items, boqStatus, showItemCode = false, onClose 
                 </div>
 
                 {/* Table Summary Line */}
-                <div className="border-t border-black pt-2 flex flex-wrap justify-between font-bold text-[11px]">
+                <div className="border-t border-black pt-2 flex flex-wrap justify-between font-bold text-2xs">
                   <div>Total BOQ Rows: {items.filter((i) => !i.isSectionHeader).length}</div>
                   <div className="flex gap-6">
-                    <span className="text-[#005ec4]">Transactional Items for PR/PO: {transactionalItems.length}</span>
+                    <span className="text-brand-strong">Transactional Items for PR/PO: {transactionalItems.length}</span>
                     <span className="text-gray-500">Non-Transactional (Works): {worksRelatedItems.length}</span>
                   </div>
                 </div>
@@ -237,24 +237,24 @@ export function BoqPrintModal({ items, boqStatus, showItemCode = false, onClose 
               {/* Sign-Off Block */}
               <div className="pt-8 grid grid-cols-3 gap-6 border-t border-black text-xs print-avoid-break">
                 <div className="space-y-4">
-                  <div className="text-[10px] font-bold uppercase text-gray-600">Prepared By</div>
+                  <div className="text-2xs font-bold uppercase text-gray-600">Prepared By</div>
                   <div className="border-b border-black pb-1">
                     <div className="font-bold">Engr. John Doe</div>
-                    <div className="text-[10px] text-gray-600">Quantity Surveyor (QS)</div>
+                    <div className="text-2xs text-gray-600">Quantity Surveyor (QS)</div>
                   </div>
                 </div>
                 <div className="space-y-4">
-                  <div className="text-[10px] font-bold uppercase text-gray-600">Checked By</div>
+                  <div className="text-2xs font-bold uppercase text-gray-600">Checked By</div>
                   <div className="border-b border-black pb-1">
                     <div className="font-bold">Engr. Alex Smith</div>
-                    <div className="text-[10px] text-gray-600">Senior Cost Engineer</div>
+                    <div className="text-2xs text-gray-600">Senior Cost Engineer</div>
                   </div>
                 </div>
                 <div className="space-y-4">
-                  <div className="text-[10px] font-bold uppercase text-gray-600">Approved By</div>
+                  <div className="text-2xs font-bold uppercase text-gray-600">Approved By</div>
                   <div className="border-b border-black pb-1">
                     <div className="font-bold">Dir. Jane Doe</div>
-                    <div className="text-[10px] text-gray-600">Project Director / Approver</div>
+                    <div className="text-2xs text-gray-600">Project Director / Approver</div>
                   </div>
                 </div>
               </div>
@@ -263,7 +263,7 @@ export function BoqPrintModal({ items, boqStatus, showItemCode = false, onClose 
             {/* Footer */}
             <div className="pt-6 mt-auto print-avoid-break relative z-10">
               <div className="border-b border-black mb-1" />
-              <div className="flex justify-between items-center text-[10px] text-gray-700 pt-2">
+              <div className="flex justify-between items-center text-2xs text-gray-700 pt-2">
                 <span>{generatedDate} • SAMPLE DOCUMENT • {isCopy ? `COPY (#${copyNumber})` : 'ORIGINAL'}</span>
                 <span>Page: 1/1</span>
               </div>

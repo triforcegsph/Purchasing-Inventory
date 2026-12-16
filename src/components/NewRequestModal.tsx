@@ -375,15 +375,15 @@ export function NewRequestModal({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
-      <div className="bg-white rounded-[2px] shadow-2xl border border-[#8d96a0] w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden my-auto">
+      <div className="bg-white rounded-md shadow-2xl border border-ink-subtle w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden my-auto">
         {/* Modal Header */}
-        <div className="flex items-center justify-between px-4 py-2.5 bg-[#23262b] text-white shrink-0">
+        <div className="flex items-center justify-between px-4 py-2.5 bg-ink text-white shrink-0">
           <div className="flex items-center gap-2">
             <FilePlus2 className="w-4 h-4 text-[#4da3ff]" />
             <span className="text-xs font-bold uppercase tracking-wide">
               {roleCfg.title}
             </span>
-            <span className="text-[10px] font-mono bg-[#181a1e] border border-[#3c414a] px-2 py-0.5 rounded-[2px] text-slate-300">
+            <span className="text-2xs font-mono bg-[#181a1e] border border-[#3c414a] px-2 py-0.5 rounded-md text-slate-300">
               {businessUnit}
             </span>
           </div>
@@ -400,22 +400,22 @@ export function NewRequestModal({
         {/* Scrollable Form Body */}
         <div className="p-4 overflow-y-auto space-y-3.5 text-xs">
           {errorMsg && (
-            <div className="bg-[#fce8e6] border border-[#f6aea9] text-[#c5221f] px-3 py-2 rounded-[2px] text-xs font-medium flex items-center gap-2">
+            <div className="bg-danger-soft border border-danger-line text-danger px-3 py-2 rounded-md text-xs font-medium flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               {errorMsg}
             </div>
           )}
 
           {/* Role-Specific Request Type Switcher */}
-          <div className="flex border border-[#b9c0c8] rounded-[2px] overflow-hidden">
+          <div className="flex border border-line rounded-md overflow-hidden">
             {roleCfg.allowedTypes.includes('PR') && (
               <button
                 type="button"
                 onClick={() => setRequestType('PR')}
                 className={`flex-1 py-2 font-semibold text-xs cursor-pointer ${
                   requestType === 'PR'
-                    ? 'bg-[#0072ed] text-white'
-                    : 'bg-[#f8f9fa] text-[#1f2328] hover:bg-[#eef0f3]'
+                    ? 'bg-brand text-white'
+                    : 'bg-[#f8f9fa] text-ink hover:bg-line-soft'
                 }`}
               >
                 {activeRole === 'Warehouse Manager'
@@ -427,10 +427,10 @@ export function NewRequestModal({
               <button
                 type="button"
                 onClick={() => setRequestType('ISS')}
-                className={`flex-1 py-2 font-semibold text-xs border-l border-[#b9c0c8] cursor-pointer ${
+                className={`flex-1 py-2 font-semibold text-xs border-l border-line cursor-pointer ${
                   requestType === 'ISS'
-                    ? 'bg-[#137333] text-white'
-                    : 'bg-[#f8f9fa] text-[#1f2328] hover:bg-[#eef0f3]'
+                    ? 'bg-success text-white'
+                    : 'bg-[#f8f9fa] text-ink hover:bg-line-soft'
                 }`}
               >
                 Material Withdrawal / Issuance (WD)
@@ -440,10 +440,10 @@ export function NewRequestModal({
               <button
                 type="button"
                 onClick={() => setRequestType('STR')}
-                className={`flex-1 py-2 font-semibold text-xs border-l border-[#b9c0c8] cursor-pointer ${
+                className={`flex-1 py-2 font-semibold text-xs border-l border-line cursor-pointer ${
                   requestType === 'STR'
-                    ? 'bg-[#23262b] text-white'
-                    : 'bg-[#f8f9fa] text-[#1f2328] hover:bg-[#eef0f3]'
+                    ? 'bg-ink text-white'
+                    : 'bg-[#f8f9fa] text-ink hover:bg-line-soft'
                 }`}
               >
                 Stock Transfer / Excess Return (OTH)
@@ -452,7 +452,7 @@ export function NewRequestModal({
           </div>
 
           {/* Plain-English Form Guide */}
-          <div className="bg-[#f4f6f8] border border-[#d5dbe2] rounded-[2px] px-3 py-1.5 text-[11px] text-[#495057] flex flex-wrap items-center justify-between gap-2">
+          <div className="bg-surface-sunken border border-line rounded-md px-3 py-1.5 text-2xs text-ink-muted flex flex-wrap items-center justify-between gap-2">
             <span>
               {requestType === 'PR' &&
                 'Request new materials to be purchased for this project (checked against remaining PQTO budget).'}
@@ -463,10 +463,10 @@ export function NewRequestModal({
             </span>
             {requestType === 'PR' && (
               <span
-                className={`font-semibold px-2 py-0.5 rounded-[2px] border ${
+                className={`font-semibold px-2 py-0.5 rounded-md border ${
                   pendingRequestCount >= maxPendingRequests
-                    ? 'bg-[#fce8e6] text-[#c5221f] border-[#f5c2c0]'
-                    : 'bg-white text-[#005ec4] border-[#b6d4fe]'
+                    ? 'bg-danger-soft text-danger border-danger-line'
+                    : 'bg-white text-brand-strong border-brand-line'
                 }`}
               >
                 Pending Requests: {pendingRequestCount} / {maxPendingRequests}
@@ -475,21 +475,21 @@ export function NewRequestModal({
           </div>
 
           {/* Form Header Fields */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 bg-[#fafbfd] p-3 border border-[#cfd5dc] rounded-[2px]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 bg-surface-subtle p-3 border border-line rounded-md">
             <div>
-              <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">
-                Requester ({activeRole}) <span className="text-[#d5002b]">*</span>
+              <label className="block text-2xs font-semibold text-ink-muted mb-0.5">
+                Requester ({activeRole}) <span className="text-danger">*</span>
               </label>
               <input
                 value={requester}
                 readOnly
-                className="w-full h-7 text-xs border border-[#b9c0c8] rounded-[2px] px-2 font-medium bg-[#f1f3f5] text-[#495057] cursor-not-allowed"
+                className="w-full h-7 text-xs border border-line rounded-md px-2 font-medium bg-surface-sunken text-ink-muted cursor-not-allowed"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">
-                Job / Project No. <span className="text-[#d5002b]">*</span>
+              <label className="block text-2xs font-semibold text-ink-muted mb-0.5">
+                Job / Project No. <span className="text-danger">*</span>
               </label>
               <LiveTypeAhead
                 value={jobNo}
@@ -507,7 +507,7 @@ export function NewRequestModal({
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">
+              <label className="block text-2xs font-semibold text-ink-muted mb-0.5">
                 SP Name / Cost Code
               </label>
               <LiveTypeAhead
@@ -525,13 +525,13 @@ export function NewRequestModal({
             {requestType === 'PR' && (
               <>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">
+                  <label className="block text-2xs font-semibold text-ink-muted mb-0.5">
                     Linked PQTO
                   </label>
                   <select
                     value={activePqto?.pqtoNo || ''}
                     onChange={(e) => setSelectedPqtoNo(e.target.value)}
-                    className="w-full h-7 text-xs border border-[#b9c0c8] rounded-[2px] px-2 bg-white"
+                    className="w-full h-7 text-xs border border-line rounded-md px-2 bg-white"
                   >
                     {pqtos.map((p) => (
                       <option key={p.id} value={p.pqtoNo}>
@@ -542,13 +542,13 @@ export function NewRequestModal({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">
-                    Reference Doc No. {config.refDocNo && <span className="text-[#d5002b]">*</span>}
+                  <label className="block text-2xs font-semibold text-ink-muted mb-0.5">
+                    Reference Doc No. {config.refDocNo && <span className="text-danger">*</span>}
                   </label>
                   <input
                     value={refDocNo}
                     readOnly
-                    className="w-full h-7 text-xs border border-[#b9c0c8] rounded-[2px] px-2 bg-[#f1f3f5] text-[#495057] font-mono cursor-not-allowed"
+                    className="w-full h-7 text-xs border border-line rounded-md px-2 bg-surface-sunken text-ink-muted font-mono cursor-not-allowed"
                   />
                 </div>
               </>
@@ -557,7 +557,7 @@ export function NewRequestModal({
             {requestType === 'STR' && (
               <>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">
+                  <label className="block text-2xs font-semibold text-ink-muted mb-0.5">
                     Transfer Type
                   </label>
                   <select
@@ -567,27 +567,27 @@ export function NewRequestModal({
                       setTransferType(val);
                       if (val === 'Excess Return to Warehouse') setToLocation('Central Warehouse');
                     }}
-                    className="w-full h-7 text-xs border border-[#b9c0c8] rounded-[2px] px-2 bg-white"
+                    className="w-full h-7 text-xs border border-line rounded-md px-2 bg-white"
                   >
                     <option value="Excess Return to Warehouse">Excess Return to Warehouse</option>
                     <option value="Stock Transfer">Site-to-Site Transfer</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">
+                  <label className="block text-2xs font-semibold text-ink-muted mb-0.5">
                     From Location &rarr; To Location
                   </label>
                   <div className="flex gap-1">
                     <input
                       value={fromLocation}
                       onChange={(e) => setFromLocation(e.target.value)}
-                      className="w-1/2 h-7 text-xs border border-[#b9c0c8] rounded-[2px] px-2 bg-white"
+                      className="w-1/2 h-7 text-xs border border-line rounded-md px-2 bg-white"
                     />
                     <input
                       value={transferType === 'Excess Return to Warehouse' ? 'Central Warehouse' : toLocation}
                       disabled={transferType === 'Excess Return to Warehouse'}
                       onChange={(e) => setToLocation(e.target.value)}
-                      className="w-1/2 h-7 text-xs border border-[#b9c0c8] rounded-[2px] px-2 bg-white disabled:bg-[#f1f3f5]"
+                      className="w-1/2 h-7 text-xs border border-line rounded-md px-2 bg-white disabled:bg-surface-sunken"
                     />
                   </div>
                 </div>
@@ -595,25 +595,25 @@ export function NewRequestModal({
             )}
 
             <div className={requestType === 'ISS' ? 'sm:col-span-2 lg:col-span-3' : ''}>
-              <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">
+              <label className="block text-2xs font-semibold text-ink-muted mb-0.5">
                 Purpose / Remarks
               </label>
               <input
                 value={remarks}
                 onChange={(e) => setRemarks(e.target.value)}
                 placeholder="Optional site notes or delivery urgency..."
-                className="w-full h-7 text-xs border border-[#b9c0c8] rounded-[2px] px-2 bg-white"
+                className="w-full h-7 text-xs border border-line rounded-md px-2 bg-white"
               />
             </div>
 
             {activeRole === 'REQ Approver' && requestType === 'PR' && (
               <div className="sm:col-span-2 lg:col-span-3 pt-1">
-                <label className="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-[#137333]">
+                <label className="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-success">
                   <input
                     type="checkbox"
                     checked={autoApprove}
                     onChange={(e) => setAutoApprove(e.target.checked)}
-                    className="w-3.5 h-3.5 accent-[#137333]"
+                    className="w-3.5 h-3.5 accent-success"
                   />
                   Auto-Approve immediately as REQ Approver (ready for PO conversion)
                 </label>
@@ -622,15 +622,15 @@ export function NewRequestModal({
           </div>
 
           {/* Requested Items Table */}
-          <div className="border border-[#cfd5dc] rounded-[2px] overflow-hidden">
-            <div className="px-3 py-1.5 bg-[#f4f6f8] border-b border-[#cfd5dc] flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase text-[#2d3339]">
+          <div className="border border-line rounded-md overflow-hidden">
+            <div className="px-3 py-1.5 bg-surface-sunken border-b border-line flex items-center justify-between">
+              <span className="text-2xs font-bold uppercase text-ink">
                 Requested Items ({rows.length})
               </span>
               <button
                 type="button"
                 onClick={handleAddBlankRow}
-                className="inline-flex items-center gap-1 px-2 py-0.5 bg-white hover:bg-[#eef0f3] border border-[#b9c0c8] rounded-[2px] text-[11px] font-semibold text-[#005ec4] cursor-pointer"
+                className="inline-flex items-center gap-1 px-2 py-0.5 bg-white hover:bg-line-soft border border-line rounded-md text-2xs font-semibold text-brand-strong cursor-pointer"
               >
                 <Plus className="w-3 h-3" /> Add Item Row
               </button>
@@ -639,18 +639,18 @@ export function NewRequestModal({
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-[#eef2f6] border-b border-[#cfd5dc] text-[#2d3339]">
-                    <th className="px-2 py-1.5 font-semibold border-r border-[#d5dbe2] w-40">Catalog Item</th>
-                    <th className="px-2 py-1.5 font-semibold border-r border-[#d5dbe2] w-32">Item Code</th>
-                    <th className="px-2 py-1.5 font-semibold border-r border-[#d5dbe2] min-w-[320px]">Description</th>
-                    <th className="px-2 py-1.5 font-semibold border-r border-[#d5dbe2] w-36">Location</th>
-                    <th className="px-2 py-1.5 font-semibold border-r border-[#d5dbe2] w-20 text-right">Qty</th>
-                    <th className="px-2 py-1.5 font-semibold border-r border-[#d5dbe2] w-20">UOM</th>
-                    <th className="px-2 py-1.5 font-semibold border-r border-[#d5dbe2] w-36 text-center">Validation</th>
+                  <tr className="bg-surface-sunken border-b border-line text-ink">
+                    <th className="px-2 py-1.5 font-semibold border-r border-line w-40">Catalog Item</th>
+                    <th className="px-2 py-1.5 font-semibold border-r border-line w-32">Item Code</th>
+                    <th className="px-2 py-1.5 font-semibold border-r border-line min-w-[320px]">Description</th>
+                    <th className="px-2 py-1.5 font-semibold border-r border-line w-36">Location</th>
+                    <th className="px-2 py-1.5 font-semibold border-r border-line w-20 text-right">Qty</th>
+                    <th className="px-2 py-1.5 font-semibold border-r border-line w-20">UOM</th>
+                    <th className="px-2 py-1.5 font-semibold border-r border-line w-36 text-center">Validation</th>
                     <th className="px-2 py-1.5 font-semibold text-center w-12">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#d5dbe2]">
+                <tbody className="divide-y divide-line">
                   {rows.map((r) => {
                     const invalidQty = !Number.isFinite(r.qty) || r.qty <= 0;
                     const { remaining, isNewItem } = getRowPqtoRemaining(r);
@@ -663,12 +663,12 @@ export function NewRequestModal({
                     const rowHasError = invalidQty || exceedsPqto;
 
                     return (
-                    <tr key={r.id} className={rowHasError ? 'bg-[#fce8e6]' : 'bg-white'}>
-                      <td className="p-1 border-r border-[#e5e8ec]">
+                    <tr key={r.id} className={rowHasError ? 'bg-danger-soft' : 'bg-white'}>
+                      <td className="p-1 border-r border-line-soft">
                         <select
                           value={stock.some((s) => s.itemCode === r.itemCode) ? r.itemCode : ''}
                           onChange={(e) => handlePickFromCatalog(r.id, e.target.value)}
-                          className="w-full h-6 text-[11px] border border-[#cfd5dc] rounded-[2px] px-1 bg-[#fafbfd]"
+                          className="w-full h-6 text-2xs border border-line rounded-md px-1 bg-surface-subtle"
                         >
                           <option value="">-- Pick Item --</option>
                           {stock.map((s) => {
@@ -693,7 +693,7 @@ export function NewRequestModal({
                           })}
                         </select>
                       </td>
-                      <td className="p-0 excel-cell border-r border-[#e5e8ec]">
+                      <td className="p-0 excel-cell border-r border-line-soft">
                         <input
                           value={r.itemCode}
                           onChange={(e) => updateRow(r.id, { itemCode: e.target.value })}
@@ -701,7 +701,7 @@ export function NewRequestModal({
                           className="w-full px-2 py-1.5 font-mono text-xs bg-transparent focus:outline-none"
                         />
                       </td>
-                      <td className="p-0 excel-cell border-r border-[#e5e8ec] align-top">
+                      <td className="p-0 excel-cell border-r border-line-soft align-top">
                         <AutoGrowTextarea
                           minRows={2}
                           value={r.description}
@@ -710,14 +710,14 @@ export function NewRequestModal({
                           className="px-2 py-1.5 text-xs bg-transparent focus:outline-none whitespace-pre-wrap break-words"
                         />
                       </td>
-                      <td className="p-0 excel-cell border-r border-[#e5e8ec]">
+                      <td className="p-0 excel-cell border-r border-line-soft">
                         <input
                           value={r.assignedLocation}
                           onChange={(e) => updateRow(r.id, { assignedLocation: e.target.value })}
                           className="w-full px-2 py-1.5 text-xs bg-transparent focus:outline-none"
                         />
                       </td>
-                      <td className="p-0 excel-cell border-r border-[#e5e8ec]">
+                      <td className="p-0 excel-cell border-r border-line-soft">
                         <input
                           type="number"
                           min={1}
@@ -726,52 +726,52 @@ export function NewRequestModal({
                           className="w-full px-2 py-1.5 text-right font-semibold text-xs bg-transparent focus:outline-none"
                         />
                       </td>
-                      <td className="p-0 excel-cell border-r border-[#e5e8ec]">
+                      <td className="p-0 excel-cell border-r border-line-soft">
                         <input
                           value={r.uom}
                           onChange={(e) => updateRow(r.id, { uom: e.target.value })}
                           className="w-full px-2 py-1.5 text-xs bg-transparent focus:outline-none"
                         />
                       </td>
-                      <td className="px-2 py-1 border-r border-[#e5e8ec] text-center whitespace-nowrap">
+                      <td className="px-2 py-1 border-r border-line-soft text-center whitespace-nowrap">
                         {invalidQty ? (
-                          <span className="inline-block px-1.5 py-0.5 text-[10px] font-bold rounded-[2px] bg-[#fce8e6] text-[#c5221f] border border-[#f5c2c0]">
+                          <span className="inline-block px-1.5 py-0.5 text-2xs font-bold rounded-md bg-danger-soft text-danger border border-danger-line">
                             Invalid Qty
                           </span>
                         ) : requestType === 'PR' ? (
                           exceedsPqto ? (
-                            <span className="inline-block px-1.5 py-0.5 text-[10px] font-bold rounded-[2px] bg-[#fce8e6] text-[#c5221f] border border-[#f5c2c0]">
+                            <span className="inline-block px-1.5 py-0.5 text-2xs font-bold rounded-md bg-danger-soft text-danger border border-danger-line">
                               Exceeds PQTO (Rem: {remaining})
                             </span>
                           ) : isNewItem ? (
-                            <span className="inline-block px-1.5 py-0.5 text-[10px] font-bold rounded-[2px] bg-[#fef7e0] text-[#b06000] border border-[#f6dfa4]">
+                            <span className="inline-block px-1.5 py-0.5 text-2xs font-bold rounded-md bg-[#fef7e0] text-warning border border-[#f6dfa4]">
                               New Item (BOQ)
                             </span>
                           ) : (
-                            <span className="inline-block px-1.5 py-0.5 text-[10px] font-bold rounded-[2px] bg-[#e6f4ea] text-[#137333] border border-[#b7e1c4]">
+                            <span className="inline-block px-1.5 py-0.5 text-2xs font-bold rounded-md bg-success-soft text-success border border-[#b7e1c4]">
                               OK (Rem: {remaining})
                             </span>
                           )
                         ) : requestType === 'ISS' ? (
                           !r.itemCode.trim() ? (
-                            <span className="inline-block px-1.5 py-0.5 text-[10px] font-semibold rounded-[2px] bg-[#f1f3f4] text-[#5f6368] border border-[#dadce0]">
+                            <span className="inline-block px-1.5 py-0.5 text-2xs font-semibold rounded-md bg-[#f1f3f4] text-[#5f6368] border border-[#dadce0]">
                               Pending Code
                             </span>
                           ) : availableStock >= r.qty ? (
-                            <span className="inline-block px-1.5 py-0.5 text-[10px] font-bold rounded-[2px] bg-[#e6f4ea] text-[#137333] border border-[#b7e1c4]">
+                            <span className="inline-block px-1.5 py-0.5 text-2xs font-bold rounded-md bg-success-soft text-success border border-[#b7e1c4]">
                               In Stock ({availableStock})
                             </span>
                           ) : availableStock > 0 ? (
-                            <span className="inline-block px-1.5 py-0.5 text-[10px] font-bold rounded-[2px] bg-[#fef7e0] text-[#b06000] border border-[#f6dfa4]">
+                            <span className="inline-block px-1.5 py-0.5 text-2xs font-bold rounded-md bg-[#fef7e0] text-warning border border-[#f6dfa4]">
                               Short Stock ({availableStock})
                             </span>
                           ) : (
-                            <span className="inline-block px-1.5 py-0.5 text-[10px] font-bold rounded-[2px] bg-[#fef7e0] text-[#b06000] border border-[#f6dfa4]">
+                            <span className="inline-block px-1.5 py-0.5 text-2xs font-bold rounded-md bg-[#fef7e0] text-warning border border-[#f6dfa4]">
                               Out of Stock (0)
                             </span>
                           )
                         ) : (
-                          <span className="inline-block px-1.5 py-0.5 text-[10px] font-bold rounded-[2px] bg-[#e6f4ea] text-[#137333] border border-[#b7e1c4]">
+                          <span className="inline-block px-1.5 py-0.5 text-2xs font-bold rounded-md bg-success-soft text-success border border-[#b7e1c4]">
                             OK
                           </span>
                         )}
@@ -780,7 +780,7 @@ export function NewRequestModal({
                         <button
                           type="button"
                           onClick={() => removeRow(r.id)}
-                          className="text-[#6b7280] hover:text-[#d5002b] cursor-pointer"
+                          className="text-ink-muted hover:text-danger cursor-pointer"
                           title="Remove row"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -807,15 +807,15 @@ export function NewRequestModal({
         </div>
 
         {/* Footer Buttons */}
-        <div className="px-4 py-2.5 bg-[#f4f6f8] border-t border-[#cfd5dc] flex flex-wrap items-center justify-between gap-2 shrink-0">
-          <span className="text-[11px] font-mono text-[#5c646d]">
+        <div className="px-4 py-2.5 bg-surface-sunken border-t border-line flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <span className="text-2xs font-mono text-ink-muted">
             Active Form: {roleCfg.roleLabel}
           </span>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="px-3 py-1.5 text-xs font-semibold text-[#1f2328] bg-white border border-[#b9c0c8] hover:bg-[#eef0f3] rounded-[2px] cursor-pointer"
+              className="px-3 py-1.5 text-xs font-semibold text-ink bg-white border border-line hover:bg-line-soft rounded-md cursor-pointer"
             >
               Cancel
             </button>
@@ -823,7 +823,7 @@ export function NewRequestModal({
               <button
                 type="button"
                 onClick={() => handleSubmit(true)}
-                className="px-3 py-1.5 text-xs font-semibold text-[#1f2328] bg-white border border-[#b9c0c8] hover:bg-[#eef0f3] rounded-[2px] cursor-pointer"
+                className="px-3 py-1.5 text-xs font-semibold text-ink bg-white border border-line hover:bg-line-soft rounded-md cursor-pointer"
               >
                 Save as Draft
               </button>
@@ -831,12 +831,12 @@ export function NewRequestModal({
             <button
               type="button"
               onClick={() => handleSubmit(false)}
-              className={`inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold text-white rounded-[2px] cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold text-white rounded-md cursor-pointer ${
                 requestType === 'PR'
-                  ? 'bg-[#0072ed] hover:bg-[#005ec4]'
+                  ? 'bg-brand hover:bg-brand-strong'
                   : requestType === 'ISS'
-                  ? 'bg-[#137333] hover:bg-[#0f5c29]'
-                  : 'bg-[#23262b] hover:bg-[#181a1e]'
+                  ? 'bg-success hover:bg-success'
+                  : 'bg-ink hover:bg-[#181a1e]'
               }`}
             >
               <Send className="w-3.5 h-3.5" />

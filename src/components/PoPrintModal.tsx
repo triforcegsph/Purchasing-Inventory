@@ -89,10 +89,10 @@ export function PoPrintModal({ po, allPos, onSelectPo, onClose, initialTemplate 
   return createPortal(
     <div className="print-only-modal print-modal-backdrop fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
       {/* Modal Container */}
-      <div className="print-modal-container bg-[#f4f6f8] rounded-[2px] shadow-2xl border border-[#8d96a0] w-full max-w-4xl max-h-[95vh] flex flex-col overflow-hidden my-auto">
+      <div className="print-modal-container bg-surface-sunken rounded-md shadow-2xl border border-ink-subtle w-full max-w-4xl max-h-[95vh] flex flex-col overflow-hidden my-auto">
         
         {/* Top Control Bar (Hidden when printed) */}
-        <div className="no-print flex flex-wrap items-center justify-between px-4 py-2 bg-[#23262b] text-white shrink-0 gap-2 border-b border-[#3c414a]">
+        <div className="no-print flex flex-wrap items-center justify-between px-4 py-2 bg-ink text-white shrink-0 gap-2 border-b border-[#3c414a]">
           <div className="flex items-center gap-2">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-100">
               Infor SunSystems Document Viewer
@@ -103,7 +103,7 @@ export function PoPrintModal({ po, allPos, onSelectPo, onClose, initialTemplate 
 
           <div className="flex items-center gap-2">
             <span
-              className={`px-2 py-0.5 rounded-[2px] text-[11px] font-mono font-bold uppercase border ${
+              className={`px-2 py-0.5 rounded-md text-2xs font-mono font-bold uppercase border ${
                 isCopy
                   ? 'bg-amber-900/50 text-amber-300 border-amber-500/50'
                   : 'bg-emerald-900/50 text-emerald-300 border-emerald-500/50'
@@ -115,7 +115,7 @@ export function PoPrintModal({ po, allPos, onSelectPo, onClose, initialTemplate 
               <button
                 type="button"
                 onClick={handleResetOriginal}
-                className="inline-flex items-center gap-1 px-2 py-1 bg-[#2b2f36] hover:bg-[#383d46] text-slate-300 hover:text-white border border-[#495057] rounded-[2px] text-xs cursor-pointer"
+                className="inline-flex items-center gap-1 px-2 py-1 bg-[#2b2f36] hover:bg-[#383d46] text-slate-300 hover:text-white border border-ink-muted rounded-md text-xs cursor-pointer"
                 title="Reset copy counter back to 1st Original"
               >
                 <RotateCcw className="w-3 h-3" /> Reset Original
@@ -126,7 +126,7 @@ export function PoPrintModal({ po, allPos, onSelectPo, onClose, initialTemplate 
             <select
               value={currency}
               onChange={(e) => setCurrency(e.target.value as 'GBP' | 'PHP')}
-              className="bg-[#181a1e] text-white border border-[#495057] rounded-[2px] px-2 py-1 text-xs focus:outline-none focus:border-[#0072ed] cursor-pointer"
+              className="bg-[#181a1e] text-white border border-ink-muted rounded-md px-2 py-1 text-xs focus:outline-none focus:border-brand cursor-pointer"
             >
               <option value="GBP">GBP (£)</option>
               <option value="PHP">PHP (₱)</option>
@@ -140,7 +140,7 @@ export function PoPrintModal({ po, allPos, onSelectPo, onClose, initialTemplate 
                   const found = allPos.find((p) => p.id === e.target.value);
                   if (found) onSelectPo(found);
                 }}
-                className="bg-[#181a1e] text-white border border-[#495057] rounded-[2px] px-2 py-1 text-xs focus:outline-none focus:border-[#0072ed] cursor-pointer"
+                className="bg-[#181a1e] text-white border border-ink-muted rounded-md px-2 py-1 text-xs focus:outline-none focus:border-brand cursor-pointer"
               >
                 {allPos.map((p) => (
                   <option key={p.id} value={p.id} className="text-slate-900 bg-white">
@@ -152,7 +152,7 @@ export function PoPrintModal({ po, allPos, onSelectPo, onClose, initialTemplate 
 
             <button
               onClick={handlePrint}
-              className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#0072ed] hover:bg-[#005ec4] text-white text-xs font-semibold rounded-[2px] shadow-sm transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1 bg-brand hover:bg-brand-strong text-white text-xs font-semibold rounded-md shadow-sm transition-colors cursor-pointer"
               title="Print Document or Save as PDF"
             >
               <Printer className="w-3.5 h-3.5" /> Print / Save as PDF
@@ -160,7 +160,7 @@ export function PoPrintModal({ po, allPos, onSelectPo, onClose, initialTemplate 
 
             <button
               onClick={onClose}
-              className="p-1 text-slate-400 hover:text-white rounded-[2px] transition-colors cursor-pointer"
+              className="p-1 text-slate-400 hover:text-white rounded-md transition-colors cursor-pointer"
               title="Close"
             >
               <X className="w-4 h-4" />
@@ -169,10 +169,10 @@ export function PoPrintModal({ po, allPos, onSelectPo, onClose, initialTemplate 
         </div>
 
         {/* Scrollable Printable Paper Container */}
-        <div className="overflow-y-auto p-4 sm:p-6 bg-[#cfd5dc]">
+        <div className="overflow-y-auto p-4 sm:p-6 bg-line">
           <div
             id="printable-po-document"
-            className="relative bg-white text-black font-sans p-8 sm:p-12 shadow-md border border-[#b9c0c8] max-w-3xl mx-auto min-h-[1050px] flex flex-col justify-between text-[11px] leading-normal overflow-hidden"
+            className="relative bg-white text-black font-sans p-8 sm:p-12 shadow-md border border-line max-w-3xl mx-auto min-h-[1050px] flex flex-col justify-between text-2xs leading-normal overflow-hidden"
             style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}
           >
             {/* Diagonal Sample Data Watermark (Visible on screen and on print/PDF) */}
@@ -183,7 +183,7 @@ export function PoPrintModal({ po, allPos, onSelectPo, onClose, initialTemplate 
             </div>
 
             {/* Prominent Sample Data Notice Banner */}
-            <div className="relative z-10 border border-red-300 bg-red-50 text-red-800 text-[10px] font-bold uppercase tracking-wider text-center py-1 px-2 rounded-[2px] mb-3 print:border-black print:bg-gray-100 print:text-black">
+            <div className="relative z-10 border border-red-300 bg-red-50 text-red-800 text-2xs font-bold uppercase tracking-wider text-center py-1 px-2 rounded-md mb-3 print:border-black print:bg-gray-100 print:text-black">
               *** SAMPLE DATA — FOR DEMONSTRATION &amp; TESTING PURPOSES ONLY • NON-TRANSACTIONAL ***
             </div>
 
@@ -197,10 +197,10 @@ export function PoPrintModal({ po, allPos, onSelectPo, onClose, initialTemplate 
                   <div className="flex items-center justify-between">
                     <div>
                       <div className="text-[15px] font-bold tracking-tight">PURCHASING &amp; INVENTORY SYSTEM</div>
-                      <div className="text-[13px] font-bold flex items-center gap-2">
+                      <div className="text-xs font-bold flex items-center gap-2">
                         <span>Purchase Order Document</span>
                         <span
-                          className={`px-2 py-0.5 text-[10px] font-black uppercase tracking-widest border ${
+                          className={`px-2 py-0.5 text-2xs font-black uppercase tracking-widest border ${
                             isCopy
                               ? 'border-black bg-black text-white'
                               : 'border-black text-black bg-white'
@@ -210,7 +210,7 @@ export function PoPrintModal({ po, allPos, onSelectPo, onClose, initialTemplate 
                         </span>
                       </div>
                     </div>
-                    <div className="border-2 border-red-600 text-red-600 px-2.5 py-0.5 font-black text-[11px] uppercase tracking-widest rounded-xs rotate-[-3deg] print:border-black print:text-black">
+                    <div className="border-2 border-red-600 text-red-600 px-2.5 py-0.5 font-black text-2xs uppercase tracking-widest rounded-xs rotate-[-3deg] print:border-black print:text-black">
                       SAMPLE DATA
                     </div>
                   </div>
@@ -220,7 +220,7 @@ export function PoPrintModal({ po, allPos, onSelectPo, onClose, initialTemplate 
                 {/* Top Section: Supplier Box on Left, PO Reference on Right */}
                 <div className="flex justify-between items-start pt-3">
                   {/* Supplier Box */}
-                  <div className="border border-black p-3 w-64 min-h-[90px] text-[11px] space-y-0.5">
+                  <div className="border border-black p-3 w-64 min-h-[90px] text-2xs space-y-0.5">
                     <div className="font-semibold">{po.vendor}</div>
                     <div>Authorized Supplier Account</div>
                     <div>Commercial Industrial Supply</div>
@@ -229,7 +229,7 @@ export function PoPrintModal({ po, allPos, onSelectPo, onClose, initialTemplate 
                   </div>
 
                   {/* Purchase Order Reference */}
-                  <div className="text-right text-[11px] space-y-1">
+                  <div className="text-right text-2xs space-y-1">
                     <div>
                       <span className="font-bold">Purchase Order Reference: </span>
                       <span>{po.poNo}</span>
@@ -242,7 +242,7 @@ export function PoPrintModal({ po, allPos, onSelectPo, onClose, initialTemplate 
                 </div>
 
                 {/* Addresses: Invoice To / Deliver To */}
-                <div className="grid grid-cols-2 gap-8 pt-2 text-[11px]">
+                <div className="grid grid-cols-2 gap-8 pt-2 text-2xs">
                   <div>
                     <div className="font-bold mb-0.5">Invoice To:</div>
                     <div>Purchasing &amp; Inventory System</div>
@@ -258,7 +258,7 @@ export function PoPrintModal({ po, allPos, onSelectPo, onClose, initialTemplate 
                 </div>
 
                 {/* Supplier Codes & Delivery Ref */}
-                <div className="grid grid-cols-2 gap-8 pt-2 text-[11px]">
+                <div className="grid grid-cols-2 gap-8 pt-2 text-2xs">
                   <div className="space-y-2">
                     <div>
                       <div className="font-bold">Supplier Name:</div>
@@ -291,7 +291,7 @@ export function PoPrintModal({ po, allPos, onSelectPo, onClose, initialTemplate 
                 <div className="pt-2">
                   {/* Header Rules */}
                   <div className="border-t border-b border-black py-1">
-                    <div className="grid grid-cols-12 text-[11px] font-bold">
+                    <div className="grid grid-cols-12 text-2xs font-bold">
                       <div className="col-span-2">Purchase Order Line Number</div>
                       <div className="col-span-2">Item Code</div>
                       <div className="col-span-2 text-right pr-4">Quantity</div>
@@ -299,7 +299,7 @@ export function PoPrintModal({ po, allPos, onSelectPo, onClose, initialTemplate 
                       <div className="col-span-2 text-right">Unit Price</div>
                       <div className="col-span-2 text-right">Gross Value</div>
                     </div>
-                    <div className="grid grid-cols-12 text-[11px] font-bold mt-0.5">
+                    <div className="grid grid-cols-12 text-2xs font-bold mt-0.5">
                       <div className="col-span-2" />
                       <div className="col-span-2">Supplier Item Code</div>
                       <div className="col-span-8">Description</div>
@@ -311,7 +311,7 @@ export function PoPrintModal({ po, allPos, onSelectPo, onClose, initialTemplate 
                     {po.items.map((it, idx) => {
                       const lineGross = it.poQty * (it.unitPrice || 0);
                       return (
-                        <div key={it.id || idx} className="py-2.5 text-[11px] space-y-1">
+                        <div key={it.id || idx} className="py-2.5 text-2xs space-y-1">
                           {/* Row Line 1 */}
                           <div className="grid grid-cols-12">
                             <div className="col-span-2 font-mono">{idx + 1}</div>
@@ -330,7 +330,7 @@ export function PoPrintModal({ po, allPos, onSelectPo, onClose, initialTemplate 
                           </div>
 
                           {/* Row Line 3: Project, Dept, Tax */}
-                          <div className="grid grid-cols-12 text-[10px] text-gray-700 pt-0.5">
+                          <div className="grid grid-cols-12 text-2xs text-gray-700 pt-0.5">
                             <div className="col-span-2" />
                             <div className="col-span-10 space-y-0.5">
                               <div><span className="font-bold">Project: </span>PROJ-TWRB</div>
@@ -345,7 +345,7 @@ export function PoPrintModal({ po, allPos, onSelectPo, onClose, initialTemplate 
 
                   {/* Order Total */}
                   <div className="border-t border-black pt-2 flex justify-end">
-                    <div className="flex gap-12 font-bold text-[11px]">
+                    <div className="flex gap-12 font-bold text-2xs">
                       <span>Order Total:</span>
                       <span className="font-mono">{formatAmount(subtotal)} {currency}</span>
                     </div>
@@ -364,10 +364,10 @@ export function PoPrintModal({ po, allPos, onSelectPo, onClose, initialTemplate 
                   <div className="flex items-center justify-between">
                     <div>
                       <div className="text-[15px] font-bold tracking-tight">PURCHASING &amp; INVENTORY SYSTEM</div>
-                      <div className="text-[13px] font-bold flex items-center gap-2">
+                      <div className="text-xs font-bold flex items-center gap-2">
                         <span>Sales Order Acknowledgement</span>
                         <span
-                          className={`px-2 py-0.5 text-[10px] font-black uppercase tracking-widest border ${
+                          className={`px-2 py-0.5 text-2xs font-black uppercase tracking-widest border ${
                             isCopy
                               ? 'border-black bg-black text-white'
                               : 'border-black text-black bg-white'
@@ -377,7 +377,7 @@ export function PoPrintModal({ po, allPos, onSelectPo, onClose, initialTemplate 
                         </span>
                       </div>
                     </div>
-                    <div className="border-2 border-red-600 text-red-600 px-2.5 py-0.5 font-black text-[11px] uppercase tracking-widest rounded-xs rotate-[-3deg] print:border-black print:text-black">
+                    <div className="border-2 border-red-600 text-red-600 px-2.5 py-0.5 font-black text-2xs uppercase tracking-widest rounded-xs rotate-[-3deg] print:border-black print:text-black">
                       SAMPLE DATA
                     </div>
                   </div>
@@ -385,7 +385,7 @@ export function PoPrintModal({ po, allPos, onSelectPo, onClose, initialTemplate 
                 </div>
 
                 {/* Right Metadata */}
-                <div className="flex justify-end pt-2 text-[11px]">
+                <div className="flex justify-end pt-2 text-2xs">
                   <div className="space-y-0.5 text-right">
                     <div><span className="font-bold">Sales Order Reference: </span><span className="font-mono">{po.poNo}</span></div>
                     <div><span className="font-bold">Customer Name: </span><span>{po.applicant}</span></div>
@@ -397,7 +397,7 @@ export function PoPrintModal({ po, allPos, onSelectPo, onClose, initialTemplate 
                 </div>
 
                 {/* Addresses */}
-                <div className="grid grid-cols-2 gap-8 text-[11px] pt-2">
+                <div className="grid grid-cols-2 gap-8 text-2xs pt-2">
                   <div>
                     <div className="font-bold">Acknowledgement Address:</div>
                     <div>Purchasing &amp; Inventory System</div>
@@ -412,7 +412,7 @@ export function PoPrintModal({ po, allPos, onSelectPo, onClose, initialTemplate 
 
                 {/* Acknowledgement Table */}
                 <div className="pt-4">
-                  <div className="border-t border-b border-black py-1 text-[10px] font-bold">
+                  <div className="border-t border-b border-black py-1 text-2xs font-bold">
                     <div className="grid grid-cols-12 gap-1">
                       <div className="col-span-1">Line Number</div>
                       <div className="col-span-2">Item Code</div>
@@ -430,7 +430,7 @@ export function PoPrintModal({ po, allPos, onSelectPo, onClose, initialTemplate 
                     {po.items.map((it, idx) => {
                       const net = it.poQty * (it.unitPrice || 0);
                       return (
-                        <div key={idx} className="py-2 text-[10px] grid grid-cols-12 gap-1">
+                        <div key={idx} className="py-2 text-2xs grid grid-cols-12 gap-1">
                           <div className="col-span-1 font-mono">{idx + 1}</div>
                           <div className="col-span-2 font-mono">{it.itemCode}</div>
                           <div className="col-span-3">{it.description}</div>
@@ -445,7 +445,7 @@ export function PoPrintModal({ po, allPos, onSelectPo, onClose, initialTemplate 
                     })}
                   </div>
 
-                  <div className="border-t border-black pt-2 flex justify-between font-bold text-[11px]">
+                  <div className="border-t border-black pt-2 flex justify-between font-bold text-2xs">
                     <div>Payment Terms:: Net 30 Days</div>
                     <div className="flex gap-8">
                       <span>Order Total:</span>
@@ -466,7 +466,7 @@ export function PoPrintModal({ po, allPos, onSelectPo, onClose, initialTemplate 
                   <div className="flex items-center gap-3">
                     <span className="text-[16px] font-bold tracking-tight">PURCHASING &amp; INVENTORY SYSTEM</span>
                     <span
-                      className={`px-2 py-0.5 text-[11px] font-black uppercase tracking-widest border ${
+                      className={`px-2 py-0.5 text-2xs font-black uppercase tracking-widest border ${
                         isCopy
                           ? 'border-black bg-black text-white'
                           : 'border-black text-black bg-white'
@@ -475,7 +475,7 @@ export function PoPrintModal({ po, allPos, onSelectPo, onClose, initialTemplate 
                       {copyLabel}
                     </span>
                   </div>
-                  <div className="border-2 border-red-600 text-red-600 px-2 py-0.5 font-black text-[10px] uppercase tracking-widest rounded-xs rotate-[-3deg] print:border-black print:text-black">
+                  <div className="border-2 border-red-600 text-red-600 px-2 py-0.5 font-black text-2xs uppercase tracking-widest rounded-xs rotate-[-3deg] print:border-black print:text-black">
                     SAMPLE DATA
                   </div>
                   <div className="text-[16px] font-bold">Invoice</div>
@@ -483,7 +483,7 @@ export function PoPrintModal({ po, allPos, onSelectPo, onClose, initialTemplate 
                 <div className="border-b border-black mt-0.5" />
 
                 {/* Company Address & Date */}
-                <div className="flex justify-between items-start pt-2 text-[11px]">
+                <div className="flex justify-between items-start pt-2 text-2xs">
                   <div className="space-y-0.5">
                     <div>Purchasing &amp; Inventory System</div>
                     <div>Corporate Headquarters</div>
@@ -497,12 +497,12 @@ export function PoPrintModal({ po, allPos, onSelectPo, onClose, initialTemplate 
                   </div>
                 </div>
 
-                <div className="text-center font-bold text-[11px] pt-1">
+                <div className="text-center font-bold text-2xs pt-1">
                   VAT Reg. No.: GB 123 4567 89
                 </div>
 
                 {/* References & Addresses */}
-                <div className="grid grid-cols-2 gap-8 pt-2 text-[11px]">
+                <div className="grid grid-cols-2 gap-8 pt-2 text-2xs">
                   <div className="space-y-1">
                     <div><span className="font-bold">Order Ref: </span><span className="font-mono">{po.poNo}</span></div>
                     <div><span className="font-bold">Customer Code: </span><span className="font-mono">71004</span></div>
@@ -525,7 +525,7 @@ export function PoPrintModal({ po, allPos, onSelectPo, onClose, initialTemplate 
 
                 {/* Table */}
                 <div className="pt-2">
-                  <div className="border-t border-b border-black py-1 text-[10px] font-bold">
+                  <div className="border-t border-b border-black py-1 text-2xs font-bold">
                     <div className="grid grid-cols-12 gap-1">
                       <div className="col-span-1">#</div>
                       <div className="col-span-3">Item Code</div>
@@ -545,7 +545,7 @@ export function PoPrintModal({ po, allPos, onSelectPo, onClose, initialTemplate 
                       const tax = net * 0.12;
                       const gross = net + tax;
                       return (
-                        <div key={idx} className="py-2 text-[10px] grid grid-cols-12 gap-1">
+                        <div key={idx} className="py-2 text-2xs grid grid-cols-12 gap-1">
                           <div className="col-span-1 font-mono">{idx + 1}</div>
                           <div className="col-span-3 font-mono">{it.itemCode}</div>
                           <div className="col-span-1 text-right font-mono">{it.poQty.toFixed(2)}</div>
@@ -560,7 +560,7 @@ export function PoPrintModal({ po, allPos, onSelectPo, onClose, initialTemplate 
                     })}
                   </div>
 
-                  <div className="border-t border-black pt-2 flex justify-between font-bold text-[11px]">
+                  <div className="border-t border-black pt-2 flex justify-between font-bold text-2xs">
                     <div>Total for Invoice:</div>
                     <div className="flex gap-8 font-mono">
                       <span>{formatAmount(subtotal)}</span>
@@ -575,11 +575,11 @@ export function PoPrintModal({ po, allPos, onSelectPo, onClose, initialTemplate 
             {/* Bottom Footer Section (Matches SunSystems reference exact footer) */}
             <div className="pt-8 mt-auto print-avoid-break relative z-10">
               <div className="border-b border-black mb-1" />
-              <div className="flex justify-between items-center text-[11px] font-bold">
+              <div className="flex justify-between items-center text-2xs font-bold">
                 <span>Page Total:</span>
                 <span className="font-mono">{formatAmount(subtotal)} {currency}</span>
               </div>
-              <div className="flex justify-between items-center text-[10px] text-gray-700 pt-3">
+              <div className="flex justify-between items-center text-2xs text-gray-700 pt-3">
                 <span>
                   {generatedDate} • SAMPLE DOCUMENT • {isCopy ? `COPY (#${copyNumber})` : 'ORIGINAL'}
                   {currency === 'GBP' && ` • Rate: 1 GBP = ${GBP_TO_PHP_RATE.toFixed(2)} PHP`}

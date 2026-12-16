@@ -39,10 +39,10 @@ interface ItemMasterModuleProps {
 
 const COL_DEFAULTS: Record<string, number> = {
   code: 150,
-  desc: 380,
+  desc: 260,
   uom: 70,
   cat: 140,
-  brand: 110,
+  brand: 90,
   cost: 100,
   onhand: 90,
   status: 90,
@@ -147,7 +147,7 @@ export function ItemMasterModule({ items, setItems, sources, canEdit, businessUn
   };
 
   const th = (key: string, label: string, extra = '') => (
-    <th className={`relative px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] ${extra}`}>
+    <th className={`relative px-2.5 py-1.5 font-semibold border-r border-line ${extra}`}>
       <div className="truncate">{label}</div>
       <ColumnResizer onMouseDown={cols.startResize(key)} />
     </th>
@@ -157,10 +157,10 @@ export function ItemMasterModule({ items, setItems, sources, canEdit, businessUn
     <div className="space-y-3">
       {toast && (
         <div
-          className={`px-3 py-1.5 rounded-[2px] text-xs font-medium flex items-center gap-2 border ${
+          className={`px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-2 border ${
             toast.kind === 'ok'
-              ? 'bg-[#e6f4ea] border-[#a8dab5] text-[#137333]'
-              : 'bg-[#fce8e6] border-[#f6aea9] text-[#c5221f]'
+              ? 'bg-success-soft border-success-line text-success'
+              : 'bg-danger-soft border-danger-line text-danger'
           }`}
         >
           {toast.kind === 'ok' ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />}
@@ -168,15 +168,15 @@ export function ItemMasterModule({ items, setItems, sources, canEdit, businessUn
         </div>
       )}
 
-      <div className="bg-white border border-[#cfd5dc] rounded-[2px]">
-        <div className="px-3 py-2 bg-[#f4f6f8] border-b border-[#cfd5dc] flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-bold uppercase tracking-wide text-[#1f2328]">
-            ITM — Item Master ({items.length} items)
+      <div className="bg-white border border-line rounded-md">
+        <div className="px-3 py-2 bg-surface-sunken border-b border-line flex flex-wrap items-center justify-between gap-2">
+          <span className="text-sm font-semibold text-ink">
+            Items ({items.length})
           </span>
           <div className="flex flex-wrap items-center gap-1.5">
             {canEdit && (
               <>
-                <label className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#0072ed] hover:bg-[#005ec4] text-white text-xs font-semibold rounded-[2px] cursor-pointer">
+                <label className="inline-flex items-center gap-1 px-2.5 py-1 bg-brand hover:bg-brand-strong text-white text-xs font-semibold rounded-md cursor-pointer">
                   <Upload className="w-3.5 h-3.5" /> Upload Item Master
                   <input type="file" accept=".xlsx,.xls,.csv" onChange={handleUpload} className="hidden" />
                 </label>
@@ -184,13 +184,13 @@ export function ItemMasterModule({ items, setItems, sources, canEdit, businessUn
                   onClick={() =>
                     exportRowsToExcel('Item_Master_Template.xlsx', 'Item Master', ITEM_MASTER_HEADERS, ITEM_MASTER_SAMPLE_ROWS)
                   }
-                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-[#eef0f3] text-[#1f2328] text-xs font-semibold rounded-[2px] border border-[#b9c0c8] cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-line-soft text-ink text-xs font-semibold rounded-md border border-line cursor-pointer"
                 >
-                  <FileSpreadsheet className="w-3.5 h-3.5 text-[#137333]" /> Template
+                  <FileSpreadsheet className="w-3.5 h-3.5 text-success" /> Template
                 </button>
                 <button
                   onClick={() => setShowAdd((v) => !v)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-[#eef0f3] text-[#005ec4] text-xs font-semibold rounded-[2px] border border-[#b9c0c8] cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-line-soft text-brand-strong text-xs font-semibold rounded-md border border-line cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" /> Add Item
                 </button>
@@ -198,15 +198,15 @@ export function ItemMasterModule({ items, setItems, sources, canEdit, businessUn
             )}
             <button
               onClick={handleExport}
-              className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-[#eef0f3] text-[#1f2328] text-xs font-semibold rounded-[2px] border border-[#b9c0c8] cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-line-soft text-ink text-xs font-semibold rounded-md border border-line cursor-pointer"
             >
-              <Download className="w-3.5 h-3.5 text-[#137333]" /> Export
+              <Download className="w-3.5 h-3.5 text-success" /> Export
             </button>
           </div>
         </div>
 
         {showAdd && canEdit && (
-          <div className="px-3 py-2 bg-[#f4f8ff] border-b border-[#cfd5dc] flex flex-wrap items-end gap-2 text-xs">
+          <div className="px-3 py-2 bg-brand-soft border-b border-line flex flex-wrap items-end gap-2 text-xs">
             {[
               { k: 'itemCode', label: 'Item Code', w: 'w-36' },
               { k: 'description', label: 'Description', w: 'flex-1 min-w-[240px]' },
@@ -214,12 +214,12 @@ export function ItemMasterModule({ items, setItems, sources, canEdit, businessUn
               { k: 'category', label: 'Category', w: 'w-36' },
             ].map((f) => (
               <div key={f.k} className={f.w}>
-                <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">{f.label}</label>
+                <label className="block text-2xs font-semibold text-ink-muted mb-0.5">{f.label}</label>
                 <input
                   value={draft[f.k as keyof typeof draft]}
                   onChange={(e) => setDraft((d) => ({ ...d, [f.k]: e.target.value }))}
                   list={f.k === 'category' ? 'itm-categories' : undefined}
-                  className="w-full h-7 px-2 border border-[#b9c0c8] rounded-[2px] bg-white"
+                  className="w-full h-7 px-2 border border-line rounded-md bg-white"
                 />
               </div>
             ))}
@@ -230,27 +230,27 @@ export function ItemMasterModule({ items, setItems, sources, canEdit, businessUn
             </datalist>
             <button
               onClick={handleAddItem}
-              className="h-7 px-3 bg-[#0072ed] hover:bg-[#005ec4] text-white font-semibold rounded-[2px] cursor-pointer"
+              className="h-7 px-3 bg-brand hover:bg-brand-strong text-white font-semibold rounded-md cursor-pointer"
             >
               Save
             </button>
           </div>
         )}
 
-        <div className="px-3 py-2 bg-[#fafbfd] border-b border-[#cfd5dc] flex flex-wrap items-center gap-2">
+        <div className="px-3 py-2 bg-surface-subtle border-b border-line flex flex-wrap items-center gap-2">
           <div className="relative flex-1 min-w-[200px] max-w-sm">
-            <Search className="w-3.5 h-3.5 text-[#6b7280] absolute left-2 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-ink-muted absolute left-2 top-1/2 -translate-y-1/2" />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search item code, description, brand..."
-              className="w-full h-7 pl-7 pr-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white"
+              className="w-full h-7 pl-7 pr-2 text-xs border border-line rounded-md bg-white"
             />
           </div>
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="h-7 text-xs border border-[#b9c0c8] rounded-[2px] px-2 bg-white"
+            className="h-7 text-xs border border-line rounded-md px-2 bg-white"
           >
             <option value="ALL">All categories</option>
             {categories.map((c) => (
@@ -261,7 +261,7 @@ export function ItemMasterModule({ items, setItems, sources, canEdit, businessUn
           </select>
           <button
             onClick={cols.resetWidths}
-            className="inline-flex items-center gap-1 px-2 py-1 bg-white hover:bg-[#eef0f3] border border-[#b9c0c8] rounded-[2px] text-[11px] font-medium cursor-pointer"
+            className="inline-flex items-center gap-1 px-2 py-1 bg-white hover:bg-line-soft border border-line rounded-md text-2xs font-medium cursor-pointer"
             title="Columns are adjustable — drag a column edge. Click to restore default widths."
           >
             <RotateCcw className="w-3 h-3" /> Reset Columns
@@ -273,40 +273,40 @@ export function ItemMasterModule({ items, setItems, sources, canEdit, businessUn
         ) : (
           <>
             {/* Mobile Item Master Cards */}
-            <div className="md:hidden divide-y divide-[#E2E7ED]/70">
+            <div className="md:hidden divide-y divide-line/70">
               {filtered.map((i) => (
                 <div key={i.id} className="p-4 space-y-2 text-xs">
                   <div className="flex items-start justify-between gap-2">
                     <button
                       type="button"
                       onClick={() => setReportCode(i.itemCode)}
-                      className="font-mono text-sm font-semibold text-[#244A73] hover:underline cursor-pointer text-left"
+                      className="font-mono text-sm font-semibold text-brand hover:underline cursor-pointer text-left"
                     >
                       {i.itemCode}
                     </button>
                     <span
-                      className={`px-2 py-0.5 text-[10px] font-semibold rounded-md border ${
+                      className={`px-2 py-0.5 text-2xs font-semibold rounded-md border ${
                         i.status === 'Active'
-                          ? 'bg-[#ECF7F2] text-[#16845B] border-[#BBE2D2]'
-                          : 'bg-slate-100 text-slate-600 border-[#E2E7ED]'
+                          ? 'bg-success-soft text-success border-success-line'
+                          : 'bg-slate-100 text-slate-600 border-line'
                       }`}
                     >
                       {i.status}
                     </span>
                   </div>
-                  <p className="text-xs text-[#202B38] leading-snug">{i.description}</p>
-                  <div className="grid grid-cols-3 gap-2 bg-[#F4F6F8] rounded-lg p-2.5 text-[11px]">
+                  <p className="text-xs text-ink leading-snug">{i.description}</p>
+                  <div className="grid grid-cols-3 gap-2 bg-surface-sunken rounded-lg p-2.5 text-2xs">
                     <div>
-                      <div className="text-[#64748B]">Category</div>
-                      <div className="font-medium text-[#202B38] truncate">{i.category}</div>
+                      <div className="text-ink-muted">Category</div>
+                      <div className="font-medium text-ink truncate">{i.category}</div>
                     </div>
                     <div>
-                      <div className="text-[#64748B]">On Hand</div>
-                      <div className="font-mono font-semibold text-[#202B38]">{onHand(i.itemCode)} {i.uom}</div>
+                      <div className="text-ink-muted">On Hand</div>
+                      <div className="font-mono font-semibold text-ink">{onHand(i.itemCode)} {i.uom}</div>
                     </div>
                     <div>
-                      <div className="text-[#64748B]">Unit Cost</div>
-                      <div className="font-mono font-medium text-[#202B38]">
+                      <div className="text-ink-muted">Unit Cost</div>
+                      <div className="font-mono font-medium text-ink">
                         {i.unitCost !== undefined ? peso(i.unitCost) : '—'}
                       </div>
                     </div>
@@ -315,7 +315,7 @@ export function ItemMasterModule({ items, setItems, sources, canEdit, businessUn
                     <button
                       type="button"
                       onClick={() => setReportCode(i.itemCode)}
-                      className="flex-1 h-9 inline-flex items-center justify-center gap-1.5 bg-white hover:bg-[#F4F6F8] border border-[#E2E7ED] rounded-lg text-xs font-medium text-[#244A73] cursor-pointer"
+                      className="flex-1 h-9 inline-flex items-center justify-center gap-1.5 bg-white hover:bg-surface-sunken border border-line rounded-lg text-xs font-medium text-brand cursor-pointer"
                     >
                       <FileBarChart2 className="w-3.5 h-3.5" /> Item Report
                     </button>
@@ -326,7 +326,7 @@ export function ItemMasterModule({ items, setItems, sources, canEdit, businessUn
                           setItems((prev) => prev.filter((x) => x.id !== i.id));
                           onAddLog('Item Master', i.itemCode, 'Item Removed', i.description);
                         }}
-                        className="h-9 px-3 text-[#64748B] hover:text-[#C34D4D] border border-[#E2E7ED] rounded-lg cursor-pointer"
+                        className="h-9 px-3 text-ink-muted hover:text-danger border border-line rounded-lg cursor-pointer"
                         title="Remove from Item Master"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -339,13 +339,13 @@ export function ItemMasterModule({ items, setItems, sources, canEdit, businessUn
 
             {/* Desktop Item Master Table */}
             <div className="hidden md:block overflow-x-auto">
-            <table
+            <table data-sticky-actions
               className="text-left border-collapse text-xs min-w-full"
               style={{ tableLayout: 'fixed', width: cols.totalWidth(COL_KEYS) }}
             >
               <colgroup>{cols.colEls(COL_KEYS)}</colgroup>
               <thead>
-                <tr className="bg-[#eef2f6] border-b border-[#cfd5dc] text-[#2d3339]">
+                <tr className="bg-surface-sunken border-b border-line text-ink">
                   {th('code', 'Item Code')}
                   {th('desc', 'Description')}
                   {th('uom', 'UOM')}
@@ -357,26 +357,26 @@ export function ItemMasterModule({ items, setItems, sources, canEdit, businessUn
                   <th className="px-2 py-1.5 font-semibold text-center">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#d5dbe2]">
+              <tbody className="divide-y divide-line">
                 {filtered.map((i, idx) => (
-                  <tr key={i.id} className={idx % 2 === 1 ? 'bg-[#fafbfd]' : 'bg-white'}>
-                    <td className="px-2.5 py-1.5 font-mono font-semibold border-r border-[#e5e8ec] align-top truncate">
+                  <tr key={i.id} className={idx % 2 === 1 ? 'bg-surface-subtle' : 'bg-white'}>
+                    <td className="px-2.5 py-1.5 font-mono font-semibold border-r border-line-soft align-top truncate">
                       <button
                         onClick={() => setReportCode(i.itemCode)}
-                        className="text-[#005ec4] hover:underline cursor-pointer"
+                        className="text-brand-strong hover:underline cursor-pointer"
                         title="Open item detail report"
                       >
                         {i.itemCode}
                       </button>
                     </td>
-                    <td className="px-2.5 py-1.5 border-r border-[#e5e8ec] align-top whitespace-normal break-words">
+                    <td className="px-2.5 py-1.5 border-r border-line-soft align-top whitespace-normal break-words">
                       {i.description}
-                      {i.specification && <div className="text-[10px] text-[#6b7280]">{i.specification}</div>}
+                      {i.specification && <div className="text-2xs text-ink-muted">{i.specification}</div>}
                     </td>
-                    <td className="px-2.5 py-1.5 border-r border-[#e5e8ec] align-top">{i.uom}</td>
-                    <td className="px-2.5 py-1.5 border-r border-[#e5e8ec] align-top truncate">{i.category}</td>
-                    <td className="px-2.5 py-1.5 border-r border-[#e5e8ec] align-top truncate">{i.brand || '—'}</td>
-                    <td className="px-2.5 py-1.5 border-r border-[#e5e8ec] align-top text-right">
+                    <td className="px-2.5 py-1.5 border-r border-line-soft align-top">{i.uom}</td>
+                    <td className="px-2.5 py-1.5 border-r border-line-soft align-top truncate">{i.category}</td>
+                    <td className="px-2.5 py-1.5 border-r border-line-soft align-top truncate">{i.brand || '—'}</td>
+                    <td className="px-2.5 py-1.5 border-r border-line-soft align-top text-right">
                       {canEdit ? (
                         <input
                           type="number"
@@ -401,21 +401,21 @@ export function ItemMasterModule({ items, setItems, sources, canEdit, businessUn
                               onAddLog('Item Master', i.itemCode, 'Unit Cost Updated', `Std. Cost set to ₱${Number(raw).toLocaleString('en-PH', { minimumFractionDigits: 2 })}`);
                             }
                           }}
-                          className="w-full h-6 px-1.5 text-right text-xs border border-[#cfd5dc] rounded-[2px] bg-white font-mono focus:outline-none focus:border-[#0072ed]"
+                          className="w-full h-6 px-1.5 text-right text-xs border border-line rounded-md bg-white font-mono focus:outline-none focus:border-brand"
                         />
                       ) : (
                         <span>{i.unitCost !== undefined ? peso(i.unitCost) : '—'}</span>
                       )}
                     </td>
-                    <td className="px-2.5 py-1.5 border-r border-[#e5e8ec] align-top text-right font-semibold">
+                    <td className="px-2.5 py-1.5 border-r border-line-soft align-top text-right font-semibold">
                       {onHand(i.itemCode)}
                     </td>
-                    <td className="px-2.5 py-1.5 border-r border-[#e5e8ec] align-top">
+                    <td className="px-2.5 py-1.5 border-r border-line-soft align-top">
                       <span
-                        className={`px-1.5 py-0.5 text-[10px] font-semibold rounded-[2px] border ${
+                        className={`px-1.5 py-0.5 text-2xs font-semibold rounded-md border ${
                           i.status === 'Active'
-                            ? 'bg-[#e6f4ea] text-[#137333] border-[#a8dab5]'
-                            : 'bg-[#f1f3f5] text-[#6b7280] border-[#d5dbe2]'
+                            ? 'bg-success-soft text-success border-success-line'
+                            : 'bg-surface-sunken text-ink-muted border-line'
                         }`}
                       >
                         {i.status}
@@ -424,7 +424,7 @@ export function ItemMasterModule({ items, setItems, sources, canEdit, businessUn
                     <td className="px-2 py-1.5 text-center align-top whitespace-nowrap">
                       <button
                         onClick={() => setReportCode(i.itemCode)}
-                        className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-white hover:bg-[#e7f1ff] border border-[#b9c0c8] rounded-[2px] text-[10.5px] font-semibold text-[#005ec4] cursor-pointer"
+                        className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-white hover:bg-brand-soft border border-line rounded-md text-2xs font-semibold text-brand-strong cursor-pointer"
                       >
                         <FileBarChart2 className="w-3 h-3" /> Report
                       </button>
@@ -434,7 +434,7 @@ export function ItemMasterModule({ items, setItems, sources, canEdit, businessUn
                             setItems((prev) => prev.filter((x) => x.id !== i.id));
                             onAddLog('Item Master', i.itemCode, 'Item Removed', i.description);
                           }}
-                          className="ml-1.5 text-[#6b7280] hover:text-[#d5002b] cursor-pointer align-middle"
+                          className="ml-1.5 text-ink-muted hover:text-danger cursor-pointer align-middle"
                           title="Remove from Item Master"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -452,8 +452,8 @@ export function ItemMasterModule({ items, setItems, sources, canEdit, businessUn
 
       {preview && (
         <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-2 sm:p-4">
-          <div className="bg-white border border-[#8d96a0] rounded-[2px] shadow-xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
-            <div className="px-4 py-2.5 bg-[#23262b] text-white flex items-center justify-between">
+          <div className="bg-white border border-ink-subtle rounded-md shadow-xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="px-4 py-2.5 bg-ink text-white flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wide">Item Master upload preview — {preview.fileName}</span>
               <button onClick={() => setPreview(null)} className="p-1 text-slate-300 hover:text-white cursor-pointer">
                 <X className="w-4 h-4" />
@@ -462,19 +462,19 @@ export function ItemMasterModule({ items, setItems, sources, canEdit, businessUn
             <div className="p-4 space-y-3 overflow-y-auto text-xs">
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {[
-                  { label: 'New items', value: preview.data.toAdd.length, cls: 'text-[#137333]' },
-                  { label: 'Updated', value: preview.data.toUpdate.length, cls: 'text-[#005ec4]' },
-                  { label: 'Unchanged', value: preview.data.unchanged, cls: 'text-[#495057]' },
-                  { label: 'Skipped', value: preview.data.errors.length, cls: 'text-[#c5221f]' },
+                  { label: 'New items', value: preview.data.toAdd.length, cls: 'text-success' },
+                  { label: 'Updated', value: preview.data.toUpdate.length, cls: 'text-brand-strong' },
+                  { label: 'Unchanged', value: preview.data.unchanged, cls: 'text-ink-muted' },
+                  { label: 'Skipped', value: preview.data.errors.length, cls: 'text-danger' },
                 ].map((c) => (
-                  <div key={c.label} className="border border-[#cfd5dc] rounded-[2px] p-2 bg-[#fafbfd]">
-                    <div className="text-[10px] uppercase font-semibold text-[#6b7280]">{c.label}</div>
+                  <div key={c.label} className="border border-line rounded-md p-2 bg-surface-subtle">
+                    <div className="text-2xs uppercase font-semibold text-ink-muted">{c.label}</div>
                     <div className={`text-lg font-bold ${c.cls}`}>{c.value}</div>
                   </div>
                 ))}
               </div>
               {preview.data.errors.length > 0 && (
-                <div className="border border-[#f5c2c0] bg-[#fce8e6] rounded-[2px] p-2 space-y-0.5 text-[11px] text-[#c5221f]">
+                <div className="border border-danger-line bg-danger-soft rounded-md p-2 space-y-0.5 text-2xs text-danger">
                   {preview.data.errors.map((er) => (
                     <div key={er}>• {er}</div>
                   ))}
@@ -482,31 +482,31 @@ export function ItemMasterModule({ items, setItems, sources, canEdit, businessUn
               )}
               <div className="space-y-0.5">
                 {preview.data.toAdd.slice(0, 50).map((a) => (
-                  <div key={a.id} className="text-[#137333]">
+                  <div key={a.id} className="text-success">
                     + <span className="font-mono font-semibold">{a.itemCode}</span> — {a.description}
                   </div>
                 ))}
                 {preview.data.toUpdate.slice(0, 50).map((u) => (
-                  <div key={u.before.id} className="text-[#005ec4]">
+                  <div key={u.before.id} className="text-brand-strong">
                     ~ <span className="font-mono font-semibold">{u.before.itemCode}</span> — {u.fields.join(', ')}
                   </div>
                 ))}
                 {preview.data.toAdd.length + preview.data.toUpdate.length > 100 && (
-                  <div className="text-[#6b7280]">…and more</div>
+                  <div className="text-ink-muted">…and more</div>
                 )}
               </div>
             </div>
-            <div className="px-4 py-2.5 border-t border-[#cfd5dc] bg-[#f4f6f8] flex justify-end gap-2">
+            <div className="px-4 py-2.5 border-t border-line bg-surface-sunken flex justify-end gap-2">
               <button
                 onClick={() => setPreview(null)}
-                className="px-3 py-1.5 bg-white hover:bg-[#eef0f3] border border-[#b9c0c8] rounded-[2px] text-xs font-semibold cursor-pointer"
+                className="px-3 py-1.5 bg-white hover:bg-line-soft border border-line rounded-md text-xs font-semibold cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 disabled={preview.data.toAdd.length + preview.data.toUpdate.length === 0}
                 onClick={applyUpload}
-                className="px-3 py-1.5 bg-[#0072ed] hover:bg-[#005ec4] disabled:bg-[#9fb7d6] text-white rounded-[2px] text-xs font-semibold cursor-pointer disabled:cursor-not-allowed"
+                className="px-3 py-1.5 bg-brand hover:bg-brand-strong disabled:bg-[#9fb7d6] text-white rounded-md text-xs font-semibold cursor-pointer disabled:cursor-not-allowed"
               >
                 Apply Upload
               </button>
@@ -591,19 +591,19 @@ export function ItemDetailReportModal({
 
   return (
     <div className="print-modal-backdrop fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
-      <div className="print-modal-container bg-[#f4f6f8] rounded-[2px] shadow-2xl border border-[#8d96a0] w-full max-w-5xl max-h-[95vh] flex flex-col overflow-hidden my-auto">
-        <div className="no-print flex flex-wrap items-center justify-between px-4 py-2 bg-[#23262b] text-white gap-2">
+      <div className="print-modal-container bg-surface-sunken rounded-md shadow-2xl border border-ink-subtle w-full max-w-5xl max-h-[95vh] flex flex-col overflow-hidden my-auto">
+        <div className="no-print flex flex-wrap items-center justify-between px-4 py-2 bg-ink text-white gap-2">
           <span className="text-xs font-bold uppercase tracking-wider">Item Detail Report • {itemCode}</span>
           <div className="flex items-center gap-2">
             <button
               onClick={handleExcel}
-              className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#2b2f36] hover:bg-[#383d46] border border-[#495057] rounded-[2px] text-xs cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#2b2f36] hover:bg-[#383d46] border border-ink-muted rounded-md text-xs cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" /> Excel
             </button>
             <button
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1 px-3 py-1 bg-[#0072ed] hover:bg-[#005ec4] text-xs font-semibold rounded-[2px] cursor-pointer"
+              className="inline-flex items-center gap-1 px-3 py-1 bg-brand hover:bg-brand-strong text-xs font-semibold rounded-md cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" /> Print / PDF
             </button>
@@ -613,18 +613,18 @@ export function ItemDetailReportModal({
           </div>
         </div>
 
-        <div className="overflow-y-auto p-4 bg-[#cfd5dc]">
+        <div className="overflow-y-auto p-4 bg-line">
           <div
             id="printable-po-document"
-            className="bg-white text-black p-6 sm:p-8 shadow-md border border-[#b9c0c8] mx-auto text-[11px] space-y-4"
+            className="bg-white text-black p-6 sm:p-8 shadow-md border border-line mx-auto text-2xs space-y-4"
             style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}
           >
             <div className="flex items-start justify-between border-b border-black pb-2">
               <div>
                 <div className="text-[15px] font-bold">PURCHASING &amp; INVENTORY SYSTEM</div>
-                <div className="text-[13px] font-bold">Item Detail Report</div>
+                <div className="text-xs font-bold">Item Detail Report</div>
               </div>
-              <div className="text-right text-[10px]">
+              <div className="text-right text-2xs">
                 <div>Project: <span className="font-semibold">{businessUnit}</span></div>
                 <div>Generated: {generated}</div>
               </div>
@@ -646,10 +646,10 @@ export function ItemDetailReportModal({
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {kpis.map((k) => (
-                <div key={k.label} className="border border-gray-300 rounded-[2px] p-2">
-                  <div className="text-[9px] uppercase font-semibold text-gray-600">{k.label}</div>
+                <div key={k.label} className="border border-gray-300 rounded-md p-2">
+                  <div className="text-2xs uppercase font-semibold text-gray-600">{k.label}</div>
                   <div className="text-[15px] font-bold">
-                    {k.value.toLocaleString()} <span className="text-[10px] font-normal text-gray-500">{uom}</span>
+                    {k.value.toLocaleString()} <span className="text-2xs font-normal text-gray-500">{uom}</span>
                   </div>
                 </div>
               ))}
@@ -657,7 +657,7 @@ export function ItemDetailReportModal({
 
             {stockRows.length > 0 && (
               <div>
-                <div className="font-bold uppercase text-[10px] mb-1">Stock by Location</div>
+                <div className="font-bold uppercase text-2xs mb-1">Stock by Location</div>
                 <table className="w-full border-collapse">
                   <thead>
                     <tr className="border-y border-black text-left">
@@ -682,7 +682,7 @@ export function ItemDetailReportModal({
             )}
 
             <div>
-              <div className="font-bold uppercase text-[10px] mb-1">Transaction Detail ({entries.length})</div>
+              <div className="font-bold uppercase text-2xs mb-1">Transaction Detail ({entries.length})</div>
               <table className="w-full border-collapse">
                 <thead>
                   <tr className="border-y border-black text-left">
@@ -714,7 +714,7 @@ export function ItemDetailReportModal({
                       <td className="py-1 pr-2 text-right text-red-700 font-semibold">{e.direction === -1 ? e.qty : ''}</td>
                       <td className="py-1 pr-2 text-right text-gray-600">
                         {e.direction === 0 ? e.qty : ''}
-                        {e.unitPrice !== undefined && <div className="text-[9px]">@ {peso(e.unitPrice)}</div>}
+                        {e.unitPrice !== undefined && <div className="text-2xs">@ {peso(e.unitPrice)}</div>}
                       </td>
                       <td className="py-1 pr-2">{e.status}</td>
                     </tr>

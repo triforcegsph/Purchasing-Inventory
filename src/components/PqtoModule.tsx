@@ -142,18 +142,18 @@ export function PqtoModule({
     const best =
       prio.map((st) => matchingPrs.find((p) => p.status === st)).find(Boolean) || matchingPrs[0];
     if (best.status === 'Converted to PO') {
-      return { kind: 'done' as const, label: `Done · PO (${best.prNo})`, badgeClass: 'bg-[#ECF7F2] text-[#16845B] border-[#BBE2D2]' };
+      return { kind: 'done' as const, label: `Done · PO (${best.prNo})`, badgeClass: 'bg-success-soft text-success border-success-line' };
     }
     if (best.status === 'Approved') {
-      return { kind: 'done' as const, label: `Approved (${best.prNo})`, badgeClass: 'bg-[#ECF7F2] text-[#16845B] border-[#BBE2D2]' };
+      return { kind: 'done' as const, label: `Approved (${best.prNo})`, badgeClass: 'bg-success-soft text-success border-success-line' };
     }
     if (best.status === 'Pending Approval') {
       return { kind: 'pending' as const, label: `Pending Appr (${best.prNo})`, badgeClass: 'bg-[#FDF6EA] text-[#8F6018] border-[#F0D9AE]' };
     }
     if (best.status === 'Draft') {
-      return { kind: 'pending' as const, label: `Draft PR (${best.prNo})`, badgeClass: 'bg-[#EEF3F8] text-[#244A73] border-[#CBD8E6]' };
+      return { kind: 'pending' as const, label: `Draft PR (${best.prNo})`, badgeClass: 'bg-brand-soft text-brand border-brand-line' };
     }
-    return { kind: 'rejected' as const, label: `Rejected (${best.prNo})`, badgeClass: 'bg-[#FDF1F1] text-[#C34D4D] border-[#ECC8C8]' };
+    return { kind: 'rejected' as const, label: `Rejected (${best.prNo})`, badgeClass: 'bg-danger-soft text-danger border-[#ECC8C8]' };
   };
 
   const statusCounts = searchFilteredItems.reduce(
@@ -298,7 +298,7 @@ export function PqtoModule({
   };
 
   const th = (key: string, label: React.ReactNode, extra = '') => (
-    <th className={`relative px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] ${extra}`}>
+    <th className={`relative px-2.5 py-1.5 font-semibold border-r border-line ${extra}`}>
       <div className="truncate">{label}</div>
       <ColumnResizer onMouseDown={cols.startResize(key)} />
     </th>
@@ -310,8 +310,8 @@ export function PqtoModule({
         <div
           className={`px-4 py-2.5 rounded-lg text-xs font-medium flex items-center gap-2 border ${
             toast.kind === 'ok'
-              ? 'bg-[#ECF7F2] border-[#BBE2D2] text-[#16845B]'
-              : 'bg-[#FDF1F1] border-[#ECC8C8] text-[#C34D4D]'
+              ? 'bg-success-soft border-success-line text-success'
+              : 'bg-danger-soft border-[#ECC8C8] text-danger'
           }`}
         >
           {toast.kind === 'ok' ? <CheckCircle2 className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />}
@@ -321,16 +321,13 @@ export function PqtoModule({
 
       {/* A. PAGE HEADER */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <h1 className="text-2xl font-semibold tracking-tight text-[#202B38]">
-              Project Quantity Take-Off
-            </h1>
-            {activePqto && <StatusBadge status={activePqto.status} />}
-          </div>
-          <p className="mt-1 text-[13px] text-[#64748B]">
-            Review converted purchasing quantities, monitor remaining project balances, and create Purchase Requisitions.
-          </p>
+        <div className="flex items-center gap-2 text-xs text-ink-muted">
+          {activePqto && (
+            <>
+              <span className="font-mono font-semibold text-ink">{activePqto.pqtoNo}</span>
+              <StatusBadge status={activePqto.status} />
+            </>
+          )}
         </div>
 
         {activePqto && (
@@ -338,29 +335,29 @@ export function PqtoModule({
             <button
               type="button"
               onClick={() => setShowAddItem((v) => !v)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-[#F4F6F8] text-[#202B38] text-xs font-medium rounded-lg border border-[#E2E7ED] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-surface-sunken text-ink text-xs font-medium rounded-lg border border-line cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5 text-[#244A73]" /> Add Item
+              <Plus className="w-3.5 h-3.5 text-brand" /> Add Item
             </button>
             <button
               type="button"
               onClick={handleExtract}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-[#F4F6F8] text-[#202B38] text-xs font-medium rounded-lg border border-[#E2E7ED] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-surface-sunken text-ink text-xs font-medium rounded-lg border border-line cursor-pointer"
               title="Download all PQTO lines to Excel for batch editing"
             >
-              <Download className="w-3.5 h-3.5 text-[#16845B]" /> Export
+              <Download className="w-3.5 h-3.5 text-success" /> Export
             </button>
             <label
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-[#F4F6F8] text-[#202B38] text-xs font-medium rounded-lg border border-[#E2E7ED] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-surface-sunken text-ink text-xs font-medium rounded-lg border border-line cursor-pointer"
               title="Upload the edited batch extract — you will see a preview before anything changes"
             >
-              <Upload className="w-3.5 h-3.5 text-[#16845B]" /> Re-upload Edited
+              <Upload className="w-3.5 h-3.5 text-success" /> Re-upload Edited
               <input type="file" accept=".xlsx,.xls,.csv" onChange={handleReupload} className="hidden" />
             </label>
             <button
               type="button"
               onClick={() => onNavigateToPr(activePqto.pqtoNo)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#244A73] hover:bg-[#1E354D] text-white text-xs font-semibold rounded-lg cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-brand hover:bg-brand-strong text-white text-xs font-semibold rounded-lg cursor-pointer"
             >
               Create PR <ArrowRight className="w-3.5 h-3.5" />
             </button>
@@ -368,9 +365,9 @@ export function PqtoModule({
         )}
       </div>
 
-      <div className="bg-white border border-[#E2E7ED] rounded-lg overflow-hidden">
+      <div className="bg-white border border-line rounded-lg overflow-hidden">
         {/* B. DOCUMENT & FILTER BAR */}
-        <div className="px-4 py-3 bg-[#F8FAFC] border-b border-[#E2E7ED] flex flex-wrap items-center justify-between gap-2.5">
+        <div className="px-4 py-3 bg-surface-subtle border-b border-line flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-0">
             <select
               value={activePqto?.id || ''}
@@ -380,7 +377,7 @@ export function PqtoModule({
                 setTargetPrId('');
               }}
               aria-label="PQTO Document"
-              className="h-8 text-xs border border-[#E2E7ED] rounded-lg px-2.5 bg-white font-semibold text-[#202B38]"
+              className="h-8 text-xs border border-line rounded-lg px-2.5 bg-white font-semibold text-ink"
             >
               {pqtos.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -390,13 +387,13 @@ export function PqtoModule({
             </select>
 
             <div className="relative flex-1 min-w-[180px] max-w-xs">
-              <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-ink-muted absolute left-2.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search item code, description, location..."
-                className="w-full h-8 pl-8 pr-2.5 text-xs border border-[#E2E7ED] rounded-lg bg-white text-[#202B38]"
+                className="w-full h-8 pl-8 pr-2.5 text-xs border border-line rounded-lg bg-white text-ink"
               />
             </div>
 
@@ -404,7 +401,7 @@ export function PqtoModule({
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
               aria-label="Filter by PR Status"
-              className="h-8 text-xs border border-[#E2E7ED] rounded-lg px-2.5 bg-white text-[#202B38]"
+              className="h-8 text-xs border border-line rounded-lg px-2.5 bg-white text-ink"
             >
               <option value="ALL">All Statuses ({searchFilteredItems.length})</option>
               <option value="done">Approved / Done ({statusCounts.done})</option>
@@ -421,7 +418,7 @@ export function PqtoModule({
               <button
                 type="button"
                 onClick={() => setSelectedLines(needsActionLines.map((it) => it.boqItemId))}
-                className="text-xs font-medium text-[#244A73] hover:underline cursor-pointer whitespace-nowrap"
+                className="text-xs font-medium text-brand hover:underline cursor-pointer whitespace-nowrap"
               >
                 Select Left-Behind ({needsActionLines.length})
               </button>
@@ -429,7 +426,7 @@ export function PqtoModule({
             <button
               type="button"
               onClick={cols.resetWidths}
-              className="inline-flex items-center gap-1 text-xs font-medium text-[#64748B] hover:text-[#202B38] cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1 text-xs font-medium text-ink-muted hover:text-ink cursor-pointer whitespace-nowrap"
               title="Restore default column widths"
             >
               <RotateCcw className="w-3.5 h-3.5" /> Reset Columns
@@ -441,7 +438,7 @@ export function PqtoModule({
         {showAddItem && activePqto && (
           <form
             onSubmit={handleAddPqtoItem}
-            className="px-4 py-3 bg-[#EEF3F8]/60 border-b border-[#E2E7ED] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2"
+            className="px-4 py-3 bg-brand-soft/60 border-b border-line grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2"
           >
             <div className="lg:col-span-2">
               <LiveTypeAhead
@@ -488,7 +485,7 @@ export function PqtoModule({
               placeholder="Description (auto-filled or custom)"
               value={newDesc}
               onChange={(e) => setNewDesc(e.target.value)}
-              className="h-8 px-2.5 text-xs border border-[#E2E7ED] rounded-lg bg-white"
+              className="h-8 px-2.5 text-xs border border-line rounded-lg bg-white"
             />
             <input
               type="number"
@@ -496,24 +493,24 @@ export function PqtoModule({
               placeholder="PQTO Qty"
               value={newQty}
               onChange={(e) => setNewQty(e.target.value)}
-              className="h-8 px-2.5 text-xs border border-[#E2E7ED] rounded-lg bg-white text-right"
+              className="h-8 px-2.5 text-xs border border-line rounded-lg bg-white text-right"
             />
             <input
               placeholder="Location"
               value={newLoc}
               onChange={(e) => setNewLoc(e.target.value)}
-              className="h-8 px-2.5 text-xs border border-[#E2E7ED] rounded-lg bg-white"
+              className="h-8 px-2.5 text-xs border border-line rounded-lg bg-white"
             />
             <div className="flex gap-1.5 lg:col-span-2">
               <input
                 placeholder="Section (opt)"
                 value={newSection}
                 onChange={(e) => setNewSection(e.target.value)}
-                className="flex-1 min-w-0 h-8 px-2.5 text-xs border border-[#E2E7ED] rounded-lg bg-white"
+                className="flex-1 min-w-0 h-8 px-2.5 text-xs border border-line rounded-lg bg-white"
               />
               <button
                 type="submit"
-                className="px-3 h-8 bg-[#16845B] hover:bg-[#116948] text-white text-xs font-semibold rounded-lg cursor-pointer"
+                className="px-3 h-8 bg-success hover:bg-[#116948] text-white text-xs font-semibold rounded-lg cursor-pointer"
               >
                 Add
               </button>
@@ -523,9 +520,9 @@ export function PqtoModule({
 
         {/* C. CONTEXTUAL SELECTION ACTIONS (Only visible when rows are selected) */}
         {activePqto && selectedLines.length > 0 && (
-          <div className="px-4 py-2.5 bg-[#EEF3F8] border-b border-[#D7E2EE] flex flex-wrap items-center justify-between gap-2.5 text-xs">
+          <div className="px-4 py-2.5 bg-brand-soft border-b border-[#D7E2EE] flex flex-wrap items-center justify-between gap-2.5 text-xs">
             <div className="flex flex-wrap items-center gap-2.5">
-              <span className="font-semibold text-[#244A73]">
+              <span className="font-semibold text-brand">
                 {selectedLines.length} item{selectedLines.length === 1 ? '' : 's'} selected
               </span>
               {onCreatePrFromPqto && (
@@ -536,7 +533,7 @@ export function PqtoModule({
                     onCreatePrFromPqto(activePqto, selectedPqtoItems);
                     setSelectedLines([]);
                   }}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#16845B] hover:bg-[#116948] text-white font-semibold rounded-lg cursor-pointer"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 bg-success hover:bg-[#116948] text-white font-semibold rounded-lg cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" /> Create PR from Selected ({selectedPqtoItems.length})
                 </button>
@@ -546,7 +543,7 @@ export function PqtoModule({
                   <select
                     value={targetPrId}
                     onChange={(e) => setTargetPrId(e.target.value)}
-                    className="h-8 text-xs border border-[#CBD8E6] rounded-lg px-2 bg-white font-medium text-[#202B38]"
+                    className="h-8 text-xs border border-brand-line rounded-lg px-2 bg-white font-medium text-ink"
                   >
                     <option value="">
                       {editablePrs.length
@@ -563,7 +560,7 @@ export function PqtoModule({
                     type="button"
                     disabled={!targetPrId}
                     onClick={() => openEditPr(targetPrId)}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#244A73] hover:bg-[#1E354D] disabled:opacity-50 text-white font-semibold rounded-lg cursor-pointer disabled:cursor-not-allowed"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 bg-brand hover:bg-brand-strong disabled:opacity-50 text-white font-semibold rounded-lg cursor-pointer disabled:cursor-not-allowed"
                   >
                     <FilePen className="w-3.5 h-3.5" /> Edit PR
                   </button>
@@ -573,7 +570,7 @@ export function PqtoModule({
             <button
               type="button"
               onClick={() => setSelectedLines([])}
-              className="text-xs font-medium text-[#64748B] hover:text-[#202B38] cursor-pointer"
+              className="text-xs font-medium text-ink-muted hover:text-ink cursor-pointer"
             >
               Clear Selection
             </button>
@@ -588,13 +585,13 @@ export function PqtoModule({
           >
             <colgroup>{cols.colEls(PQTO_COL_KEYS)}</colgroup>
             <thead>
-              <tr className="bg-[#eef2f6] border-b border-[#cfd5dc] text-[#2d3339]">
-                <th className="px-2 py-1.5 border-r border-[#d5dbe2] text-center">
+              <tr className="bg-surface-sunken border-b border-line text-ink">
+                <th className="px-2 py-1.5 border-r border-line text-center">
                   <input
                     type="checkbox"
                     checked={allVisibleSelected}
                     onChange={toggleAllVisible}
-                    className="accent-[#0072ed]"
+                    className="accent-brand"
                     title="Select all visible lines"
                   />
                 </th>
@@ -602,14 +599,14 @@ export function PqtoModule({
                 {th('desc', 'Description')}
                 {th('loc', 'Assigned Location')}
                 {th('boq', 'BOQ Qty')}
-                {th('uom', 'PQTO UOM', 'bg-[#e7f1ff] text-[#004a99]')}
-                {th('qty', 'PQTO Qty', 'bg-[#e7f1ff] text-[#004a99] text-right')}
+                {th('uom', 'PQTO UOM', 'bg-brand-soft text-brand-strong')}
+                {th('qty', 'PQTO Qty', 'bg-brand-soft text-brand-strong text-right')}
                 {th('ordered', 'PR Ordered', 'text-right')}
                 {th('rem', 'Remaining', 'text-right')}
                 <th className="px-2.5 py-1.5 font-semibold">PR / Process Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#d5dbe2]">
+            <tbody className="divide-y divide-line">
               {filteredItems.map((it, idx) => {
                 const remaining = Math.max(0, it.pqtoQty - it.prOrderedQty);
                 const showSection = Boolean(it.section) && it.section !== filteredItems[idx - 1]?.section;
@@ -625,43 +622,43 @@ export function PqtoModule({
                         </td>
                       </tr>
                     )}
-                    <tr className={checked ? 'bg-[#e7f1ff]' : idx % 2 === 1 ? 'bg-[#fafbfd]' : 'bg-white'}>
-                      <td className="px-2 py-1.5 border-r border-[#e5e8ec] text-center align-top">
+                    <tr className={checked ? 'bg-brand-soft' : idx % 2 === 1 ? 'bg-surface-subtle' : 'bg-white'}>
+                      <td className="px-2 py-1.5 border-r border-line-soft text-center align-top">
                         <input
                           type="checkbox"
                           checked={checked}
                           onChange={() => toggleLine(it.boqItemId)}
-                          className="accent-[#0072ed]"
+                          className="accent-brand"
                         />
                       </td>
-                      <td className="px-2.5 py-1.5 font-mono border-r border-[#e5e8ec] align-top truncate">
+                      <td className="px-2.5 py-1.5 font-mono border-r border-line-soft align-top truncate">
                         <ItemLink code={it.itemCode} className="font-semibold" />
                       </td>
-                      <td className="px-2.5 py-1.5 border-r border-[#e5e8ec] align-top whitespace-normal break-words">
+                      <td className="px-2.5 py-1.5 border-r border-line-soft align-top whitespace-normal break-words">
                         {it.description}
                       </td>
-                      <td className="px-2.5 py-1.5 text-[#495057] border-r border-[#e5e8ec] align-top whitespace-normal break-words">
+                      <td className="px-2.5 py-1.5 text-ink-muted border-r border-line-soft align-top whitespace-normal break-words">
                         {it.assignedLocation}
                       </td>
-                      <td className="px-2.5 py-1.5 text-[#5c646d] border-r border-[#e5e8ec] align-top">
+                      <td className="px-2.5 py-1.5 text-ink-muted border-r border-line-soft align-top">
                         {it.boqQty} {it.boqUom}
                       </td>
-                      <td className="px-2.5 py-1.5 bg-[#f4f8ff] font-medium text-[#004a99] border-r border-[#e5e8ec] align-top">
+                      <td className="px-2.5 py-1.5 bg-brand-soft font-medium text-brand-strong border-r border-line-soft align-top">
                         {it.pqtoUom}
                       </td>
-                      <td className="p-0 excel-cell bg-[#f4f8ff] text-right border-r border-[#e5e8ec] align-top">
+                      <td className="p-0 excel-cell bg-brand-soft text-right border-r border-line-soft align-top">
                         <input
                           type="number"
                           value={it.pqtoQty}
                           onChange={(e) => handleQtyChange(it.boqItemId, Number(e.target.value))}
-                          className="w-full block text-right bg-transparent px-2.5 py-1.5 font-semibold text-[#004a99] focus:outline-none"
+                          className="w-full block text-right bg-transparent px-2.5 py-1.5 font-semibold text-brand-strong focus:outline-none"
                         />
                       </td>
-                      <td className="px-2.5 py-1.5 text-right text-[#495057] border-r border-[#e5e8ec] align-top">
+                      <td className="px-2.5 py-1.5 text-right text-ink-muted border-r border-line-soft align-top">
                         {it.prOrderedQty}
                       </td>
-                      <td className="px-2.5 py-1.5 text-right font-bold border-r border-[#e5e8ec] align-top">
-                        <span className={remaining > 0 ? 'text-[#137333]' : 'text-[#9aa0a6]'}>
+                      <td className="px-2.5 py-1.5 text-right font-bold border-r border-line-soft align-top">
+                        <span className={remaining > 0 ? 'text-success' : 'text-[#9aa0a6]'}>
                           {remaining} {it.pqtoUom}
                         </span>
                       </td>
@@ -669,7 +666,7 @@ export function PqtoModule({
                         {(() => {
                           const st = getLinePrStatus(it);
                           return (
-                            <span className={`inline-block px-1.5 py-0.5 text-[10px] font-semibold rounded-[2px] border whitespace-nowrap ${st.badgeClass}`}>
+                            <span className={`inline-block px-1.5 py-0.5 text-2xs font-semibold rounded-md border whitespace-nowrap ${st.badgeClass}`}>
                               {st.label}
                             </span>
                           );
@@ -698,8 +695,8 @@ export function PqtoModule({
 
       {uploadPreview && activePqto && (
         <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-2 sm:p-4">
-          <div className="bg-white border border-[#8d96a0] rounded-[2px] shadow-xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
-            <div className="px-4 py-2.5 bg-[#23262b] text-white flex items-center justify-between">
+          <div className="bg-white border border-ink-subtle rounded-md shadow-xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="px-4 py-2.5 bg-ink text-white flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wide">
                 Re-upload preview — {activePqto.pqtoNo} ({uploadPreview.fileName})
               </span>
@@ -710,56 +707,56 @@ export function PqtoModule({
             <div className="p-4 space-y-3 overflow-y-auto text-xs">
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {[
-                  { label: 'Lines updated', value: uploadPreview.preview.updated.length, cls: 'text-[#005ec4]' },
-                  { label: 'New lines', value: uploadPreview.preview.added.length, cls: 'text-[#137333]' },
-                  { label: 'Unchanged', value: uploadPreview.preview.unchangedCount, cls: 'text-[#495057]' },
-                  { label: 'Skipped / errors', value: uploadPreview.preview.errors.length, cls: 'text-[#c5221f]' },
+                  { label: 'Lines updated', value: uploadPreview.preview.updated.length, cls: 'text-brand-strong' },
+                  { label: 'New lines', value: uploadPreview.preview.added.length, cls: 'text-success' },
+                  { label: 'Unchanged', value: uploadPreview.preview.unchangedCount, cls: 'text-ink-muted' },
+                  { label: 'Skipped / errors', value: uploadPreview.preview.errors.length, cls: 'text-danger' },
                 ].map((c) => (
-                  <div key={c.label} className="border border-[#cfd5dc] rounded-[2px] p-2 bg-[#fafbfd]">
-                    <div className="text-[10px] uppercase font-semibold text-[#6b7280]">{c.label}</div>
+                  <div key={c.label} className="border border-line rounded-md p-2 bg-surface-subtle">
+                    <div className="text-2xs uppercase font-semibold text-ink-muted">{c.label}</div>
                     <div className={`text-lg font-bold ${c.cls}`}>{c.value}</div>
                   </div>
                 ))}
               </div>
               {uploadPreview.preview.missingCount > 0 && (
-                <div className="text-[11px] text-[#5c646d]">
+                <div className="text-2xs text-ink-muted">
                   {uploadPreview.preview.missingCount} PQTO line(s) were not in the file and will be kept unchanged (re-upload never deletes lines).
                 </div>
               )}
               {uploadPreview.preview.errors.length > 0 && (
-                <div className="border border-[#f5c2c0] bg-[#fce8e6] rounded-[2px] p-2 space-y-0.5 text-[11px] text-[#c5221f]">
+                <div className="border border-danger-line bg-danger-soft rounded-md p-2 space-y-0.5 text-2xs text-danger">
                   {uploadPreview.preview.errors.map((er) => (
                     <div key={er}>• {er}</div>
                   ))}
                 </div>
               )}
               {(uploadPreview.preview.updated.length > 0 || uploadPreview.preview.added.length > 0) && (
-                <table className="w-full text-left border-collapse border border-[#cfd5dc]">
+                <table className="w-full text-left border-collapse border border-line">
                   <thead>
-                    <tr className="bg-[#eef2f6]">
-                      <th className="px-2 py-1 font-semibold border-r border-[#d5dbe2]">Item Code</th>
-                      <th className="px-2 py-1 font-semibold border-r border-[#d5dbe2]">Change</th>
+                    <tr className="bg-surface-sunken">
+                      <th className="px-2 py-1 font-semibold border-r border-line">Item Code</th>
+                      <th className="px-2 py-1 font-semibold border-r border-line">Change</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#e5e8ec]">
+                  <tbody className="divide-y divide-line-soft">
                     {uploadPreview.preview.updated.map((u) => (
                       <tr key={u.line.boqItemId}>
-                        <td className="px-2 py-1 font-mono font-semibold border-r border-[#e5e8ec] align-top">{u.line.itemCode}</td>
+                        <td className="px-2 py-1 font-mono font-semibold border-r border-line-soft align-top">{u.line.itemCode}</td>
                         <td className="px-2 py-1">
                           {u.changes.map((c) => (
                             <div key={c.field}>
-                              <span className="text-[#6b7280]">{c.field}:</span>{' '}
+                              <span className="text-ink-muted">{c.field}:</span>{' '}
                               <span className="line-through text-[#9aa0a6]">{String(c.from) || '—'}</span>{' '}
-                              → <span className="font-semibold text-[#005ec4]">{String(c.to)}</span>
+                              → <span className="font-semibold text-brand-strong">{String(c.to)}</span>
                             </div>
                           ))}
                         </td>
                       </tr>
                     ))}
                     {uploadPreview.preview.added.map((a) => (
-                      <tr key={a.boqItemId} className="bg-[#e6f4ea]">
-                        <td className="px-2 py-1 font-mono font-semibold border-r border-[#e5e8ec]">{a.itemCode}</td>
-                        <td className="px-2 py-1 text-[#137333]">
+                      <tr key={a.boqItemId} className="bg-success-soft">
+                        <td className="px-2 py-1 font-mono font-semibold border-r border-line-soft">{a.itemCode}</td>
+                        <td className="px-2 py-1 text-success">
                           New line — {a.description} • {a.pqtoQty} {a.pqtoUom} • {a.assignedLocation}
                         </td>
                       </tr>
@@ -768,17 +765,17 @@ export function PqtoModule({
                 </table>
               )}
             </div>
-            <div className="px-4 py-2.5 border-t border-[#cfd5dc] bg-[#f4f6f8] flex justify-end gap-2">
+            <div className="px-4 py-2.5 border-t border-line bg-surface-sunken flex justify-end gap-2">
               <button
                 onClick={() => setUploadPreview(null)}
-                className="px-3 py-1.5 bg-white hover:bg-[#eef0f3] border border-[#b9c0c8] rounded-[2px] text-xs font-semibold cursor-pointer"
+                className="px-3 py-1.5 bg-white hover:bg-line-soft border border-line rounded-md text-xs font-semibold cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 disabled={uploadPreview.preview.updated.length === 0 && uploadPreview.preview.added.length === 0}
                 onClick={handleApplyUpload}
-                className="px-3 py-1.5 bg-[#0072ed] hover:bg-[#005ec4] disabled:bg-[#9fb7d6] text-white rounded-[2px] text-xs font-semibold cursor-pointer disabled:cursor-not-allowed"
+                className="px-3 py-1.5 bg-brand hover:bg-brand-strong disabled:bg-[#9fb7d6] text-white rounded-md text-xs font-semibold cursor-pointer disabled:cursor-not-allowed"
               >
                 Apply Changes
               </button>

@@ -55,7 +55,8 @@ export type ModuleKey =
   | 'users'
   | 'workflow'
   | 'items'
-  | 'masterdata';
+  | 'masterdata'
+  | 'settings';
 
 export interface ProcessRouteRule {
   id: string;

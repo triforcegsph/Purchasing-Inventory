@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import type { UserRole } from '../types/erp';
 import {
   ArrowRight,
@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import type { BoqDocument, BoqItem, ItemMasterRecord, PqtoRecord, PrRecord } from '../types/erp';
 import { ITEMIZED_FITTINGS_PRESET } from '../data/seedData';
-import { StatusBadge } from './SharedUI';
+import { MenuButton, StatusBadge } from './SharedUI';
 import { BoqPrintModal } from './BoqPrintModal';
 import { parseSpreadsheetFile, pickCell } from '../utils/excelUpload';
 import { exportRowsToExcel } from '../utils/exportCsv';
@@ -101,6 +101,7 @@ export function BoqModule({
   const [showPrintModal, setShowPrintModal] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [showSectionPicker, setShowSectionPicker] = useState(false);
+  const uploadInputRef = useRef<HTMLInputElement>(null);
   const [sectionName, setSectionName] = useState(BOQ_SECTION_PRESETS[1]);
   const [masterPickerQuery, setMasterPickerQuery] = useState('');
   const [activeCellSuggest, setActiveCellSuggest] = useState<{
@@ -465,11 +466,11 @@ export function BoqModule({
 
   const getBoqItemProcessStatus = (item: BoqItem) => {
     if (item.isWorksRelated) {
-      return { kind: 'none' as const, label: 'Non-Transactional', badgeClass: 'bg-[#e9ecef] text-[#495057] border-[#ced4da]' };
+      return { kind: 'none' as const, label: 'Non-Transactional', badgeClass: 'bg-[#e9ecef] text-ink-muted border-[#ced4da]' };
     }
     const matchingPqtos = pqtos.filter((pq) => pq.items.some((pi) => pi.boqItemId === item.id));
     if (matchingPqtos.length === 0) {
-      return { kind: 'draft' as const, label: 'BOQ Draft (Not in PQTO)', badgeClass: 'bg-[#f4f6f8] text-[#5c646d] border-[#cfd5dc]' };
+      return { kind: 'draft' as const, label: 'BOQ Draft (Not in PQTO)', badgeClass: 'bg-surface-sunken text-ink-muted border-line' };
     }
     const pqtoNos = new Set(matchingPqtos.map((pq) => pq.pqtoNo));
     const itemCodeUpper = item.itemCode.trim().toUpperCase();
@@ -490,18 +491,18 @@ export function BoqModule({
     const prio: PrRecord['status'][] = ['Converted to PO', 'Approved', 'Pending Approval', 'Draft', 'Rejected'];
     const best = prio.map((st) => matchingPrs.find((p) => p.status === st)).find(Boolean) || matchingPrs[0];
     if (best.status === 'Converted to PO') {
-      return { kind: 'approved' as const, label: `Done · PO (${best.prNo})`, badgeClass: 'bg-[#e6f4ea] text-[#137333] border-[#a8dab5]' };
+      return { kind: 'approved' as const, label: `Done · PO (${best.prNo})`, badgeClass: 'bg-success-soft text-success border-success-line' };
     }
     if (best.status === 'Approved') {
-      return { kind: 'approved' as const, label: `PR Approved (${best.prNo})`, badgeClass: 'bg-[#e6f4ea] text-[#137333] border-[#a8dab5]' };
+      return { kind: 'approved' as const, label: `PR Approved (${best.prNo})`, badgeClass: 'bg-success-soft text-success border-success-line' };
     }
     if (best.status === 'Pending Approval') {
-      return { kind: 'pending' as const, label: `Pending Appr (${best.prNo})`, badgeClass: 'bg-[#fef7e0] text-[#b06000] border-[#f6d48a]' };
+      return { kind: 'pending' as const, label: `Pending Appr (${best.prNo})`, badgeClass: 'bg-[#fef7e0] text-warning border-[#f6d48a]' };
     }
     if (best.status === 'Draft') {
-      return { kind: 'pending' as const, label: `In Draft PR (${best.prNo})`, badgeClass: 'bg-[#e7f1ff] text-[#004a99] border-[#90c2ff]' };
+      return { kind: 'pending' as const, label: `In Draft PR (${best.prNo})`, badgeClass: 'bg-brand-soft text-brand-strong border-brand-line' };
     }
-    return { kind: 'rejected' as const, label: `Rejected (${best.prNo})`, badgeClass: 'bg-[#fce8e6] text-[#c5221f] border-[#f5c2c0]' };
+    return { kind: 'rejected' as const, label: `Rejected (${best.prNo})`, badgeClass: 'bg-danger-soft text-danger border-danger-line' };
   };
 
   const transactionalBoqRows = items.filter(
@@ -512,7 +513,7 @@ export function BoqModule({
   ).length;
 
   const th = (key: string, label: React.ReactNode, extra = '') => (
-    <th className={`relative px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] ${extra}`}>
+    <th className={`relative px-2.5 py-1.5 font-semibold border-r border-line ${extra}`}>
       <div className="truncate">{label}</div>
       <ColumnResizer onMouseDown={cols.startResize(key)} />
     </th>
@@ -521,14 +522,14 @@ export function BoqModule({
   return (
     <div className="space-y-3">
       {toast && (
-        <div className="bg-[#e6f4ea] border border-[#a8dab5] text-[#137333] px-3 py-1.5 rounded-[2px] text-xs font-medium flex items-center gap-2">
+        <div className="bg-success-soft border border-success-line text-success px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-2">
           <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
           {toast}
         </div>
       )}
 
       {startedFromNewRequest && (
-        <div className="bg-[#e7f1ff] border border-[#90c2ff] text-[#004a99] px-3 py-2 rounded-[2px] text-xs flex flex-wrap items-center justify-between gap-2">
+        <div className="bg-brand-soft border border-brand-line text-brand-strong px-3 py-2 rounded-md text-xs flex flex-wrap items-center justify-between gap-2">
           <div>
             <span className="font-bold">New Request (BOQ → PQTO → PR):</span> Add or review BOQ items below, then click <span className="font-semibold">Post to PQTO</span> to proceed to PQTO and create/add to a PR.
           </div>
@@ -536,7 +537,7 @@ export function BoqModule({
             <button
               type="button"
               onClick={onDismissNewRequestPrompt}
-              className="px-2 py-0.5 text-[11px] font-semibold bg-white border border-[#90c2ff] rounded-[2px] cursor-pointer hover:bg-[#f0f7ff]"
+              className="px-2 py-0.5 text-2xs font-semibold bg-white border border-brand-line rounded-md cursor-pointer hover:bg-[#f0f7ff]"
             >
               Dismiss
             </button>
@@ -545,18 +546,18 @@ export function BoqModule({
       )}
 
       {/* SunSystems Form Container */}
-      <div className="bg-white border border-[#cfd5dc] rounded-[2px]">
+      <div className="bg-white border border-line rounded-md">
         {/* Form Title & Primary Action Bar */}
-        <div className="px-3 py-2 bg-[#f4f6f8] border-b border-[#cfd5dc] flex flex-wrap items-center justify-between gap-2">
+        <div className="px-3 py-2 bg-surface-sunken border-b border-line flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-bold uppercase tracking-wide text-[#1f2328]">
-              BOQ — Bill of Quantities &amp; Master File
+            <span className="text-sm font-semibold text-ink">
+              BOQ worksheet
             </span>
             {boqDocs.length > 0 && onSelectBoqDoc && (
               <select
                 value={activeBoqId || boqDocs[0]?.id || ''}
                 onChange={(e) => onSelectBoqDoc(e.target.value)}
-                className="h-7 px-2 text-xs font-semibold border border-[#b9c0c8] rounded-[2px] bg-white text-[#1f2328]"
+                className="h-7 px-2 text-xs font-semibold border border-line rounded-md bg-white text-ink"
                 title="Switch between saved BOQ documents"
               >
                 {boqDocs.map((d) => (
@@ -568,7 +569,7 @@ export function BoqModule({
             )}
             <StatusBadge status={boqStatus} />
             {transactionalBoqRows.length > 0 && approvedBoqCount > 0 && (
-              <span className="px-2 py-0.5 text-[10px] font-bold uppercase rounded-[2px] border bg-[#e6f4ea] text-[#137333] border-[#a8dab5]">
+              <span className="px-2 py-0.5 text-2xs font-bold uppercase rounded-md border bg-success-soft text-success border-success-line">
                 {approvedBoqCount === transactionalBoqRows.length
                   ? 'All Items Approved'
                   : `${approvedBoqCount}/${transactionalBoqRows.length} Approved`}
@@ -578,7 +579,7 @@ export function BoqModule({
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               onClick={() => setShowPrintModal(true)}
-              className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-[#eef0f3] text-[#005ec4] text-xs font-semibold rounded-[2px] border border-[#b9c0c8] cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-line-soft text-brand-strong text-xs font-semibold rounded-md border border-line cursor-pointer"
               title="Optional PDF Printable Report for BOQ"
             >
               <Printer className="w-3.5 h-3.5" /> Print BOQ (PDF)
@@ -588,14 +589,14 @@ export function BoqModule({
                 {canEdit && (
                   <button
                     onClick={onSaveDraft}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-[#eef0f3] text-[#1f2328] text-xs font-semibold rounded-[2px] border border-[#b9c0c8] cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-line-soft text-ink text-xs font-semibold rounded-md border border-line cursor-pointer"
                   >
-                    <Save className="w-3.5 h-3.5 text-[#5c646d]" /> Save as Draft
+                    <Save className="w-3.5 h-3.5 text-ink-muted" /> Save as Draft
                   </button>
                 )}
                 <button
                   onClick={onPostToPqto}
-                  className="inline-flex items-center gap-1 px-3 py-1 bg-[#0072ed] hover:bg-[#005ec4] text-white text-xs font-semibold rounded-[2px] cursor-pointer"
+                  className="inline-flex items-center gap-1 px-3 py-1 bg-brand hover:bg-brand-strong text-white text-xs font-semibold rounded-md cursor-pointer"
                 >
                   Post to PQTO <ArrowRight className="w-3.5 h-3.5" />
                 </button>
@@ -605,7 +606,7 @@ export function BoqModule({
         </div>
 
         {/* Secondary Toolbar */}
-        <div className="px-3 py-2 bg-[#fafbfd] border-b border-[#cfd5dc] flex flex-wrap items-center gap-1.5">
+        <div className="px-3 py-2 bg-surface-subtle border-b border-line flex flex-wrap items-center gap-1.5">
           {canAddBoqItems && itemMaster.length > 0 && (
             <div className="w-64">
               <LiveTypeAhead
@@ -647,14 +648,14 @@ export function BoqModule({
                   notify(`Added ${picked.itemCode} from Item Master to BOQ.`);
                   setMasterPickerQuery('');
                 }}
-                inputClassName="h-7 text-[11px] bg-[#e7f1ff] border-[#b3d1ff] text-[#004a99] placeholder:text-[#4b7bb5]"
+                inputClassName="h-7 text-2xs bg-brand-soft border-brand-line text-brand-strong placeholder:text-[#4b7bb5]"
               />
             </div>
           )}
           {!canEdit && canAddBoqItems && (
             <button
               onClick={handleAddMaterialRow}
-              className="inline-flex items-center gap-1 px-2 py-1 bg-[#e7f1ff] hover:bg-[#d0e6ff] text-[#004a99] border border-[#b3d1ff] rounded-[2px] text-[11px] font-semibold cursor-pointer"
+              className="inline-flex items-center gap-1 px-2 py-1 bg-brand-soft hover:bg-[#d0e6ff] text-brand-strong border border-brand-line rounded-md text-2xs font-semibold cursor-pointer"
               title="Add a new material item to BOQ"
             >
               <FileText className="w-3 h-3" /> Add Material Item
@@ -663,44 +664,27 @@ export function BoqModule({
           {canEdit && (
             <>
               <button
-                onClick={handleCopySample}
-                className="inline-flex items-center gap-1 px-2 py-1 bg-white hover:bg-[#eef0f3] text-[#1f2328] border border-[#b9c0c8] rounded-[2px] text-[11px] font-medium cursor-pointer"
-              >
-                <Copy className="w-3 h-3 text-[#0072ed]" /> Insert Sample Item
-              </button>
-
-              <label className="inline-flex items-center gap-1 px-2 py-1 bg-white hover:bg-[#eef0f3] text-[#1f2328] border border-[#b9c0c8] rounded-[2px] text-[11px] font-medium cursor-pointer">
-                <Upload className="w-3 h-3 text-[#137333]" /> Upload Excel / CSV
-                <input type="file" accept=".xlsx,.xls,.csv" onChange={handleUploadCsv} className="hidden" />
-              </label>
-
-              <button
-                onClick={handleDownloadTemplate}
-                className="inline-flex items-center gap-1 px-2 py-1 bg-white hover:bg-[#eef0f3] text-[#1f2328] border border-[#b9c0c8] rounded-[2px] text-[11px] font-medium cursor-pointer"
-                title="Download the BOQ Excel template (supports HEADER rows such as PLUMBING WORKS)"
-              >
-                <Download className="w-3 h-3 text-[#137333]" /> Download Excel Template
-              </button>
-
-              <button
                 onClick={handleAddMaterialRow}
-                className="inline-flex items-center gap-1 px-2 py-1 bg-[#e7f1ff] hover:bg-[#d0e6ff] text-[#004a99] border border-[#b3d1ff] rounded-[2px] text-[11px] font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-brand hover:bg-brand-strong text-white rounded-md text-xs font-semibold cursor-pointer"
                 title="Add a blank material row to fill in manually"
               >
-                <FileText className="w-3 h-3" /> Add Material Item
+                <Plus className="w-3.5 h-3.5" /> Add Material Item
               </button>
 
               <div className="relative">
-                <button
-                  onClick={() => setShowSectionPicker((v) => !v)}
-                  className="inline-flex items-center gap-1 px-2 py-1 bg-[#fff4e5] hover:bg-[#ffe8c7] text-[#8a4b00] border border-[#f5c27a] rounded-[2px] text-[11px] font-semibold cursor-pointer"
-                  title="Add a section header row (e.g. PLUMBING WORKS) to group the items below it"
-                >
-                  <Heading className="w-3 h-3" /> Add Section Header
-                </button>
+                <MenuButton
+                  label="Add row"
+                  icon={Layers}
+                  actions={[
+                    { label: 'Section header…', icon: Heading, onSelect: () => setShowSectionPicker(true), hint: 'Group the items below it, e.g. PLUMBING WORKS' },
+                    { label: 'Non-transactional item', icon: Plus, onSelect: handleAddWorksRow },
+                    { label: 'Spacer row', icon: Plus, onSelect: handleAddBlankRow },
+                    { label: 'Sample item', icon: Copy, onSelect: handleCopySample },
+                  ]}
+                />
                 {showSectionPicker && (
-                  <div className="absolute left-0 top-full mt-1 z-30 w-72 bg-white border border-[#b9c0c8] rounded-[2px] shadow-lg p-2 space-y-1.5">
-                    <div className="text-[11px] font-semibold text-[#495057]">Section header (follows BOQ template)</div>
+                  <div className="absolute left-0 top-full mt-1 z-30 w-72 bg-white border border-line rounded-md shadow-lg p-2 space-y-1.5">
+                    <div className="text-2xs font-semibold text-ink-muted">Section header (follows BOQ template)</div>
                     <input
                       list="boq-section-presets"
                       value={sectionName}
@@ -708,7 +692,7 @@ export function BoqModule({
                       onKeyDown={(e) => e.key === 'Enter' && handleAddSectionHeader()}
                       autoFocus
                       placeholder="e.g. PLUMBING WORKS"
-                      className="w-full h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] uppercase"
+                      className="w-full h-7 px-2 text-xs border border-line rounded-md uppercase"
                     />
                     <datalist id="boq-section-presets">
                       {BOQ_SECTION_PRESETS.map((p) => (
@@ -721,7 +705,7 @@ export function BoqModule({
                           key={p}
                           type="button"
                           onClick={() => setSectionName(p)}
-                          className="px-1.5 py-0.5 text-[10px] bg-[#f4f6f8] hover:bg-[#e5e8ec] border border-[#d5dbe2] rounded-[2px] cursor-pointer"
+                          className="px-1.5 py-0.5 text-2xs bg-surface-sunken hover:bg-line-soft border border-line rounded-md cursor-pointer"
                         >
                           {p.replace(' WORKS', '')}
                         </button>
@@ -731,14 +715,14 @@ export function BoqModule({
                       <button
                         type="button"
                         onClick={() => setShowSectionPicker(false)}
-                        className="px-2 py-1 text-[11px] bg-white border border-[#b9c0c8] rounded-[2px] cursor-pointer"
+                        className="px-2 py-1 text-2xs bg-white border border-line rounded-md cursor-pointer"
                       >
                         Cancel
                       </button>
                       <button
                         type="button"
                         onClick={handleAddSectionHeader}
-                        className="px-2 py-1 text-[11px] font-semibold bg-[#0072ed] hover:bg-[#005ec4] text-white rounded-[2px] cursor-pointer"
+                        className="px-2 py-1 text-2xs font-semibold bg-brand hover:bg-brand-strong text-white rounded-md cursor-pointer"
                       >
                         Add Header
                       </button>
@@ -746,31 +730,44 @@ export function BoqModule({
                   </div>
                 )}
               </div>
+
+              <MenuButton
+                label="Import / Export"
+                icon={Upload}
+                actions={[
+                  { label: 'Upload Excel / CSV…', icon: Upload, onSelect: () => uploadInputRef.current?.click() },
+                  { label: 'Download Excel template', icon: Download, onSelect: handleDownloadTemplate, hint: 'Supports HEADER rows such as PLUMBING WORKS' },
+                ]}
+              />
+              <input ref={uploadInputRef} type="file" accept=".xlsx,.xls,.csv" onChange={handleUploadCsv} className="hidden" />
             </>
           )}
 
           {hasLegacyFittings && (
             <button
               onClick={handleReplaceFittings}
-              className="inline-flex items-center gap-1 px-2 py-1 bg-[#fff8e1] hover:bg-[#ffecb3] text-[#8d6e00] border border-[#ffe082] rounded-[2px] text-[11px] font-semibold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-white hover:bg-surface-sunken text-ink border border-line rounded-md text-xs font-medium cursor-pointer"
             >
-              <Layers className="w-3 h-3" /> Replace "Fittings of the above"
+              <Layers className="w-3.5 h-3.5 text-warning" /> Itemize "Fittings of the above"
             </button>
           )}
 
-          <button
-            onClick={handleAddBlankRow}
-            className="inline-flex items-center gap-1 px-2 py-1 bg-white hover:bg-[#eef0f3] text-[#1f2328] border border-[#b9c0c8] rounded-[2px] text-[11px] font-medium cursor-pointer"
-          >
-            <Plus className="w-3 h-3" /> Spacer Row
-          </button>
-
-          <button
-            onClick={handleAddWorksRow}
-            className="inline-flex items-center gap-1 px-2 py-1 bg-white hover:bg-[#eef0f3] text-[#1f2328] border border-[#b9c0c8] rounded-[2px] text-[11px] font-medium cursor-pointer"
-          >
-            <Plus className="w-3 h-3" /> Non-Transactional Item
-          </button>
+          {!canEdit && (
+            <>
+              <button
+                onClick={handleAddBlankRow}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white hover:bg-surface-sunken text-ink border border-line rounded-md text-xs font-medium cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" /> Spacer Row
+              </button>
+              <button
+                onClick={handleAddWorksRow}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white hover:bg-surface-sunken text-ink border border-line rounded-md text-xs font-medium cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" /> Non-Transactional Item
+              </button>
+            </>
+          )}
 
           {canAddBoqItems && items.length > 0 && (
             <button
@@ -784,79 +781,64 @@ export function BoqModule({
                   notify('Cleared your added BOQ draft items.');
                 }
               }}
-              className="inline-flex items-center gap-1 px-2 py-1 bg-white hover:bg-[#fce8e6] text-[#c5221f] border border-[#f5c2c7] rounded-[2px] text-[11px] font-medium cursor-pointer"
+              className="inline-flex items-center gap-1 px-2 py-1.5 text-danger hover:bg-danger-soft rounded-md text-xs font-medium cursor-pointer"
               title="Clear BOQ items to start fresh"
             >
-              <Trash2 className="w-3 h-3" /> Clear BOQ
+              <Trash2 className="w-3.5 h-3.5" /> Clear BOQ
             </button>
           )}
 
           <div className="ml-auto flex flex-wrap items-center gap-1.5">
-            <div className="flex items-center border border-[#b9c0c8] rounded-[2px] overflow-hidden text-[11px]">
+            <div className="flex items-center border border-line rounded-md overflow-hidden text-2xs">
               <button
                 onClick={() => setArrangementMode('boq-order')}
                 className={`px-2 py-1 font-medium cursor-pointer ${
-                  arrangementMode === 'boq-order' ? 'bg-[#0072ed] text-white' : 'bg-white text-[#1f2328]'
+                  arrangementMode === 'boq-order' ? 'bg-brand text-white' : 'bg-white text-ink'
                 }`}
               >
                 BOQ Order
               </button>
               <button
                 onClick={() => setArrangementMode('master-code')}
-                className={`px-2 py-1 font-medium border-l border-[#b9c0c8] cursor-pointer ${
-                  arrangementMode === 'master-code' ? 'bg-[#0072ed] text-white' : 'bg-white text-[#1f2328]'
+                className={`px-2 py-1 font-medium border-l border-line cursor-pointer ${
+                  arrangementMode === 'master-code' ? 'bg-brand text-white' : 'bg-white text-ink'
                 }`}
               >
                 Sort by Item Code
               </button>
             </div>
 
-            <button
-              onClick={() => setShowItemCode((v) => !v)}
-              className="inline-flex items-center gap-1 px-2 py-1 bg-white hover:bg-[#eef0f3] border border-[#b9c0c8] text-[#1f2328] rounded-[2px] text-[11px] font-medium cursor-pointer"
-              title="Item Codes are hidden by default for New BOQ (mapped in PQTO)"
-            >
-              <Columns className="w-3 h-3" /> {showItemCode ? 'Hide' : 'Show'} Item Code
-            </button>
-            <button
-              onClick={() => setShowCostCenter((v) => !v)}
-              className="inline-flex items-center gap-1 px-2 py-1 bg-white hover:bg-[#eef0f3] border border-[#b9c0c8] text-[#1f2328] rounded-[2px] text-[11px] font-medium cursor-pointer"
-            >
-              <Columns className="w-3 h-3" /> {showCostCenter ? 'Hide' : 'Show'} Cost Center
-            </button>
-            <button
-              onClick={() => setShowRemarks((v) => !v)}
-              className="inline-flex items-center gap-1 px-2 py-1 bg-white hover:bg-[#eef0f3] border border-[#b9c0c8] text-[#1f2328] rounded-[2px] text-[11px] font-medium cursor-pointer"
-            >
-              <Columns className="w-3 h-3" /> {showRemarks ? 'Hide' : 'Show'} Remarks
-            </button>
-            <button
-              onClick={cols.resetWidths}
-              className="inline-flex items-center gap-1 px-2 py-1 bg-white hover:bg-[#eef0f3] border border-[#b9c0c8] text-[#1f2328] rounded-[2px] text-[11px] font-medium cursor-pointer"
-              title="Columns are adjustable — drag a column edge in the header. Click to restore default widths."
-            >
-              <RotateCcw className="w-3 h-3" /> Reset Columns
-            </button>
+            <MenuButton
+              label="View"
+              icon={Columns}
+              align="right"
+              actions={[
+                { label: `${showItemCode ? 'Hide' : 'Show'} item code`, onSelect: () => setShowItemCode((v) => !v), hint: 'Item codes are hidden by default for a new BOQ (mapped in PQTO)' },
+                { label: `${showCostCenter ? 'Hide' : 'Show'} cost center`, onSelect: () => setShowCostCenter((v) => !v) },
+                { label: `${showRemarks ? 'Hide' : 'Show'} remarks`, onSelect: () => setShowRemarks((v) => !v) },
+                { label: 'Reset column widths', icon: RotateCcw, onSelect: cols.resetWidths },
+              ]}
+            />
           </div>
         </div>
 
         {/* High-Density SunSystems Grid */}
         <div className="overflow-x-auto">
-          <table
+          <table data-sticky-actions
             className="text-left border-collapse text-xs min-w-full"
             style={{ tableLayout: 'fixed', width: cols.totalWidth(colKeys) }}
           >
             <colgroup>{cols.colEls(colKeys)}</colgroup>
             <thead>
-              <tr className="bg-[#eef2f6] border-b border-[#cfd5dc] text-[#2d3339]">
+              <tr className="bg-surface-sunken border-b border-line text-ink">
                 {th('line', '#')}
                 {showItemCode && th('code', 'Item Code')}
                 {th('desc', 'Item Description')}
                 {th('boqUom', 'BOQ UOM')}
                 {th('boqQty', 'BOQ Qty', 'text-right')}
-                {th('pqtoUom', 'PQTO UOM', 'bg-[#e7f1ff] text-[#004a99]')}
-                {th('pqtoQty', 'PQTO Qty', 'text-right bg-[#e7f1ff] text-[#004a99]')}
-                <th className="relative px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">
+                {th('pqtoUom', 'PQTO UOM', 'bg-brand-soft text-brand-strong')}
+                {th('pqtoQty', 'PQTO Qty', 'text-right bg-brand-soft text-brand-strong')}
+                <th className="relative px-2.5 py-1.5 font-semibold border-r border-line">
                   {editingHeader ? (
                     <input
                       value={customHeaderName}
@@ -864,7 +846,7 @@ export function BoqModule({
                       onBlur={() => setEditingHeader(false)}
                       onKeyDown={(e) => e.key === 'Enter' && setEditingHeader(false)}
                       autoFocus
-                      className="w-full bg-white border border-[#0072ed] px-1 py-0.5 text-xs"
+                      className="w-full bg-white border border-brand px-1 py-0.5 text-xs"
                     />
                   ) : (
                     <button
@@ -883,18 +865,18 @@ export function BoqModule({
                 <th className="px-2 py-1.5 font-semibold text-center">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#d5dbe2]">
+            <tbody className="divide-y divide-line">
               {displayedItems.map((item, idx) => {
                 if (item.isBlankRow) {
                   return (
                     <tr key={item.id} className="bg-[#f8f9fa]">
-                      <td className="px-2.5 py-1.5 text-[#6b7280] border-r border-[#e5e8ec]">{idx + 1}</td>
-                      <td colSpan={visibleColCount - 2} className="px-2.5 py-1.5 text-[#6b7280] italic border-r border-[#e5e8ec]">
+                      <td className="px-2.5 py-1.5 text-ink-muted border-r border-line-soft">{idx + 1}</td>
+                      <td colSpan={visibleColCount - 2} className="px-2.5 py-1.5 text-ink-muted italic border-r border-line-soft">
                         [Blank Line Row]
                       </td>
                       <td className="px-2 py-1.5 text-center">
                         {(canEdit || isOwnDraftRow(item.id)) && (
-                          <button onClick={() => removeItem(item.id)} className="text-[#6b7280] hover:text-[#d5002b] cursor-pointer">
+                          <button onClick={() => removeItem(item.id)} className="text-ink-muted hover:text-danger cursor-pointer">
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         )}
@@ -917,12 +899,12 @@ export function BoqModule({
                             placeholder="SECTION HEADER (e.g. PLUMBING WORKS)"
                             className="flex-1 py-1.5 bg-transparent text-xs font-bold uppercase tracking-wide text-[#8a4b00] focus:outline-none"
                           />
-                          <span className="text-[10px] font-semibold text-[#b26a00] uppercase shrink-0">Section Header</span>
+                          <span className="text-2xs font-semibold text-[#b26a00] uppercase shrink-0">Section Header</span>
                         </div>
                       </td>
                       <td className="px-2 py-1.5 text-center">
                         {canEdit && (
-                          <button onClick={() => removeItem(item.id)} className="text-[#6b7280] hover:text-[#d5002b] cursor-pointer" title="Remove header">
+                          <button onClick={() => removeItem(item.id)} className="text-ink-muted hover:text-danger cursor-pointer" title="Remove header">
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         )}
@@ -938,17 +920,17 @@ export function BoqModule({
                     title={sectionOf[item.id] ? `Section: ${sectionOf[item.id]}` : undefined}
                     className={
                       item.isWorksRelated
-                        ? 'bg-[#f4f6f8] text-[#495057]'
+                        ? 'bg-surface-sunken text-ink-muted'
                         : item.isLegacyFittingsRow
                         ? 'bg-[#fffbeb]'
                         : idx % 2 === 1
-                        ? 'bg-[#fafbfd]'
+                        ? 'bg-surface-subtle'
                         : 'bg-white'
                     }
                   >
-                    <td className="px-2.5 py-1 text-[#6b7280] border-r border-[#e5e8ec]">{idx + 1}</td>
+                    <td className="px-2.5 py-1 text-ink-muted border-r border-line-soft">{idx + 1}</td>
                     {showItemCode && (
-                      <td className="p-0 excel-cell border-r border-[#e5e8ec] relative">
+                      <td className="p-0 excel-cell border-r border-line-soft relative">
                         <input
                           readOnly={!canEditRow}
                           value={item.itemCode}
@@ -977,7 +959,7 @@ export function BoqModule({
                                 bottom: activeCellSuggest.openUp ? window.innerHeight - activeCellSuggest.top : undefined,
                                 width: activeCellSuggest.width,
                               }}
-                              className="z-50 bg-white border border-[#90c2ff] shadow-xl rounded-[2px] max-h-48 overflow-y-auto"
+                              className="z-50 bg-white border border-brand-line shadow-xl rounded-md max-h-48 overflow-y-auto"
                             >
                               {matches.map((m) => (
                                 <button
@@ -994,10 +976,10 @@ export function BoqModule({
                                     });
                                     setActiveCellSuggest(null);
                                   }}
-                                  className="w-full text-left px-2.5 py-1.5 hover:bg-[#e7f1ff] border-b border-[#eef2f6] last:border-b-0 cursor-pointer"
+                                  className="w-full text-left px-2.5 py-1.5 hover:bg-brand-soft border-b border-surface-sunken last:border-b-0 cursor-pointer"
                                 >
-                                  <div className="font-mono text-[11px] font-bold text-[#0072ed]">{m.itemCode} <span className="font-normal text-[#5c646d]">({m.uom})</span></div>
-                                  <div className="text-[11px] text-[#1f2328] truncate">{m.description}</div>
+                                  <div className="font-mono text-2xs font-bold text-brand">{m.itemCode} <span className="font-normal text-ink-muted">({m.uom})</span></div>
+                                  <div className="text-2xs text-ink truncate">{m.description}</div>
                                 </button>
                               ))}
                             </div>
@@ -1005,7 +987,7 @@ export function BoqModule({
                         })()}
                       </td>
                     )}
-                    <td className="p-0 excel-cell border-r border-[#e5e8ec] align-top relative">
+                    <td className="p-0 excel-cell border-r border-line-soft align-top relative">
                       <div
                         onFocus={(e) => canEditRow && !item.isWorksRelated && openCellSuggest(e.currentTarget, item.id, 'desc')}
                         onBlur={() => setTimeout(() => setActiveCellSuggest((cur) => (cur?.id === item.id && cur.field === 'desc' ? null : cur)), 150)}
@@ -1034,7 +1016,7 @@ export function BoqModule({
                               bottom: activeCellSuggest.openUp ? window.innerHeight - activeCellSuggest.top : undefined,
                               width: activeCellSuggest.width,
                             }}
-                            className="z-50 bg-white border border-[#90c2ff] shadow-xl rounded-[2px] max-h-48 overflow-y-auto"
+                            className="z-50 bg-white border border-brand-line shadow-xl rounded-md max-h-48 overflow-y-auto"
                           >
                             {matches.map((m) => (
                               <button
@@ -1051,17 +1033,17 @@ export function BoqModule({
                                   });
                                   setActiveCellSuggest(null);
                                 }}
-                                className="w-full text-left px-2.5 py-1.5 hover:bg-[#e7f1ff] border-b border-[#eef2f6] last:border-b-0 cursor-pointer"
+                                className="w-full text-left px-2.5 py-1.5 hover:bg-brand-soft border-b border-surface-sunken last:border-b-0 cursor-pointer"
                               >
-                                <div className="font-mono text-[11px] font-bold text-[#0072ed]">{m.itemCode} <span className="font-normal text-[#5c646d]">({m.uom})</span></div>
-                                <div className="text-[11px] text-[#1f2328] truncate">{m.description}</div>
+                                <div className="font-mono text-2xs font-bold text-brand">{m.itemCode} <span className="font-normal text-ink-muted">({m.uom})</span></div>
+                                <div className="text-2xs text-ink truncate">{m.description}</div>
                               </button>
                             ))}
                           </div>
                         );
                       })()}
                     </td>
-                    <td className="p-0 excel-cell border-r border-[#e5e8ec]">
+                    <td className="p-0 excel-cell border-r border-line-soft">
                       <select
                         disabled={!canEditRow}
                         value={item.boqUom}
@@ -1073,7 +1055,7 @@ export function BoqModule({
                         <option value="PC/s">PC/s</option>
                       </select>
                     </td>
-                    <td className="p-0 excel-cell border-r border-[#e5e8ec]">
+                    <td className="p-0 excel-cell border-r border-line-soft">
                       <input
                         type="number"
                         readOnly={!canEditRow}
@@ -1082,28 +1064,28 @@ export function BoqModule({
                         className={`w-full px-2.5 py-1.5 bg-transparent text-right text-xs focus:outline-none ${!canEditRow ? 'cursor-default' : ''}`}
                       />
                     </td>
-                    <td className="p-0 excel-cell border-r border-[#e5e8ec] bg-[#f4f8ff]">
+                    <td className="p-0 excel-cell border-r border-line-soft bg-brand-soft">
                       <select
                         disabled={!canEditRow}
                         value={item.pqtoUom}
                         onChange={(e) => updateItem(item.id, { pqtoUom: e.target.value })}
-                        className="w-full px-1.5 py-1.5 bg-transparent text-xs font-medium text-[#004a99] focus:outline-none disabled:cursor-default disabled:appearance-none"
+                        className="w-full px-1.5 py-1.5 bg-transparent text-xs font-medium text-brand-strong focus:outline-none disabled:cursor-default disabled:appearance-none"
                       >
                         <option value="PC/s">PC/s</option>
                         <option value="lot">lot</option>
                         <option value="m">m</option>
                       </select>
                     </td>
-                    <td className="p-0 excel-cell border-r border-[#e5e8ec] bg-[#f4f8ff]">
+                    <td className="p-0 excel-cell border-r border-line-soft bg-brand-soft">
                       <input
                         type="number"
                         disabled={!canEditRow || item.isWorksRelated}
                         value={item.pqtoQty}
                         onChange={(e) => updateItem(item.id, { pqtoQty: Number(e.target.value) })}
-                        className="w-full px-2.5 py-1.5 bg-transparent text-right text-xs font-semibold text-[#004a99] focus:outline-none disabled:text-slate-400 disabled:cursor-default"
+                        className="w-full px-2.5 py-1.5 bg-transparent text-right text-xs font-semibold text-brand-strong focus:outline-none disabled:text-slate-400 disabled:cursor-default"
                       />
                     </td>
-                    <td className="p-0 excel-cell border-r border-[#e5e8ec]">
+                    <td className="p-0 excel-cell border-r border-line-soft">
                       <input
                         readOnly={!canEditRow}
                         value={item.assignedLocation}
@@ -1112,7 +1094,7 @@ export function BoqModule({
                       />
                     </td>
                     {showCostCenter && (
-                      <td className="p-0 excel-cell border-r border-[#e5e8ec]">
+                      <td className="p-0 excel-cell border-r border-line-soft">
                         <input
                           readOnly={!canEditRow}
                           value={item.costCenter || ''}
@@ -1122,21 +1104,21 @@ export function BoqModule({
                       </td>
                     )}
                     {showRemarks && (
-                      <td className="px-2.5 py-1.5 text-[11px] border-r border-[#e5e8ec]">
+                      <td className="px-2.5 py-1.5 text-2xs border-r border-line-soft">
                         {item.isWorksRelated ? (
-                          <span className="px-1.5 py-0.5 bg-[#e9ecef] text-[#495057] font-semibold border border-[#ced4da] rounded-[2px]">
+                          <span className="px-1.5 py-0.5 bg-[#e9ecef] text-ink-muted font-semibold border border-[#ced4da] rounded-md">
                             NO TXN
                           </span>
                         ) : (
-                          <span className="text-[#5c646d]">{item.remarks || 'Active'}</span>
+                          <span className="text-ink-muted">{item.remarks || 'Active'}</span>
                         )}
                       </td>
                     )}
-                    <td className="px-2 py-1.5 border-r border-[#e5e8ec]">
+                    <td className="px-2 py-1.5 border-r border-line-soft">
                       {(() => {
                         const st = getBoqItemProcessStatus(item);
                         return (
-                          <span className={`inline-block px-1.5 py-0.5 text-[10px] font-semibold rounded-[2px] border whitespace-nowrap ${st.badgeClass}`}>
+                          <span className={`inline-block px-1.5 py-0.5 text-2xs font-semibold rounded-md border whitespace-nowrap ${st.badgeClass}`}>
                             {st.label}
                           </span>
                         );
@@ -1148,7 +1130,7 @@ export function BoqModule({
                           {item.boqUom === 'lot' && !item.isWorksRelated && (
                             <button
                               onClick={() => handleBreakDownLot(item)}
-                              className="px-1 py-0.5 text-[10px] font-semibold bg-[#fff8e1] hover:bg-[#ffecb3] text-[#8d6e00] border border-[#ffe082] rounded-[2px] cursor-pointer"
+                              className="px-1 py-0.5 text-2xs font-semibold bg-[#fff8e1] hover:bg-[#ffecb3] text-warning border border-[#ffe082] rounded-md cursor-pointer"
                               title="Break down lot into itemized PC/s rows"
                             >
                               Split Lot
@@ -1157,7 +1139,7 @@ export function BoqModule({
                           {canEdit && (
                             <button
                               onClick={() => handleInsertHeaderAbove(item.id)}
-                              className="text-[#6b7280] hover:text-[#b26a00] cursor-pointer"
+                              className="text-ink-muted hover:text-[#b26a00] cursor-pointer"
                               title="Insert section header above this row"
                             >
                               <Heading className="w-3.5 h-3.5" />
@@ -1165,7 +1147,7 @@ export function BoqModule({
                           )}
                           <button
                             onClick={() => removeItem(item.id)}
-                            className="text-[#6b7280] hover:text-[#d5002b] cursor-pointer"
+                            className="text-ink-muted hover:text-danger cursor-pointer"
                             title="Remove row"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -1178,7 +1160,7 @@ export function BoqModule({
               })}
               {displayedItems.length === 0 && (
                 <tr>
-                  <td colSpan={visibleColCount} className="px-3 py-8 text-center text-xs text-[#5c646d]">
+                  <td colSpan={visibleColCount} className="px-3 py-8 text-center text-xs text-ink-muted">
                     No BOQ items yet — type in the Item Master search box or click <span className="font-semibold">Add Material Item</span> above to start your new request.
                   </td>
                 </tr>

@@ -10,7 +10,7 @@ export function ColumnResizer({ onMouseDown }: { onMouseDown: (e: React.MouseEve
       title="Drag to resize column"
       onMouseDown={onMouseDown}
       onClick={(e) => e.stopPropagation()}
-      className="col-resizer absolute top-0 right-0 h-full w-1.5 -mr-[3px] z-10 cursor-col-resize hover:bg-[#0072ed]/50 active:bg-[#0072ed]"
+      className="col-resizer absolute top-0 right-0 h-full w-1.5 -mr-[3px] z-10 cursor-col-resize hover:bg-brand/50 active:bg-brand"
     />
   );
 }

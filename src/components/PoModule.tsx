@@ -4,6 +4,7 @@ import {
   ArrowRight,
   CheckCircle2,
   FileBarChart2,
+  Plus,
   Printer,
   Search,
   XCircle,
@@ -46,7 +47,7 @@ const PO_REG_DEFAULTS: Record<string, number> = {
   files: 75,
   status: 145,
   comments: 190,
-  action: 210,
+  action: 250,
 };
 const PO_REG_KEYS = Object.keys(PO_REG_DEFAULTS);
 
@@ -104,6 +105,7 @@ export function PoModule({
   const [spName, setSpName] = useState('SP-MECH-ALPHA');
   const [attachments, setAttachments] = useState<FileAttachment[]>([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [showEntry, setShowEntry] = useState(Boolean(initialPrNo));
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   const [rejectTargetPo, setRejectTargetPo] = useState<PoRecord | null>(null);
@@ -204,6 +206,7 @@ export function PoModule({
     if (nextPrStatus !== selectedPr.status) onPrStatusChange?.(selectedPr.prNo, nextPrStatus);
     onAddLog('PO', poNo, 'Created PO from PR', `Linked ${selectedPr.prNo} | Ref: ${refDocNo} | IAAS2: ${iaas2RefNo}`);
     setSuccessMsg(`${poNo} created and routed for Approval.`);
+    setShowEntry(false);
     setTimeout(() => setSuccessMsg(null), 3000);
   };
 
@@ -223,54 +226,76 @@ export function PoModule({
   return (
     <div className="space-y-3">
       {errorMsg && (
-        <div className="bg-[#fce8e6] border border-[#f6aea9] text-[#c5221f] px-3 py-1.5 rounded-[2px] text-xs font-medium flex items-center gap-2">
+        <div className="bg-danger-soft border border-danger-line text-danger px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-2">
           <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
           {errorMsg}
         </div>
       )}
       {successMsg && (
-        <div className="bg-[#e6f4ea] border border-[#a8dab5] text-[#137333] px-3 py-1.5 rounded-[2px] text-xs font-medium flex items-center gap-2">
+        <div className="bg-success-soft border border-success-line text-success px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-2">
           <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
           {successMsg}
         </div>
       )}
 
-      <div className="bg-white border border-[#cfd5dc] rounded-[2px]">
-        <div className="px-3 py-2 bg-[#f4f6f8] border-b border-[#cfd5dc] flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-bold uppercase tracking-wide text-[#1f2328]">
-            PO — Purchase Order Entry
+      {/* Page actions: register first, entry form on demand */}
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <button
+          onClick={() => setShowSummary(true)}
+          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-white hover:bg-surface-sunken text-ink border border-line text-xs font-medium rounded-md cursor-pointer"
+        >
+          <FileBarChart2 className="w-3.5 h-3.5 text-ink-muted" /> Summary Report
+        </button>
+        <button
+          onClick={() => setPrintPo(searchablePos[0] || pos[0] || null)}
+          disabled={pos.length === 0}
+          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-white hover:bg-surface-sunken text-ink border border-line text-xs font-medium rounded-md cursor-pointer disabled:opacity-50"
+          title="Print Official PO PDF Report"
+        >
+          <Printer className="w-3.5 h-3.5 text-ink-muted" /> Print PO (PDF)
+        </button>
+        {!showEntry && (
+          <button
+            onClick={() => setShowEntry(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand hover:bg-brand-strong text-white text-xs font-semibold rounded-md cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" /> New purchase order
+          </button>
+        )}
+      </div>
+
+      {showEntry && (
+      <div className="bg-white border border-line rounded-md">
+        <div className="px-3 py-2 bg-surface-sunken border-b border-line flex flex-wrap items-center justify-between gap-2">
+          <span className="text-sm font-semibold text-ink">
+            New purchase order
           </span>
           <div className="flex items-center gap-1.5">
             <button
-              onClick={() => setPrintPo(searchablePos[0] || pos[0] || null)}
-              disabled={pos.length === 0}
-              className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-[#eef0f3] text-[#005ec4] border border-[#b9c0c8] text-xs font-semibold rounded-[2px] cursor-pointer disabled:opacity-50"
-              title="Print Official PO PDF Report"
+              onClick={() => {
+                setShowEntry(false);
+                setErrorMsg(null);
+              }}
+              className="px-2.5 py-1 bg-white hover:bg-surface-sunken text-ink border border-line text-xs font-medium rounded-md cursor-pointer"
             >
-              <Printer className="w-3.5 h-3.5" /> Print PO (PDF)
-            </button>
-            <button
-              onClick={() => setShowSummary(true)}
-              className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-[#eef0f3] text-[#1f2328] border border-[#b9c0c8] text-xs font-semibold rounded-[2px] cursor-pointer"
-            >
-              <FileBarChart2 className="w-3.5 h-3.5" /> Summary Report
+              Cancel
             </button>
             <button
               onClick={handleCreatePo}
-              className="px-3 py-1 bg-[#0072ed] hover:bg-[#005ec4] text-white text-xs font-semibold rounded-[2px] cursor-pointer"
+              className="px-3 py-1 bg-brand hover:bg-brand-strong text-white text-xs font-semibold rounded-md cursor-pointer"
             >
               Generate PO
             </button>
           </div>
         </div>
 
-        <div className="p-3 bg-[#fafbfd] border-b border-[#cfd5dc] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+        <div className="p-3 bg-surface-subtle border-b border-line grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
           <div>
-            <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">Approved PR</label>
+            <label className="block text-2xs font-semibold text-ink-muted mb-0.5">Approved PR</label>
             <select
               value={selectedPrNo}
               onChange={(e) => setSelectedPrNo(e.target.value)}
-              className="w-full h-7 text-xs border border-[#b9c0c8] rounded-[2px] px-2 bg-white"
+              className="w-full h-7 text-xs border border-line rounded-md px-2 bg-white"
             >
               {approvedPrs.map((pr) => (
                 <option key={pr.id} value={pr.prNo}>
@@ -280,27 +305,27 @@ export function PoModule({
             </select>
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">
-              Reference Doc No. {config.refDocNo && <span className="text-[#d5002b]">*</span>}
+            <label className="block text-2xs font-semibold text-ink-muted mb-0.5">
+              Reference Doc No. {config.refDocNo && <span className="text-danger">*</span>}
             </label>
             <input
               value={refDocNo}
               readOnly
-              className="w-full h-7 text-xs border border-[#b9c0c8] rounded-[2px] px-2 bg-[#f1f3f5] text-[#495057] font-mono cursor-not-allowed"
+              className="w-full h-7 text-xs border border-line rounded-md px-2 bg-surface-sunken text-ink-muted font-mono cursor-not-allowed"
             />
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">
-              IAAS2 Reference No. {config.iaas2RefNo && <span className="text-[#d5002b]">*</span>}
+            <label className="block text-2xs font-semibold text-ink-muted mb-0.5">
+              IAAS2 Reference No. {config.iaas2RefNo && <span className="text-danger">*</span>}
             </label>
             <input
               value={iaas2RefNo}
               onChange={(e) => setIaas2RefNo(e.target.value)}
-              className="w-full h-7 text-xs border border-[#b9c0c8] rounded-[2px] px-2 bg-white"
+              className="w-full h-7 text-xs border border-line rounded-md px-2 bg-white"
             />
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">Vendor</label>
+            <label className="block text-2xs font-semibold text-ink-muted mb-0.5">Vendor</label>
             <LiveTypeAhead
               value={vendor}
               onChange={setVendor}
@@ -317,7 +342,7 @@ export function PoModule({
             />
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">SP Name (Addtl Header)</label>
+            <label className="block text-2xs font-semibold text-ink-muted mb-0.5">SP Name (Addtl Header)</label>
             <LiveTypeAhead
               value={spName}
               onChange={setSpName}
@@ -336,23 +361,23 @@ export function PoModule({
         </div>
 
         {selectedPr && (
-          <div className="overflow-x-auto border-b border-[#cfd5dc]">
+          <div className="overflow-x-auto border-b border-line">
             <table
               className="text-left border-collapse text-xs min-w-full"
               style={{ tableLayout: 'fixed', width: lineCols.totalWidth(PO_LINE_KEYS) }}
             >
               <colgroup>{lineCols.colEls(PO_LINE_KEYS)}</colgroup>
               <thead>
-                <tr className="bg-[#eef2f6] border-b border-[#cfd5dc] text-[#2d3339]">
+                <tr className="bg-surface-sunken border-b border-line text-ink">
                   {[
                     ['code', 'Item Code', ''],
                     ['desc', 'Description', ''],
                     ['loc', 'Location', ''],
                     ['qty', 'Qty to Order', 'text-right'],
                     ['uom', 'UOM', ''],
-                    ['price', 'Unit Price (₱)', 'text-right bg-[#f4f8ff] text-[#004a99]'],
+                    ['price', 'Unit Price (₱)', 'text-right bg-brand-soft text-brand-strong'],
                   ].map(([k, lbl, extra]) => (
-                    <th key={k} className={`relative px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] ${extra}`}>
+                    <th key={k} className={`relative px-2.5 py-1.5 font-semibold border-r border-line ${extra}`}>
                       <div className="truncate">{lbl}</div>
                       <ColumnResizer onMouseDown={lineCols.startResize(k)} />
                     </th>
@@ -360,10 +385,10 @@ export function PoModule({
                   <th className="px-2.5 py-1.5 font-semibold text-right">Line Total</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#d5dbe2]">
+              <tbody className="divide-y divide-line">
                 {openLines.length === 0 && (
                   <tr>
-                    <td colSpan={7} className="px-2.5 py-3 text-center text-[#5c646d]">
+                    <td colSpan={7} className="px-2.5 py-3 text-center text-ink-muted">
                       Every line of {selectedPr.prNo} is already on a PO. Nothing left to order.
                     </td>
                   </tr>
@@ -373,18 +398,18 @@ export function PoModule({
                   const missingPrice = uPrice === null || uPrice <= 0;
                   const lineTotal = (uPrice ?? 0) * remainingQty;
                   return (
-                    <tr key={it.id} className={idx % 2 === 1 ? 'bg-[#fafbfd]' : 'bg-white'}>
-                      <td className="px-2.5 py-1.5 font-mono border-r border-[#e5e8ec]">{it.itemCode}</td>
-                      <td className="px-2.5 py-1.5 border-r border-[#e5e8ec]">{it.description}</td>
-                      <td className="px-2.5 py-1.5 text-[#5c646d] border-r border-[#e5e8ec]">{it.assignedLocation}</td>
-                      <td className="px-2.5 py-1.5 text-right font-semibold border-r border-[#e5e8ec]">
+                    <tr key={it.id} className={idx % 2 === 1 ? 'bg-surface-subtle' : 'bg-white'}>
+                      <td className="px-2.5 py-1.5 font-mono border-r border-line-soft">{it.itemCode}</td>
+                      <td className="px-2.5 py-1.5 border-r border-line-soft">{it.description}</td>
+                      <td className="px-2.5 py-1.5 text-ink-muted border-r border-line-soft">{it.assignedLocation}</td>
+                      <td className="px-2.5 py-1.5 text-right font-semibold border-r border-line-soft">
                         {remainingQty}
                         {orderedQty > 0 && (
-                          <div className="text-[10px] font-normal text-[#5c646d]">of {it.requestedQty} ({orderedQty} on PO)</div>
+                          <div className="text-2xs font-normal text-ink-muted">of {it.requestedQty} ({orderedQty} on PO)</div>
                         )}
                       </td>
-                      <td className="px-2.5 py-1.5 border-r border-[#e5e8ec]">{it.uom}</td>
-                      <td className="p-0 excel-cell border-r border-[#e5e8ec] bg-[#f4f8ff]">
+                      <td className="px-2.5 py-1.5 border-r border-line-soft">{it.uom}</td>
+                      <td className="p-0 excel-cell border-r border-line-soft bg-brand-soft">
                         <input
                           type="number"
                           min={0}
@@ -399,25 +424,25 @@ export function PoModule({
                               [it.id]: Math.max(0, Number(e.target.value) || 0),
                             }))
                           }
-                          className={`w-full px-2 py-1 text-right font-mono text-xs font-semibold text-[#004a99] bg-transparent focus:outline-none ${
-                            missingPrice ? 'ring-1 ring-inset ring-[#c34d4d]' : ''
+                          className={`w-full px-2 py-1 text-right font-mono text-xs font-semibold text-brand-strong bg-transparent focus:outline-none ${
+                            missingPrice ? 'ring-1 ring-inset ring-danger' : ''
                           }`}
                         />
                         {missingPrice && (
-                          <div className="px-2 pb-1 text-[9px] text-[#c34d4d] text-right">Price required</div>
+                          <div className="px-2 pb-1 text-2xs text-danger text-right">Price required</div>
                         )}
                         {activeRule && (
-                          <div className="px-2 pb-1 text-[9px] text-[#137333] text-right truncate">
+                          <div className="px-2 pb-1 text-2xs text-success text-right truncate">
                             Eff. {activeRule.effectiveDate}
                           </div>
                         )}
                         {nextFutureRule && (
-                          <div className="px-2 pb-1 text-[9px] text-[#005ec4] text-right truncate">
+                          <div className="px-2 pb-1 text-2xs text-brand-strong text-right truncate">
                             Next: ₱{nextFutureRule.unitPrice.toLocaleString()} ({nextFutureRule.effectiveDate})
                           </div>
                         )}
                       </td>
-                      <td className="px-2.5 py-1.5 text-right font-mono font-semibold text-[#1f2328]">
+                      <td className="px-2.5 py-1.5 text-right font-mono font-semibold text-ink">
                         ₱{lineTotal.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </td>
                     </tr>
@@ -430,8 +455,8 @@ export function PoModule({
 
         <div className="p-3 space-y-2.5">
           {selectedPr && selectedPr.attachments.length > 0 && (
-            <div className="bg-[#f4f8ff] border border-[#b3d1ff] rounded-[2px] px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="text-[#004a99] font-medium">
+            <div className="bg-brand-soft border border-brand-line rounded-md px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="text-brand-strong font-medium">
                 Requestor ({selectedPr.applicant}) attached <strong>{selectedPr.attachments.length}</strong> file(s) on {selectedPr.prNo}.
               </span>
               <AttachmentCellButton
@@ -454,47 +479,48 @@ export function PoModule({
           />
         </div>
       </div>
+      )}
 
       {/* PO Register */}
-      <div className="bg-white border border-[#cfd5dc] rounded-[2px]">
-        <div className="px-3 py-2 bg-[#f4f6f8] border-b border-[#cfd5dc] flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-bold uppercase tracking-wide text-[#1f2328]">
+      <div className="bg-white border border-line rounded-md">
+        <div className="px-3 py-2 bg-surface-sunken border-b border-line flex flex-wrap items-center justify-between gap-2">
+          <span className="text-sm font-semibold text-ink">
             PO Register
           </span>
           <div className="relative w-full sm:w-64">
-            <Search className="w-3 h-3 text-[#6b7280] absolute left-2 top-1/2 -translate-y-1/2" />
+            <Search className="w-3 h-3 text-ink-muted absolute left-2 top-1/2 -translate-y-1/2" />
             <input
               value={prSearch}
               onChange={(e) => setPrSearch(e.target.value)}
               placeholder="Search PO, PR, Ref Doc, IAAS2..."
-              className="w-full h-7 pl-7 pr-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white"
+              className="w-full h-7 pl-7 pr-2 text-xs border border-line rounded-md bg-white"
             />
           </div>
         </div>
 
         {/* Mobile PO Card List */}
-        <div className="md:hidden divide-y divide-[#E2E7ED]/70">
+        <div className="md:hidden divide-y divide-line/70">
           {searchablePos.map((po) => {
             const poTotal = po.items.reduce((s, i) => s + i.poQty * i.unitPrice, 0);
             return (
               <div key={po.id} className="p-4 space-y-2.5 text-xs">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <div className="font-mono text-sm font-semibold text-[#244A73]">
+                    <div className="font-mono text-sm font-semibold text-brand">
                       <TxnLink docNo={po.poNo} />
                     </div>
-                    <div className="text-[11px] text-[#64748B] mt-0.5">
+                    <div className="text-2xs text-ink-muted mt-0.5">
                       PR: <TxnLink docNo={po.prNo} className="font-mono" /> • {po.refDocNo}
                     </div>
                   </div>
                   <StatusBadge status={po.status} />
                 </div>
 
-                <div className="bg-[#F4F6F8] rounded-lg p-2.5 space-y-1 text-[11px]">
-                  <div className="font-semibold text-[#202B38]">{po.vendor}</div>
-                  <div className="flex items-center justify-between text-[#64748B]">
+                <div className="bg-surface-sunken rounded-lg p-2.5 space-y-1 text-2xs">
+                  <div className="font-semibold text-ink">{po.vendor}</div>
+                  <div className="flex items-center justify-between text-ink-muted">
                     <span>{po.items.length} item(s) • {po.iaas2RefNo}</span>
-                    <span className="font-mono font-semibold text-[#202B38]">₱{poTotal.toLocaleString()}</span>
+                    <span className="font-mono font-semibold text-ink">₱{poTotal.toLocaleString()}</span>
                   </div>
                 </div>
 
@@ -502,16 +528,16 @@ export function PoModule({
                   <button
                     type="button"
                     onClick={() => setPrintPo(po)}
-                    className="flex-1 min-w-[100px] h-9 inline-flex items-center justify-center gap-1.5 bg-white hover:bg-[#F4F6F8] text-[#202B38] border border-[#E2E7ED] rounded-lg text-xs font-medium cursor-pointer"
+                    className="flex-1 min-w-[100px] h-9 inline-flex items-center justify-center gap-1.5 bg-white hover:bg-surface-sunken text-ink border border-line rounded-lg text-xs font-medium cursor-pointer"
                   >
-                    <Printer className="w-3.5 h-3.5 text-[#244A73]" /> Print / PDF
+                    <Printer className="w-3.5 h-3.5 text-brand" /> Print / PDF
                   </button>
                   {po.status === 'Pending Approval' && activeRole === 'PO Approver' && (
                     <>
                       <button
                         type="button"
                         onClick={() => onApprovePo(po.id)}
-                        className="h-9 px-3 bg-[#16845B] text-white rounded-lg text-xs font-semibold cursor-pointer"
+                        className="h-9 px-3 bg-success text-white rounded-lg text-xs font-semibold cursor-pointer"
                       >
                         Approve
                       </button>
@@ -522,7 +548,7 @@ export function PoModule({
                           setRejectComment('');
                           setRejectError(null);
                         }}
-                        className="h-9 px-3 bg-[#C34D4D] text-white rounded-lg text-xs font-semibold cursor-pointer"
+                        className="h-9 px-3 bg-danger text-white rounded-lg text-xs font-semibold cursor-pointer"
                       >
                         Reject
                       </button>
@@ -532,7 +558,7 @@ export function PoModule({
                     <button
                       type="button"
                       onClick={() => onNavigateToReceiving(po.poNo)}
-                      className="h-9 px-3 inline-flex items-center justify-center gap-1 bg-[#244A73] text-white rounded-lg text-xs font-semibold cursor-pointer"
+                      className="h-9 px-3 inline-flex items-center justify-center gap-1 bg-brand text-white rounded-lg text-xs font-semibold cursor-pointer"
                     >
                       Receive <ArrowRight className="w-3.5 h-3.5" />
                     </button>
@@ -545,13 +571,13 @@ export function PoModule({
 
         {/* Desktop PO Table */}
         <div className="hidden md:block overflow-x-auto">
-          <table
+          <table data-sticky-actions
             className="text-left border-collapse text-xs min-w-full"
             style={{ tableLayout: 'fixed', width: regCols.totalWidth(PO_REG_KEYS) }}
           >
             <colgroup>{regCols.colEls(PO_REG_KEYS)}</colgroup>
             <thead>
-              <tr className="bg-[#eef2f6] border-b border-[#cfd5dc] text-[#2d3339]">
+              <tr className="bg-surface-sunken border-b border-line text-ink">
                 {[
                   ['poNo', 'PO No.'],
                   ['prNo', 'PR No.'],
@@ -561,7 +587,7 @@ export function PoModule({
                   ['status', 'Status'],
                   ['comments', 'Comments'],
                 ].map(([k, lbl]) => (
-                  <th key={k} className="relative px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">
+                  <th key={k} className="relative px-2.5 py-1.5 font-semibold border-r border-line">
                     <div className="truncate">{lbl}</div>
                     <ColumnResizer onMouseDown={regCols.startResize(k)} />
                   </th>
@@ -569,21 +595,21 @@ export function PoModule({
                 <th className="px-2.5 py-1.5 font-semibold text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#d5dbe2]">
+            <tbody className="divide-y divide-line">
               {searchablePos.map((po, idx) => (
-                <tr key={po.id} className={idx % 2 === 1 ? 'bg-[#fafbfd]' : 'bg-white'}>
-                  <td className="px-2.5 py-1.5 font-mono font-semibold border-r border-[#e5e8ec]">
+                <tr key={po.id} className={idx % 2 === 1 ? 'bg-surface-subtle' : 'bg-white'}>
+                  <td className="px-2.5 py-1.5 font-mono font-semibold border-r border-line-soft">
                     <TxnLink docNo={po.poNo} className="font-semibold" />
                   </td>
-                  <td className="px-2.5 py-1.5 font-mono text-[#005ec4] border-r border-[#e5e8ec]">
+                  <td className="px-2.5 py-1.5 font-mono text-brand-strong border-r border-line-soft">
                     <TxnLink docNo={po.prNo} />
                   </td>
-                  <td className="px-2.5 py-1.5 border-r border-[#e5e8ec]">
+                  <td className="px-2.5 py-1.5 border-r border-line-soft">
                     <div>{po.refDocNo}</div>
-                    <div className="text-[11px] text-[#5c646d] font-mono">{po.iaas2RefNo}</div>
+                    <div className="text-2xs text-ink-muted font-mono">{po.iaas2RefNo}</div>
                   </td>
-                  <td className="px-2.5 py-1.5 border-r border-[#e5e8ec]">{po.vendor}</td>
-                  <td className="px-2.5 py-1.5 border-r border-[#e5e8ec]">
+                  <td className="px-2.5 py-1.5 border-r border-line-soft">{po.vendor}</td>
+                  <td className="px-2.5 py-1.5 border-r border-line-soft">
                     {(() => {
                       const linkedPr = prs.find((p) => p.prNo === po.prNo);
                       const prFiles = linkedPr?.attachments || [];
@@ -604,29 +630,29 @@ export function PoModule({
                       );
                     })()}
                   </td>
-                  <td className="px-2.5 py-1.5 border-r border-[#e5e8ec] space-y-0.5">
+                  <td className="px-2.5 py-1.5 border-r border-line-soft space-y-0.5">
                     <StatusBadge status={po.status} />
-                    <div className={`text-[10px] font-medium ${getPoStageLabel(po.status).colorClass}`}>
+                    <div className={`text-2xs font-medium ${getPoStageLabel(po.status).colorClass}`}>
                       {getPoStageLabel(po.status).label}
                     </div>
                   </td>
-                  <td className="px-2.5 py-1.5 text-[#c5221f] max-w-[180px] truncate border-r border-[#e5e8ec]" title={po.rejectionComments}>
+                  <td className="px-2.5 py-1.5 text-danger max-w-[180px] truncate border-r border-line-soft" title={po.rejectionComments}>
                     {po.rejectionComments || '—'}
                   </td>
                   <td className="px-2.5 py-1.5 text-right space-x-1 whitespace-nowrap">
                     <button
                       onClick={() => setPrintPo(po)}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 bg-white hover:bg-[#eef0f3] text-[#1f2328] border border-[#b9c0c8] rounded-[2px] text-[11px] font-semibold cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 bg-white hover:bg-line-soft text-ink border border-line rounded-md text-2xs font-semibold cursor-pointer"
                       title="Print Official PO Report or Save as PDF"
                     >
-                      <Printer className="w-3 h-3 text-[#0072ed]" /> Print / PDF
+                      <Printer className="w-3 h-3 text-brand" /> Print / PDF
                     </button>
                     {po.status === 'Pending Approval' && (
                       activeRole === 'PO Approver' ? (
                         <>
                           <button
                             onClick={() => onApprovePo(po.id)}
-                            className="px-2 py-0.5 bg-[#137333] hover:bg-[#0f5c29] text-white rounded-[2px] text-[11px] font-semibold cursor-pointer"
+                            className="px-2 py-0.5 bg-success hover:bg-success text-white rounded-md text-2xs font-semibold cursor-pointer"
                           >
                             Approve
                           </button>
@@ -636,13 +662,13 @@ export function PoModule({
                               setRejectComment('');
                               setRejectError(null);
                             }}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#d5002b] hover:bg-[#b00023] text-white rounded-[2px] text-[11px] font-semibold cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 bg-danger hover:bg-[#b00023] text-white rounded-md text-2xs font-semibold cursor-pointer"
                           >
                             <XCircle className="w-3 h-3" /> Reject
                           </button>
                         </>
                       ) : (
-                        <span className="text-[10px] text-[#6b7280] font-medium">
+                        <span className="text-2xs text-ink-muted font-medium">
                           Pending PO Approver
                         </span>
                       )
@@ -651,12 +677,12 @@ export function PoModule({
                       canNavigateToReceiving ? (
                         <button
                           onClick={() => onNavigateToReceiving(po.poNo)}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#0072ed] hover:bg-[#005ec4] text-white rounded-[2px] text-[11px] font-semibold cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 bg-brand hover:bg-brand-strong text-white rounded-md text-2xs font-semibold cursor-pointer"
                         >
                           Receive <ArrowRight className="w-3 h-3" />
                         </button>
                       ) : (
-                        <span className="text-[10px] text-[#137333] font-medium">
+                        <span className="text-2xs text-success font-medium">
                           Ready for Receiving
                         </span>
                       )
@@ -671,33 +697,33 @@ export function PoModule({
 
       {rejectTargetPo && (
         <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
-          <div className="bg-white rounded-[2px] shadow-xl border border-[#8d96a0] w-full max-w-md overflow-hidden">
-            <div className="px-4 py-2.5 bg-[#23262b] text-white text-xs font-bold uppercase tracking-wide">
+          <div className="bg-white rounded-md shadow-xl border border-ink-subtle w-full max-w-md overflow-hidden">
+            <div className="px-4 py-2.5 bg-ink text-white text-xs font-bold uppercase tracking-wide">
               REJECT {rejectTargetPo.poNo} — Return to Applicant ({rejectTargetPo.applicant})
             </div>
             <div className="p-4 space-y-3">
               <div>
-                <label className="block text-xs font-semibold text-[#2d3339] mb-1">
-                  Rejection Comments <span className="text-[#d5002b]">* Required</span>
+                <label className="block text-xs font-semibold text-ink mb-1">
+                  Rejection Comments <span className="text-danger">* Required</span>
                 </label>
                 <textarea
                   rows={3}
                   value={rejectComment}
                   onChange={(e) => setRejectComment(e.target.value)}
-                  className="w-full text-xs border border-[#b9c0c8] rounded-[2px] p-2 focus:outline-none focus:border-[#d5002b]"
+                  className="w-full text-xs border border-line rounded-md p-2 focus:outline-none focus:border-danger"
                 />
-                {rejectError && <p className="text-xs text-[#d5002b] mt-1 font-medium">{rejectError}</p>}
+                {rejectError && <p className="text-xs text-danger mt-1 font-medium">{rejectError}</p>}
               </div>
               <div className="flex justify-end gap-1.5">
                 <button
                   onClick={() => setRejectTargetPo(null)}
-                  className="px-3 py-1 text-xs font-semibold text-[#1f2328] bg-white border border-[#b9c0c8] hover:bg-[#eef0f3] rounded-[2px] cursor-pointer"
+                  className="px-3 py-1 text-xs font-semibold text-ink bg-white border border-line hover:bg-line-soft rounded-md cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={confirmReject}
-                  className="px-3 py-1 text-xs font-semibold text-white bg-[#d5002b] hover:bg-[#b00023] rounded-[2px] cursor-pointer"
+                  className="px-3 py-1 text-xs font-semibold text-white bg-danger hover:bg-[#b00023] rounded-md cursor-pointer"
                 >
                   Confirm Reject
                 </button>

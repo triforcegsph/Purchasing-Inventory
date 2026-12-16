@@ -518,15 +518,15 @@ export function MasterDataModule({
   return (
     <div className="space-y-3">
       {/* Header Bar */}
-      <div className="bg-white border border-[#cfd5dc] rounded-[2px] p-3 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e5e8ec] pb-2">
+      <div className="bg-white border border-line rounded-md p-3 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-soft pb-2">
           <div className="flex items-center gap-2">
-            <Database className="w-4 h-4 text-[#0072ed]" />
-            <span className="text-xs font-bold uppercase tracking-wide text-[#1f2328]">
-              MDR — Master Data Repository
+            <Database className="w-4 h-4 text-brand" />
+            <span className="text-sm font-semibold text-ink">
+              Master data overview
             </span>
             {!canEdit && (
-              <span className="px-1.5 py-0.5 text-[10px] font-semibold bg-[#f5f7f9] text-[#5c646d] border border-[#cfd5dc] rounded-[2px]">
+              <span className="px-1.5 py-0.5 text-2xs font-semibold bg-surface-sunken text-ink-muted border border-line rounded-md">
                 Read-Only
               </span>
             )}
@@ -542,14 +542,14 @@ export function MasterDataModule({
                   exportConfig.rows
                 )
               }
-              className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#137333] hover:bg-[#0f5c29] text-white text-[11px] font-semibold rounded-[2px] cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 bg-success hover:bg-success text-white text-2xs font-semibold rounded-md cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" /> Excel
             </button>
             <button
               type="button"
               onClick={() => setShowSummary(true)}
-              className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-[#eef0f3] text-[#1f2328] border border-[#b9c0c8] text-[11px] font-semibold rounded-[2px] cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-line-soft text-ink border border-line text-2xs font-semibold rounded-md cursor-pointer"
             >
               <FileBarChart2 className="w-3.5 h-3.5" /> Summary / PDF
             </button>
@@ -558,27 +558,27 @@ export function MasterDataModule({
 
         {/* KPI Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-          <div className="border border-[#e5e8ec] bg-[#fafbfc] rounded-[2px] px-3 py-2">
-            <div className="text-[10px] font-semibold uppercase text-[#5c646d]">Item Master SKUs</div>
-            <div className="text-lg font-bold text-[#1f2328]">{stock.length}</div>
-            <div className="text-[10px] text-[#5c646d]">Across {warehouses.length} locations</div>
+          <div className="border border-line-soft bg-[#fafbfc] rounded-md px-3 py-2">
+            <div className="text-2xs font-semibold uppercase text-ink-muted">Stocked SKUs</div>
+            <div className="text-lg font-bold text-ink">{stock.length}</div>
+            <div className="text-2xs text-ink-muted">Across {warehouses.length} locations</div>
           </div>
-          <div className="border border-[#e5e8ec] bg-[#fafbfc] rounded-[2px] px-3 py-2">
-            <div className="text-[10px] font-semibold uppercase text-[#5c646d]">Suppliers / Vendors</div>
-            <div className="text-lg font-bold text-[#0072ed]">{activeVendorsCount}</div>
-            <div className="text-[10px] text-[#5c646d]">{vendors.length} total registered</div>
+          <div className="border border-line-soft bg-[#fafbfc] rounded-md px-3 py-2">
+            <div className="text-2xs font-semibold uppercase text-ink-muted">Suppliers / Vendors</div>
+            <div className="text-lg font-bold text-brand">{activeVendorsCount}</div>
+            <div className="text-2xs text-ink-muted">{vendors.length} total registered</div>
           </div>
-          <div className="border border-[#e5e8ec] bg-[#fafbfc] rounded-[2px] px-3 py-2">
-            <div className="text-[10px] font-semibold uppercase text-[#5c646d]">Active Warehouses</div>
-            <div className="text-lg font-bold text-[#137333]">{activeWarehousesCount}</div>
-            <div className="text-[10px] text-[#5c646d]">Site stores &amp; yards</div>
+          <div className="border border-line-soft bg-[#fafbfc] rounded-md px-3 py-2">
+            <div className="text-2xs font-semibold uppercase text-ink-muted">Active Warehouses</div>
+            <div className="text-lg font-bold text-success">{activeWarehousesCount}</div>
+            <div className="text-2xs text-ink-muted">Site stores &amp; yards</div>
           </div>
-          <div className="border border-[#e5e8ec] bg-[#fafbfc] rounded-[2px] px-3 py-2">
-            <div className="text-[10px] font-semibold uppercase text-[#5c646d]">Projects &amp; UOMs</div>
-            <div className="text-lg font-bold text-[#1f2328]">
+          <div className="border border-line-soft bg-[#fafbfc] rounded-md px-3 py-2">
+            <div className="text-2xs font-semibold uppercase text-ink-muted">Projects &amp; UOMs</div>
+            <div className="text-lg font-bold text-ink">
               {projects.length} / {activeUomsCount}
             </div>
-            <div className="text-[10px] text-[#5c646d]">Cost centers &amp; units</div>
+            <div className="text-2xs text-ink-muted">Cost centers &amp; units</div>
           </div>
         </div>
 
@@ -587,7 +587,7 @@ export function MasterDataModule({
           <div className="flex flex-wrap gap-1">
             {(
               [
-                { id: 'items', label: `Item Master (${stock.length})`, icon: Package },
+                { id: 'items', label: `Stock by Location (${stock.length})`, icon: Package },
                 { id: 'vendors', label: `Suppliers (${vendors.length})`, icon: Building2 },
                 { id: 'warehouses', label: `Warehouses (${warehouses.length})`, icon: Warehouse },
                 { id: 'pricing', label: `Future Pricing (${futurePrices.length})`, icon: CalendarClock },
@@ -601,10 +601,10 @@ export function MasterDataModule({
                   key={t.id}
                   type="button"
                   onClick={() => setActiveTab(t.id)}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold rounded-[2px] border cursor-pointer transition-colors ${
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-2xs font-semibold rounded-md border cursor-pointer transition-colors ${
                     active
-                      ? 'bg-[#0072ed] text-white border-[#0072ed]'
-                      : 'bg-white text-[#1f2328] border-[#cfd5dc] hover:bg-[#f5f7f9]'
+                      ? 'bg-brand text-white border-brand'
+                      : 'bg-white text-ink border-line hover:bg-surface-sunken'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -622,14 +622,14 @@ export function MasterDataModule({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={`Search ${activeTab}...`}
-                className="w-full h-7 pl-8 pr-2 text-xs border border-[#b9c0c8] rounded-[2px] focus:outline-none focus:border-[#0072ed]"
+                className="w-full h-7 pl-8 pr-2 text-xs border border-line rounded-md focus:outline-none focus:border-brand"
               />
             </div>
           )}
         </div>
 
         {feedback && (
-          <div className="px-3 py-1.5 bg-[#e6f4ea] border border-[#137333]/30 text-[#137333] text-xs font-medium rounded-[2px]">
+          <div className="px-3 py-1.5 bg-success-soft border border-success/30 text-success text-xs font-medium rounded-md">
             {feedback}
           </div>
         )}
@@ -637,14 +637,14 @@ export function MasterDataModule({
 
       {/* TAB 1: ITEM MASTER */}
       {activeTab === 'items' && (
-        <div className="bg-white border border-[#cfd5dc] rounded-[2px] p-3 space-y-3">
+        <div className="bg-white border border-line rounded-md p-3 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-semibold text-[#5c646d]">Location:</span>
+              <span className="text-2xs font-semibold text-ink-muted">Location:</span>
               <select
                 value={locationFilter}
                 onChange={(e) => setLocationFilter(e.target.value)}
-                className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white"
+                className="h-7 px-2 text-xs border border-line rounded-md bg-white"
               >
                 <option value="ALL">All Locations ({stock.length})</option>
                 {Array.from(new Set(stock.map((s) => s.assignedLocation))).map((loc) => (
@@ -658,9 +658,9 @@ export function MasterDataModule({
               <button
                 type="button"
                 onClick={() => setShowAddItem((v) => !v)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#0072ed] hover:bg-[#005ec4] text-white text-[11px] font-semibold rounded-[2px] cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 bg-brand hover:bg-brand-strong text-white text-2xs font-semibold rounded-md cursor-pointer"
               >
-                <Plus className="w-3.5 h-3.5" /> New Item Master
+                <Plus className="w-3.5 h-3.5" /> Add Stock Item
               </button>
             )}
           </div>
@@ -668,26 +668,26 @@ export function MasterDataModule({
           {showAddItem && canEdit && (
             <form
               onSubmit={handleAddItem}
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2 p-2.5 bg-[#f5f7f9] border border-[#cfd5dc] rounded-[2px]"
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2 p-2.5 bg-surface-sunken border border-line rounded-md"
             >
               <input
                 required
                 placeholder="Item Code (e.g. MAT-VAL-050)"
                 value={newItemCode}
                 onChange={(e) => setNewItemCode(e.target.value)}
-                className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white"
+                className="h-7 px-2 text-xs border border-line rounded-md bg-white"
               />
               <input
                 required
                 placeholder="Description"
                 value={newItemDesc}
                 onChange={(e) => setNewItemDesc(e.target.value)}
-                className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white lg:col-span-2"
+                className="h-7 px-2 text-xs border border-line rounded-md bg-white lg:col-span-2"
               />
               <select
                 value={newItemUom}
                 onChange={(e) => setNewItemUom(e.target.value)}
-                className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white"
+                className="h-7 px-2 text-xs border border-line rounded-md bg-white"
               >
                 {uoms
                   .filter((u) => u.status === 'Active')
@@ -700,7 +700,7 @@ export function MasterDataModule({
               <select
                 value={newItemLocation}
                 onChange={(e) => setNewItemLocation(e.target.value)}
-                className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white"
+                className="h-7 px-2 text-xs border border-line rounded-md bg-white"
               >
                 {warehouses
                   .filter((w) => w.status === 'Active')
@@ -717,17 +717,17 @@ export function MasterDataModule({
                   placeholder="Reorder"
                   value={newItemReorder}
                   onChange={(e) => setNewItemReorder(e.target.value)}
-                  className="w-20 h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white"
+                  className="w-20 h-7 px-2 text-xs border border-line rounded-md bg-white"
                 />
                 <input
                   placeholder="System Tag"
                   value={newItemSysTag}
                   onChange={(e) => setNewItemSysTag(e.target.value)}
-                  className="flex-1 min-w-0 h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white"
+                  className="flex-1 min-w-0 h-7 px-2 text-xs border border-line rounded-md bg-white"
                 />
                 <button
                   type="submit"
-                  className="px-2.5 h-7 bg-[#137333] text-white text-xs font-semibold rounded-[2px] cursor-pointer"
+                  className="px-2.5 h-7 bg-success text-white text-xs font-semibold rounded-md cursor-pointer"
                 >
                   Save
                 </button>
@@ -735,14 +735,14 @@ export function MasterDataModule({
             </form>
           )}
 
-          <div className="overflow-x-auto border border-[#e5e8ec] rounded-[2px]">
+          <div className="overflow-x-auto border border-line-soft rounded-md">
             <table
               className="text-left border-collapse min-w-full"
               style={{ tableLayout: 'fixed', width: itemCols.totalWidth(MDR_ITEM_KEYS) }}
             >
               <colgroup>{itemCols.colEls(MDR_ITEM_KEYS)}</colgroup>
               <thead>
-                <tr className="bg-[#f5f7f9] border-b border-[#cfd5dc] text-[10px] uppercase text-[#5c646d]">
+                <tr className="bg-surface-sunken border-b border-line text-2xs uppercase text-ink-muted">
                   {[
                     ['code', 'Item Code', ''],
                     ['desc', 'Description', ''],
@@ -752,7 +752,7 @@ export function MasterDataModule({
                     ['avail', 'Available', 'text-right'],
                     ['res', 'Reserved', 'text-right'],
                   ].map(([k, lbl, extra]) => (
-                    <th key={k} className={`relative px-2.5 py-2 font-semibold border-r border-[#e5e8ec] ${extra}`}>
+                    <th key={k} className={`relative px-2.5 py-2 font-semibold border-r border-line-soft ${extra}`}>
                       <div className="truncate">{lbl}</div>
                       <ColumnResizer onMouseDown={itemCols.startResize(k)} />
                     </th>
@@ -760,16 +760,16 @@ export function MasterDataModule({
                   <th className="px-2.5 py-2 font-semibold text-right">Reorder Point</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#e5e8ec] text-xs">
+              <tbody className="divide-y divide-line-soft text-xs">
                 {filteredItems.map((item) => (
-                  <tr key={item.id} className="hover:bg-[#f8fafc]">
-                    <td className="px-2.5 py-2 font-mono font-semibold text-[#0072ed]">{item.itemCode}</td>
-                    <td className="px-2.5 py-2 text-[#1f2328]">{item.description}</td>
-                    <td className="px-2.5 py-2 text-[#5c646d]">{item.uom}</td>
-                    <td className="px-2.5 py-2 font-mono text-[11px] text-[#5c646d]">{item.systemTag}</td>
-                    <td className="px-2.5 py-2 text-[#1f2328]">{item.assignedLocation}</td>
+                  <tr key={item.id} className="hover:bg-surface-subtle">
+                    <td className="px-2.5 py-2 font-mono font-semibold text-brand">{item.itemCode}</td>
+                    <td className="px-2.5 py-2 text-ink">{item.description}</td>
+                    <td className="px-2.5 py-2 text-ink-muted">{item.uom}</td>
+                    <td className="px-2.5 py-2 font-mono text-2xs text-ink-muted">{item.systemTag}</td>
+                    <td className="px-2.5 py-2 text-ink">{item.assignedLocation}</td>
                     <td className="px-2.5 py-2 text-right font-semibold">{item.availableStock}</td>
-                    <td className="px-2.5 py-2 text-right text-[#5c646d]">{item.reservedStock}</td>
+                    <td className="px-2.5 py-2 text-right text-ink-muted">{item.reservedStock}</td>
                     <td className="px-2.5 py-2 text-right">
                       {canEdit ? (
                         <input
@@ -777,7 +777,7 @@ export function MasterDataModule({
                           min={0}
                           value={item.reorderPoint ?? 0}
                           onChange={(e) => handleUpdateItemReorder(item.id, Number(e.target.value))}
-                          className="w-16 h-6 px-1.5 text-right text-xs border border-[#cfd5dc] rounded-[2px]"
+                          className="w-16 h-6 px-1.5 text-right text-xs border border-line rounded-md"
                         />
                       ) : (
                         <span>{item.reorderPoint ?? 0}</span>
@@ -787,7 +787,7 @@ export function MasterDataModule({
                 ))}
                 {filteredItems.length === 0 && (
                   <tr>
-                    <td colSpan={8} className="px-3 py-6 text-center text-xs text-[#5c646d]">
+                    <td colSpan={8} className="px-3 py-6 text-center text-xs text-ink-muted">
                       No item master records match the current filter.
                     </td>
                   </tr>
@@ -800,7 +800,7 @@ export function MasterDataModule({
 
       {/* TAB 2: SUPPLIERS / VENDORS */}
       {activeTab === 'vendors' && (
-        <div className="bg-white border border-[#cfd5dc] rounded-[2px] p-3 space-y-3">
+        <div className="bg-white border border-line rounded-md p-3 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap gap-1">
               {(['ALL', 'Active', 'On Hold', 'Blacklisted'] as const).map((st) => (
@@ -808,10 +808,10 @@ export function MasterDataModule({
                   key={st}
                   type="button"
                   onClick={() => setVendorStatusFilter(st)}
-                  className={`px-2 py-1 text-[11px] font-semibold rounded-[2px] border cursor-pointer ${
+                  className={`px-2 py-1 text-2xs font-semibold rounded-md border cursor-pointer ${
                     vendorStatusFilter === st
-                      ? 'bg-[#1f2328] text-white border-[#1f2328]'
-                      : 'bg-white text-[#5c646d] border-[#cfd5dc] hover:bg-[#f5f7f9]'
+                      ? 'bg-ink text-white border-ink'
+                      : 'bg-white text-ink-muted border-line hover:bg-surface-sunken'
                   }`}
                 >
                   {st}
@@ -822,7 +822,7 @@ export function MasterDataModule({
               <button
                 type="button"
                 onClick={() => setShowAddVendor((v) => !v)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#0072ed] hover:bg-[#005ec4] text-white text-[11px] font-semibold rounded-[2px] cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 bg-brand hover:bg-brand-strong text-white text-2xs font-semibold rounded-md cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" /> Register Supplier
               </button>
@@ -832,57 +832,57 @@ export function MasterDataModule({
           {showAddVendor && canEdit && (
             <form
               onSubmit={handleAddVendor}
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 p-2.5 bg-[#f5f7f9] border border-[#cfd5dc] rounded-[2px]"
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 p-2.5 bg-surface-sunken border border-line rounded-md"
             >
               <input
                 placeholder="Vendor Code (auto if blank)"
                 value={newVendorCode}
                 onChange={(e) => setNewVendorCode(e.target.value)}
-                className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white"
+                className="h-7 px-2 text-xs border border-line rounded-md bg-white"
               />
               <input
                 required
                 placeholder="Supplier Name *"
                 value={newVendorName}
                 onChange={(e) => setNewVendorName(e.target.value)}
-                className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white"
+                className="h-7 px-2 text-xs border border-line rounded-md bg-white"
               />
               <input
                 placeholder="TIN / Tax ID"
                 value={newVendorTin}
                 onChange={(e) => setNewVendorTin(e.target.value)}
-                className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white"
+                className="h-7 px-2 text-xs border border-line rounded-md bg-white"
               />
               <input
                 placeholder="Category"
                 value={newVendorCategory}
                 onChange={(e) => setNewVendorCategory(e.target.value)}
-                className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white"
+                className="h-7 px-2 text-xs border border-line rounded-md bg-white"
               />
               <input
                 placeholder="Contact Person"
                 value={newVendorContact}
                 onChange={(e) => setNewVendorContact(e.target.value)}
-                className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white"
+                className="h-7 px-2 text-xs border border-line rounded-md bg-white"
               />
               <input
                 type="email"
                 placeholder="Email"
                 value={newVendorEmail}
                 onChange={(e) => setNewVendorEmail(e.target.value)}
-                className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white"
+                className="h-7 px-2 text-xs border border-line rounded-md bg-white"
               />
               <input
                 placeholder="Phone"
                 value={newVendorPhone}
                 onChange={(e) => setNewVendorPhone(e.target.value)}
-                className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white"
+                className="h-7 px-2 text-xs border border-line rounded-md bg-white"
               />
               <div className="flex gap-1.5">
                 <select
                   value={newVendorTerms}
                   onChange={(e) => setNewVendorTerms(e.target.value as VendorRecord['paymentTerms'])}
-                  className="flex-1 h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white"
+                  className="flex-1 h-7 px-2 text-xs border border-line rounded-md bg-white"
                 >
                   <option value="COD">COD</option>
                   <option value="Net 15">Net 15</option>
@@ -892,7 +892,7 @@ export function MasterDataModule({
                 </select>
                 <button
                   type="submit"
-                  className="px-3 h-7 bg-[#137333] text-white text-xs font-semibold rounded-[2px] cursor-pointer"
+                  className="px-3 h-7 bg-success text-white text-xs font-semibold rounded-md cursor-pointer"
                 >
                   Save
                 </button>
@@ -900,14 +900,14 @@ export function MasterDataModule({
             </form>
           )}
 
-          <div className="overflow-x-auto border border-[#e5e8ec] rounded-[2px]">
+          <div className="overflow-x-auto border border-line-soft rounded-md">
             <table
               className="text-left border-collapse min-w-full"
               style={{ tableLayout: 'fixed', width: vndCols.totalWidth(MDR_VND_KEYS) }}
             >
               <colgroup>{vndCols.colEls(MDR_VND_KEYS)}</colgroup>
               <thead>
-                <tr className="bg-[#f5f7f9] border-b border-[#cfd5dc] text-[10px] uppercase text-[#5c646d]">
+                <tr className="bg-surface-sunken border-b border-line text-2xs uppercase text-ink-muted">
                   {[
                     ['code', 'Code'],
                     ['name', 'Supplier Name'],
@@ -916,7 +916,7 @@ export function MasterDataModule({
                     ['contact', 'Contact'],
                     ['terms', 'Terms'],
                   ].map(([k, lbl]) => (
-                    <th key={k} className="relative px-2.5 py-2 font-semibold border-r border-[#e5e8ec]">
+                    <th key={k} className="relative px-2.5 py-2 font-semibold border-r border-line-soft">
                       <div className="truncate">{lbl}</div>
                       <ColumnResizer onMouseDown={vndCols.startResize(k)} />
                     </th>
@@ -924,20 +924,20 @@ export function MasterDataModule({
                   <th className="px-2.5 py-2 font-semibold">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#e5e8ec] text-xs">
+              <tbody className="divide-y divide-line-soft text-xs">
                 {filteredVendors.map((v) => (
-                  <tr key={v.id} className="hover:bg-[#f8fafc]">
-                    <td className="px-2.5 py-2 font-mono font-semibold text-[#0072ed]">{v.vendorCode}</td>
-                    <td className="px-2.5 py-2 font-semibold text-[#1f2328]">{v.name}</td>
-                    <td className="px-2.5 py-2 font-mono text-[11px] text-[#5c646d]">{v.tin}</td>
-                    <td className="px-2.5 py-2 text-[#1f2328]">{v.category}</td>
+                  <tr key={v.id} className="hover:bg-surface-subtle">
+                    <td className="px-2.5 py-2 font-mono font-semibold text-brand">{v.vendorCode}</td>
+                    <td className="px-2.5 py-2 font-semibold text-ink">{v.name}</td>
+                    <td className="px-2.5 py-2 font-mono text-2xs text-ink-muted">{v.tin}</td>
+                    <td className="px-2.5 py-2 text-ink">{v.category}</td>
                     <td className="px-2.5 py-2">
-                      <div className="text-[#1f2328]">{v.contactPerson}</div>
-                      <div className="text-[10px] text-[#5c646d]">
+                      <div className="text-ink">{v.contactPerson}</div>
+                      <div className="text-2xs text-ink-muted">
                         {v.email} · {v.phone}
                       </div>
                     </td>
-                    <td className="px-2.5 py-2 text-[#1f2328]">{v.paymentTerms}</td>
+                    <td className="px-2.5 py-2 text-ink">{v.paymentTerms}</td>
                     <td className="px-2.5 py-2">
                       {canEdit ? (
                         <select
@@ -945,12 +945,12 @@ export function MasterDataModule({
                           onChange={(e) =>
                             handleChangeVendorStatus(v.id, e.target.value as VendorRecord['status'])
                           }
-                          className={`h-6 px-1.5 text-[11px] font-semibold rounded-[2px] border ${
+                          className={`h-6 px-1.5 text-2xs font-semibold rounded-md border ${
                             v.status === 'Active'
-                              ? 'bg-[#e6f4ea] text-[#137333] border-[#137333]/30'
+                              ? 'bg-success-soft text-success border-success/30'
                               : v.status === 'On Hold'
-                              ? 'bg-[#fef7e0] text-[#b06000] border-[#b06000]/30'
-                              : 'bg-[#fce8e6] text-[#c5221f] border-[#c5221f]/30'
+                              ? 'bg-[#fef7e0] text-warning border-warning/30'
+                              : 'bg-danger-soft text-danger border-danger/30'
                           }`}
                         >
                           <option value="Active">Active</option>
@@ -971,16 +971,16 @@ export function MasterDataModule({
 
       {/* TAB 3: WAREHOUSES & LOCATIONS */}
       {activeTab === 'warehouses' && (
-        <div className="bg-white border border-[#cfd5dc] rounded-[2px] p-3 space-y-3">
+        <div className="bg-white border border-line rounded-md p-3 space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-[#5c646d]">
+            <span className="text-xs font-semibold text-ink-muted">
               Central directory of warehouses, laydown yards, and project sub-stores.
             </span>
             {canEdit && (
               <button
                 type="button"
                 onClick={() => setShowAddWarehouse((v) => !v)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#0072ed] hover:bg-[#005ec4] text-white text-[11px] font-semibold rounded-[2px] cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 bg-brand hover:bg-brand-strong text-white text-2xs font-semibold rounded-md cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" /> Add Warehouse
               </button>
@@ -990,26 +990,26 @@ export function MasterDataModule({
           {showAddWarehouse && canEdit && (
             <form
               onSubmit={handleAddWarehouse}
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2 p-2.5 bg-[#f5f7f9] border border-[#cfd5dc] rounded-[2px]"
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2 p-2.5 bg-surface-sunken border border-line rounded-md"
             >
               <input
                 required
                 placeholder="Code (e.g. WH-ZONE-B)"
                 value={newWhCode}
                 onChange={(e) => setNewWhCode(e.target.value)}
-                className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white"
+                className="h-7 px-2 text-xs border border-line rounded-md bg-white"
               />
               <input
                 required
                 placeholder="Location Name *"
                 value={newWhName}
                 onChange={(e) => setNewWhName(e.target.value)}
-                className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white"
+                className="h-7 px-2 text-xs border border-line rounded-md bg-white"
               />
               <select
                 value={newWhType}
                 onChange={(e) => setNewWhType(e.target.value as WarehouseRecord['type'])}
-                className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white"
+                className="h-7 px-2 text-xs border border-line rounded-md bg-white"
               >
                 <option value="Main Warehouse">Main Warehouse</option>
                 <option value="Site Laydown">Site Laydown</option>
@@ -1019,7 +1019,7 @@ export function MasterDataModule({
               <select
                 value={newWhProject}
                 onChange={(e) => setNewWhProject(e.target.value)}
-                className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white"
+                className="h-7 px-2 text-xs border border-line rounded-md bg-white"
               >
                 {projects.map((p) => (
                   <option key={p.code} value={p.code}>
@@ -1031,18 +1031,18 @@ export function MasterDataModule({
                 placeholder="Custodian / Manager"
                 value={newWhManager}
                 onChange={(e) => setNewWhManager(e.target.value)}
-                className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white"
+                className="h-7 px-2 text-xs border border-line rounded-md bg-white"
               />
               <div className="flex gap-1.5">
                 <input
                   placeholder="Capacity / Notes"
                   value={newWhNote}
                   onChange={(e) => setNewWhNote(e.target.value)}
-                  className="flex-1 min-w-0 h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white"
+                  className="flex-1 min-w-0 h-7 px-2 text-xs border border-line rounded-md bg-white"
                 />
                 <button
                   type="submit"
-                  className="px-2.5 h-7 bg-[#137333] text-white text-xs font-semibold rounded-[2px] cursor-pointer"
+                  className="px-2.5 h-7 bg-success text-white text-xs font-semibold rounded-md cursor-pointer"
                 >
                   Save
                 </button>
@@ -1050,14 +1050,14 @@ export function MasterDataModule({
             </form>
           )}
 
-          <div className="overflow-x-auto border border-[#e5e8ec] rounded-[2px]">
+          <div className="overflow-x-auto border border-line-soft rounded-md">
             <table
               className="text-left border-collapse min-w-full"
               style={{ tableLayout: 'fixed', width: whCols.totalWidth(MDR_WH_KEYS) }}
             >
               <colgroup>{whCols.colEls(MDR_WH_KEYS)}</colgroup>
               <thead>
-                <tr className="bg-[#f5f7f9] border-b border-[#cfd5dc] text-[10px] uppercase text-[#5c646d]">
+                <tr className="bg-surface-sunken border-b border-line text-2xs uppercase text-ink-muted">
                   {[
                     ['code', 'Code', ''],
                     ['name', 'Warehouse / Location', ''],
@@ -1067,7 +1067,7 @@ export function MasterDataModule({
                     ['skus', 'SKUs', 'text-right'],
                     ['units', 'Total Units', 'text-right'],
                   ].map(([k, lbl, extra]) => (
-                    <th key={k} className={`relative px-2.5 py-2 font-semibold border-r border-[#e5e8ec] ${extra}`}>
+                    <th key={k} className={`relative px-2.5 py-2 font-semibold border-r border-line-soft ${extra}`}>
                       <div className="truncate">{lbl}</div>
                       <ColumnResizer onMouseDown={whCols.startResize(k)} />
                     </th>
@@ -1075,20 +1075,20 @@ export function MasterDataModule({
                   <th className="px-2.5 py-2 font-semibold">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#e5e8ec] text-xs">
+              <tbody className="divide-y divide-line-soft text-xs">
                 {filteredWarehouses.map((w) => {
                   const matched = stock.filter((s) => s.assignedLocation === w.name);
                   const totalUnits = matched.reduce((sum, s) => sum + s.availableStock, 0);
                   return (
-                    <tr key={w.id} className="hover:bg-[#f8fafc]">
-                      <td className="px-2.5 py-2 font-mono font-semibold text-[#0072ed]">{w.code}</td>
+                    <tr key={w.id} className="hover:bg-surface-subtle">
+                      <td className="px-2.5 py-2 font-mono font-semibold text-brand">{w.code}</td>
                       <td className="px-2.5 py-2">
-                        <div className="font-semibold text-[#1f2328]">{w.name}</div>
-                        {w.capacityNote && <div className="text-[10px] text-[#5c646d]">{w.capacityNote}</div>}
+                        <div className="font-semibold text-ink">{w.name}</div>
+                        {w.capacityNote && <div className="text-2xs text-ink-muted">{w.capacityNote}</div>}
                       </td>
-                      <td className="px-2.5 py-2 text-[#5c646d]">{w.type}</td>
-                      <td className="px-2.5 py-2 font-mono text-[11px]">{w.projectCode || '—'}</td>
-                      <td className="px-2.5 py-2 text-[#1f2328]">{w.manager}</td>
+                      <td className="px-2.5 py-2 text-ink-muted">{w.type}</td>
+                      <td className="px-2.5 py-2 font-mono text-2xs">{w.projectCode || '—'}</td>
+                      <td className="px-2.5 py-2 text-ink">{w.manager}</td>
                       <td className="px-2.5 py-2 text-right font-semibold">{matched.length}</td>
                       <td className="px-2.5 py-2 text-right font-semibold">{totalUnits}</td>
                       <td className="px-2.5 py-2">
@@ -1096,10 +1096,10 @@ export function MasterDataModule({
                           type="button"
                           disabled={!canEdit}
                           onClick={() => handleToggleWarehouseStatus(w.id)}
-                          className={`px-2 py-0.5 text-[11px] font-semibold rounded-[2px] border ${
+                          className={`px-2 py-0.5 text-2xs font-semibold rounded-md border ${
                             w.status === 'Active'
-                              ? 'bg-[#e6f4ea] text-[#137333] border-[#137333]/30'
-                              : 'bg-[#f5f7f9] text-[#5c646d] border-[#cfd5dc]'
+                              ? 'bg-success-soft text-success border-success/30'
+                              : 'bg-surface-sunken text-ink-muted border-line'
                           } ${canEdit ? 'cursor-pointer' : 'cursor-default'}`}
                         >
                           {w.status}
@@ -1118,10 +1118,10 @@ export function MasterDataModule({
       {activeTab === 'projects' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
           {/* Projects & Cost Centers */}
-          <div className="bg-white border border-[#cfd5dc] rounded-[2px] p-3 space-y-3">
-            <div className="flex items-center gap-2 border-b border-[#e5e8ec] pb-2">
-              <FolderKanban className="w-4 h-4 text-[#0072ed]" />
-              <span className="text-xs font-bold uppercase text-[#1f2328]">Projects &amp; Cost Centers</span>
+          <div className="bg-white border border-line rounded-md p-3 space-y-3">
+            <div className="flex items-center gap-2 border-b border-line-soft pb-2">
+              <FolderKanban className="w-4 h-4 text-brand" />
+              <span className="text-xs font-bold uppercase text-ink">Projects &amp; Cost Centers</span>
             </div>
             {canEdit && (
               <form onSubmit={handleAddProject} className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
@@ -1130,52 +1130,52 @@ export function MasterDataModule({
                   placeholder="Code *"
                   value={newProjCode}
                   onChange={(e) => setNewProjCode(e.target.value)}
-                  className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px]"
+                  className="h-7 px-2 text-xs border border-line rounded-md"
                 />
                 <input
                   required
                   placeholder="Project Name *"
                   value={newProjName}
                   onChange={(e) => setNewProjName(e.target.value)}
-                  className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px]"
+                  className="h-7 px-2 text-xs border border-line rounded-md"
                 />
                 <input
                   placeholder="Job No."
                   value={newProjJobNo}
                   onChange={(e) => setNewProjJobNo(e.target.value)}
-                  className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px]"
+                  className="h-7 px-2 text-xs border border-line rounded-md"
                 />
                 <input
                   placeholder="Cost Center"
                   value={newProjCostCenter}
                   onChange={(e) => setNewProjCostCenter(e.target.value)}
-                  className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px]"
+                  className="h-7 px-2 text-xs border border-line rounded-md"
                 />
                 <button
                   type="submit"
-                  className="h-7 px-2 bg-[#0072ed] text-white text-xs font-semibold rounded-[2px] cursor-pointer"
+                  className="h-7 px-2 bg-brand text-white text-xs font-semibold rounded-md cursor-pointer"
                 >
                   + Add
                 </button>
               </form>
             )}
-            <div className="overflow-x-auto border border-[#e5e8ec] rounded-[2px]">
+            <div className="overflow-x-auto border border-line-soft rounded-md">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-[#f5f7f9] border-b border-[#cfd5dc] text-[10px] uppercase text-[#5c646d]">
+                  <tr className="bg-surface-sunken border-b border-line text-2xs uppercase text-ink-muted">
                     <th className="px-2.5 py-1.5 font-semibold">Code</th>
                     <th className="px-2.5 py-1.5 font-semibold">Project Name</th>
                     <th className="px-2.5 py-1.5 font-semibold">Job No.</th>
                     <th className="px-2.5 py-1.5 font-semibold">Cost Center</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#e5e8ec] text-xs">
+                <tbody className="divide-y divide-line-soft text-xs">
                   {projects.map((p) => (
-                    <tr key={p.code} className="hover:bg-[#f8fafc]">
-                      <td className="px-2.5 py-2 font-mono font-semibold text-[#0072ed]">{p.code}</td>
+                    <tr key={p.code} className="hover:bg-surface-subtle">
+                      <td className="px-2.5 py-2 font-mono font-semibold text-brand">{p.code}</td>
                       <td className="px-2.5 py-2 font-medium">{p.name}</td>
-                      <td className="px-2.5 py-2 font-mono text-[11px] text-[#5c646d]">{p.jobNo}</td>
-                      <td className="px-2.5 py-2 font-mono text-[11px] text-[#5c646d]">
+                      <td className="px-2.5 py-2 font-mono text-2xs text-ink-muted">{p.jobNo}</td>
+                      <td className="px-2.5 py-2 font-mono text-2xs text-ink-muted">
                         {p.costCenter || `CC-${p.code}`}
                       </td>
                     </tr>
@@ -1186,10 +1186,10 @@ export function MasterDataModule({
           </div>
 
           {/* Units of Measure */}
-          <div className="bg-white border border-[#cfd5dc] rounded-[2px] p-3 space-y-3">
-            <div className="flex items-center gap-2 border-b border-[#e5e8ec] pb-2">
-              <Ruler className="w-4 h-4 text-[#0072ed]" />
-              <span className="text-xs font-bold uppercase text-[#1f2328]">Units of Measure (UOM)</span>
+          <div className="bg-white border border-line rounded-md p-3 space-y-3">
+            <div className="flex items-center gap-2 border-b border-line-soft pb-2">
+              <Ruler className="w-4 h-4 text-brand" />
+              <span className="text-xs font-bold uppercase text-ink">Units of Measure (UOM)</span>
             </div>
             {canEdit && (
               <form onSubmit={handleAddUom} className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
@@ -1198,19 +1198,19 @@ export function MasterDataModule({
                   placeholder="Code (e.g. LTR)"
                   value={newUomCode}
                   onChange={(e) => setNewUomCode(e.target.value)}
-                  className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px]"
+                  className="h-7 px-2 text-xs border border-line rounded-md"
                 />
                 <input
                   required
                   placeholder="Name (e.g. Liters)"
                   value={newUomName}
                   onChange={(e) => setNewUomName(e.target.value)}
-                  className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px]"
+                  className="h-7 px-2 text-xs border border-line rounded-md"
                 />
                 <select
                   value={newUomCategory}
                   onChange={(e) => setNewUomCategory(e.target.value as UomMasterRecord['category'])}
-                  className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white"
+                  className="h-7 px-2 text-xs border border-line rounded-md bg-white"
                 >
                   <option value="Count">Count</option>
                   <option value="Length">Length</option>
@@ -1220,28 +1220,28 @@ export function MasterDataModule({
                 </select>
                 <button
                   type="submit"
-                  className="h-7 px-2 bg-[#0072ed] text-white text-xs font-semibold rounded-[2px] cursor-pointer"
+                  className="h-7 px-2 bg-brand text-white text-xs font-semibold rounded-md cursor-pointer"
                 >
                   + Add UOM
                 </button>
               </form>
             )}
-            <div className="overflow-x-auto border border-[#e5e8ec] rounded-[2px]">
+            <div className="overflow-x-auto border border-line-soft rounded-md">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-[#f5f7f9] border-b border-[#cfd5dc] text-[10px] uppercase text-[#5c646d]">
+                  <tr className="bg-surface-sunken border-b border-line text-2xs uppercase text-ink-muted">
                     <th className="px-2.5 py-1.5 font-semibold">Code</th>
                     <th className="px-2.5 py-1.5 font-semibold">Description</th>
                     <th className="px-2.5 py-1.5 font-semibold">Category</th>
                     <th className="px-2.5 py-1.5 font-semibold">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#e5e8ec] text-xs">
+                <tbody className="divide-y divide-line-soft text-xs">
                   {uoms.map((u) => (
-                    <tr key={u.id} className="hover:bg-[#f8fafc]">
-                      <td className="px-2.5 py-2 font-mono font-semibold text-[#0072ed]">{u.code}</td>
+                    <tr key={u.id} className="hover:bg-surface-subtle">
+                      <td className="px-2.5 py-2 font-mono font-semibold text-brand">{u.code}</td>
                       <td className="px-2.5 py-2">{u.name}</td>
-                      <td className="px-2.5 py-2 text-[#5c646d]">{u.category}</td>
+                      <td className="px-2.5 py-2 text-ink-muted">{u.category}</td>
                       <td className="px-2.5 py-2">
                         <button
                           type="button"
@@ -1255,10 +1255,10 @@ export function MasterDataModule({
                               )
                             )
                           }
-                          className={`px-2 py-0.5 text-[11px] font-semibold rounded-[2px] border ${
+                          className={`px-2 py-0.5 text-2xs font-semibold rounded-md border ${
                             u.status === 'Active'
-                              ? 'bg-[#e6f4ea] text-[#137333] border-[#137333]/30'
-                              : 'bg-[#f5f7f9] text-[#5c646d] border-[#cfd5dc]'
+                              ? 'bg-success-soft text-success border-success/30'
+                              : 'bg-surface-sunken text-ink-muted border-line'
                           } ${canEdit ? 'cursor-pointer' : 'cursor-default'}`}
                         >
                           {u.status}
@@ -1275,23 +1275,23 @@ export function MasterDataModule({
 
       {/* TAB 5: FUTURE PRICING (SUNSYSTEMS EFFECTIVE-DATED PRICE BOOK) */}
       {activeTab === 'pricing' && (
-        <div className="bg-white border border-[#cfd5dc] rounded-[2px] p-3 space-y-3">
+        <div className="bg-white border border-line rounded-md p-3 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div className="text-xs font-bold uppercase text-[#1f2328]">
+              <div className="text-xs font-bold uppercase text-ink">
                 Future Pricing — Effective-Dated Price Book (SunSystems Style)
               </div>
-              <div className="text-[11px] text-[#5c646d]">
+              <div className="text-2xs text-ink-muted">
                 Schedule future unit prices by Item Code, Vendor, and Effective Date. Purchase Orders automatically pick the latest active price on or before the PO date.
               </div>
             </div>
             <div className="flex items-center gap-1.5 text-xs">
-              <span className="text-[11px] font-semibold text-[#5c646d]">Simulate PO Date:</span>
+              <span className="text-2xs font-semibold text-ink-muted">Simulate PO Date:</span>
               <input
                 type="date"
                 value={priceSimDate}
                 onChange={(e) => setPriceSimDate(e.target.value)}
-                className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white font-mono"
+                className="h-7 px-2 text-xs border border-line rounded-md bg-white font-mono"
               />
             </div>
           </div>
@@ -1330,7 +1330,7 @@ export function MasterDataModule({
                 setFpRemarks('');
                 notify(`Scheduled ${fpCurrency} ${priceNum.toLocaleString()} for ${code} effective ${fpEffDate}.`);
               }}
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2 p-2.5 bg-[#f4f8ff] border border-[#b3d1ff] rounded-[2px]"
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2 p-2.5 bg-brand-soft border border-brand-line rounded-md"
             >
               <div className="lg:col-span-2">
                 <LiveTypeAhead
@@ -1412,14 +1412,14 @@ export function MasterDataModule({
                 required
                 value={fpEffDate}
                 onChange={(e) => setFpEffDate(e.target.value)}
-                className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white font-mono"
+                className="h-7 px-2 text-xs border border-line rounded-md bg-white font-mono"
                 title="Effective Date"
               />
               <div className="flex gap-1">
                 <select
                   value={fpCurrency}
                   onChange={(e) => setFpCurrency(e.target.value as 'PHP' | 'USD')}
-                  className="w-16 h-7 px-1 text-xs border border-[#b9c0c8] rounded-[2px] bg-white"
+                  className="w-16 h-7 px-1 text-xs border border-line rounded-md bg-white"
                 >
                   <option value="PHP">PHP</option>
                   <option value="USD">USD</option>
@@ -1432,33 +1432,33 @@ export function MasterDataModule({
                   placeholder="Unit Price *"
                   value={fpPrice}
                   onChange={(e) => setFpPrice(e.target.value)}
-                  className="flex-1 min-w-0 h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white text-right font-mono"
+                  className="flex-1 min-w-0 h-7 px-2 text-xs border border-line rounded-md bg-white text-right font-mono"
                 />
               </div>
               <input
                 placeholder="Remarks (e.g. Q1 Contract)"
                 value={fpRemarks}
                 onChange={(e) => setFpRemarks(e.target.value)}
-                className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white"
+                className="h-7 px-2 text-xs border border-line rounded-md bg-white"
               />
               <button
                 type="submit"
                 disabled={!fpItemCode || !fpPrice}
-                className="h-7 px-3 bg-[#0072ed] hover:bg-[#005ec4] disabled:opacity-45 text-white text-xs font-semibold rounded-[2px] cursor-pointer"
+                className="h-7 px-3 bg-brand hover:bg-brand-strong disabled:opacity-45 text-white text-xs font-semibold rounded-md cursor-pointer"
               >
                 + Schedule Price
               </button>
             </form>
           )}
 
-          <div className="overflow-x-auto border border-[#e5e8ec] rounded-[2px]">
+          <div className="overflow-x-auto border border-line-soft rounded-md">
             <table
               className="text-left border-collapse min-w-full"
               style={{ tableLayout: 'fixed', width: priceCols.totalWidth(MDR_PRICE_KEYS) }}
             >
               <colgroup>{priceCols.colEls(MDR_PRICE_KEYS)}</colgroup>
               <thead>
-                <tr className="bg-[#f5f7f9] border-b border-[#cfd5dc] text-[10px] uppercase text-[#5c646d]">
+                <tr className="bg-surface-sunken border-b border-line text-2xs uppercase text-ink-muted">
                   {[
                     ['code', 'Item Code', ''],
                     ['desc', 'Description', ''],
@@ -1468,7 +1468,7 @@ export function MasterDataModule({
                     ['status', `Status (as of ${priceSimDate})`, ''],
                     ['remarks', 'Remarks', ''],
                   ].map(([k, lbl, extra]) => (
-                    <th key={k} className={`relative px-2.5 py-2 font-semibold border-r border-[#e5e8ec] ${extra}`}>
+                    <th key={k} className={`relative px-2.5 py-2 font-semibold border-r border-line-soft ${extra}`}>
                       <div className="truncate">{lbl}</div>
                       <ColumnResizer onMouseDown={priceCols.startResize(k)} />
                     </th>
@@ -1476,7 +1476,7 @@ export function MasterDataModule({
                   <th className="px-2.5 py-2 font-semibold text-center">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#e5e8ec] text-xs">
+              <tbody className="divide-y divide-line-soft text-xs">
                 {[...futurePrices]
                   .filter(
                     (fp) =>
@@ -1504,28 +1504,28 @@ export function MasterDataModule({
                       ? 'Superseded'
                       : 'Active (Current)';
                     const statusStyle = isFuture
-                      ? 'bg-[#e7f1ff] text-[#004a99] border-[#90c2ff]'
+                      ? 'bg-brand-soft text-brand-strong border-brand-line'
                       : newerActiveExists
-                      ? 'bg-[#f1f3f5] text-[#6b7280] border-[#d5dbe2]'
-                      : 'bg-[#e6f4ea] text-[#137333] border-[#a8dab5]';
+                      ? 'bg-surface-sunken text-ink-muted border-line'
+                      : 'bg-success-soft text-success border-success-line';
                     return (
-                      <tr key={fp.id} className="hover:bg-[#f8fafc]">
-                        <td className="px-2.5 py-2 font-mono font-semibold text-[#0072ed]">{fp.itemCode}</td>
-                        <td className="px-2.5 py-2 text-[#1f2328] truncate">{fp.description}</td>
-                        <td className="px-2.5 py-2 text-[#495057] truncate">
-                          {fp.vendorName || <span className="italic text-[#5c646d]">All Vendors</span>}
+                      <tr key={fp.id} className="hover:bg-surface-subtle">
+                        <td className="px-2.5 py-2 font-mono font-semibold text-brand">{fp.itemCode}</td>
+                        <td className="px-2.5 py-2 text-ink truncate">{fp.description}</td>
+                        <td className="px-2.5 py-2 text-ink-muted truncate">
+                          {fp.vendorName || <span className="italic text-ink-muted">All Vendors</span>}
                         </td>
-                        <td className="px-2.5 py-2 font-mono text-[#1f2328]">{fp.effectiveDate}</td>
-                        <td className="px-2.5 py-2 text-right font-mono font-semibold text-[#1f2328]">
+                        <td className="px-2.5 py-2 font-mono text-ink">{fp.effectiveDate}</td>
+                        <td className="px-2.5 py-2 text-right font-mono font-semibold text-ink">
                           {fp.currency === 'USD' ? '$' : '₱'}
                           {fp.unitPrice.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </td>
                         <td className="px-2.5 py-2">
-                          <span className={`px-1.5 py-0.5 text-[10px] font-semibold rounded-[2px] border ${statusStyle}`}>
+                          <span className={`px-1.5 py-0.5 text-2xs font-semibold rounded-md border ${statusStyle}`}>
                             {statusLabel}
                           </span>
                         </td>
-                        <td className="px-2.5 py-2 text-[#5c646d] truncate">{fp.remarks || '—'}</td>
+                        <td className="px-2.5 py-2 text-ink-muted truncate">{fp.remarks || '—'}</td>
                         <td className="px-2.5 py-2 text-center">
                           {canEdit && setFuturePrices && (
                             <button
@@ -1534,7 +1534,7 @@ export function MasterDataModule({
                                 setFuturePrices((prev) => prev.filter((x) => x.id !== fp.id));
                                 onAddLog('Master Data', fp.itemCode, 'Future Price Removed', `Removed ${fp.effectiveDate} price rule`);
                               }}
-                              className="text-[#6b7280] hover:text-[#d5002b] cursor-pointer"
+                              className="text-ink-muted hover:text-danger cursor-pointer"
                               title="Delete price rule"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -1546,7 +1546,7 @@ export function MasterDataModule({
                   })}
                 {futurePrices.length === 0 && (
                   <tr>
-                    <td colSpan={8} className="px-3 py-6 text-center text-xs text-[#5c646d]">
+                    <td colSpan={8} className="px-3 py-6 text-center text-xs text-ink-muted">
                       No effective-dated price rules configured yet.
                     </td>
                   </tr>

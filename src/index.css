@@ -1,99 +1,96 @@
 @import "tailwindcss";
 
-@layer base {
-  :root {
-    --erp-primary: #244a73;
-    --erp-primary-dark: #1e354d;
-    --erp-bg: #f4f6f8;
-    --erp-surface: #ffffff;
-    --erp-surface-subtle: #f8fafc;
-    --erp-text: #202b38;
-    --erp-muted: #64748b;
-    --erp-border: #e2e7ed;
-    --erp-success: #16845b;
-    --erp-warning: #c58a32;
-    --erp-danger: #c34d4d;
-    --infor-masthead: #ffffff;
-    --infor-sidebar: #ffffff;
-    --infor-red: #c34d4d;
-    --infor-blue: #244a73;
-    --infor-blue-hover: #1e354d;
-    --infor-canvas: #f4f6f8;
-    --infor-border: #e2e7ed;
-  }
+/*
+ * Design tokens. Components use these names (bg-brand, text-ink-muted, border-line, text-2xs …)
+ * instead of hard-coded hex values, so the palette and type scale change in one place.
+ */
+@theme {
+  --font-sans: 'Inter', 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 
+  /* Type scale: 12px minimum, 13px body/table text */
+  --text-2xs: 0.75rem;
+  --text-2xs--line-height: 1rem;
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.125rem;
+
+  /* Neutrals */
+  --color-ink: #1f2a37;
+  --color-ink-muted: #556170;
+  --color-ink-subtle: #8a94a3;
+  --color-line: #d9e0e8;
+  --color-line-soft: #e9edf2;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f9fafb;
+  --color-surface-sunken: #f3f5f8;
+  --color-canvas: #f4f6f8;
+
+  /* Brand */
+  --color-brand: #244a73;
+  --color-brand-strong: #1b3858;
+  --color-brand-soft: #eef3f9;
+  --color-brand-line: #c5d4e6;
+
+  /* Status */
+  --color-success: #167a52;
+  --color-success-soft: #e9f6ef;
+  --color-success-line: #b9dfc9;
+  --color-danger: #b93a3a;
+  --color-danger-soft: #fcecea;
+  --color-danger-line: #f1c3bf;
+  --color-warning: #9a6512;
+  --color-warning-soft: #fdf5e6;
+  --color-warning-line: #efd6a8;
+}
+
+@layer base {
   body {
-    font-family: 'Inter', 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background-color: var(--erp-bg);
-    color: var(--erp-text);
+    font-family: var(--font-sans);
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
-}
 
-/* Clean enterprise ERP surface, table, input, and button polish across all modules */
-@media screen {
-  main .rounded-\[2px\] {
-    border-radius: 0.5rem;
+  /* Visible keyboard focus everywhere, without changing mouse-click appearance */
+  :where(button, a, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 1px;
   }
-  main .bg-white.border {
-    border-color: var(--erp-border);
-    box-shadow: 0 1px 2px rgba(32, 43, 56, 0.03);
-  }
+
   main table thead th {
-    font-size: 11px;
+    font-size: var(--text-2xs);
     font-weight: 600;
-    letter-spacing: 0.02em;
-    color: var(--erp-muted);
-    background-color: #f8fafc;
-    border-color: var(--erp-border);
+    letter-spacing: 0.01em;
+    color: var(--color-ink-muted);
   }
-  main table tbody td {
-    color: var(--erp-text);
-  }
+
   main table tbody tr {
     transition: background-color 120ms ease;
   }
+
   main table tbody tr:hover {
-    background-color: #f8fafc;
+    background-color: var(--color-surface-subtle);
   }
-  main input:not([type="checkbox"]):not([type="radio"]),
-  main select,
-  main textarea {
-    border-radius: 0.375rem;
-    border-color: var(--erp-border);
-    transition: border-color 120ms ease, box-shadow 120ms ease;
-  }
-  main input:not([type="checkbox"]):not([type="radio"]):focus,
+
+  main input:not([type='checkbox']):not([type='radio']):focus,
   main select:focus,
   main textarea:focus {
-    outline: none;
-    border-color: var(--erp-primary);
-    box-shadow: 0 0 0 2px rgba(36, 74, 115, 0.14);
+    border-color: var(--color-brand);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand) 14%, transparent);
   }
-  main button {
-    border-radius: 0.375rem;
-    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
-  }
-  /* Harmonize legacy primary corporate accents across BOQ, PQTO, PO, Receiving, Withdrawal, and Admin */
-  main .bg-\[\#0072ed\],
-  main .bg-\[\#1976d2\],
-  main .bg-\[\#2c3e96\] {
-    background-color: var(--erp-primary);
-  }
-  main .hover\:bg-\[\#005ec4\]:hover,
-  main .hover\:bg-\[\#1565c0\]:hover {
-    background-color: var(--erp-primary-dark);
-  }
-  main .bg-\[\#f4f6f8\],
-  main .bg-\[\#eef2f6\] {
-    background-color: #f8fafc;
-  }
-  main .border-\[\#cfd5dc\],
-  main .border-\[\#d5dbe2\],
-  main .border-\[\#b9c0c8\] {
-    border-color: var(--erp-border);
-  }
+}
+
+/* Sticky right-hand actions column: add data-sticky-actions to a <table> */
+table[data-sticky-actions] > thead > tr > th:last-child,
+table[data-sticky-actions] > tbody > tr > td:last-child {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  background-color: var(--color-surface);
+  box-shadow: -1px 0 0 var(--color-line);
+}
+table[data-sticky-actions] > thead > tr > th:last-child {
+  background-color: var(--color-surface-sunken);
 }
 
 /* Professional Mobile Phone Touch & Layout Polish */
@@ -114,9 +111,9 @@
 
 /* SunSystems / SoHo Excel-like grid focus styling */
 .excel-cell:focus-within {
-  outline: 2px solid #0072ed;
+  outline: 2px solid var(--color-brand);
   outline-offset: -2px;
-  background-color: #edf5ff;
+  background-color: var(--color-brand-soft);
 }
 
 /* Print & PDF Export Rules */

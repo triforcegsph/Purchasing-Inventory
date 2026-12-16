@@ -51,7 +51,7 @@ function HighlightedText({ text, query }: { text: string; query: string }) {
   return (
     <>
       {before}
-      <mark className="bg-[#bae6fd] text-[#0c4a6e] font-semibold rounded-[2px] px-0.5">{match}</mark>
+      <mark className="bg-[#bae6fd] text-[#0c4a6e] font-semibold rounded-md px-0.5">{match}</mark>
       {after}
     </>
   );
@@ -187,8 +187,8 @@ export function LiveTypeAhead(props: LiveTypeAheadProps) {
       <div ref={containerRef} className={`relative ${className}`}>
         <div
           className={`min-h-[44px] p-2 border rounded-md bg-white flex flex-wrap items-center gap-1.5 ${
-            isOpen ? 'border-[#1976d2] ring-1 ring-[#1976d2]/20' : 'border-[#cbd5e1]'
-          } ${disabled ? 'bg-[#f1f5f9] cursor-not-allowed' : ''}`}
+            isOpen ? 'border-brand ring-1 ring-brand/20' : 'border-line'
+          } ${disabled ? 'bg-surface-sunken cursor-not-allowed' : ''}`}
         >
           {props.values.map((val) => (
             <span
@@ -219,9 +219,9 @@ export function LiveTypeAhead(props: LiveTypeAheadProps) {
             }}
             onKeyDown={handleKeyDown}
             placeholder={props.values.length === 0 ? placeholder : 'Type to add more...'}
-            className={`flex-1 min-w-[140px] h-7 px-1 text-xs bg-transparent focus:outline-none text-[#1e293b] ${inputClassName}`}
+            className={`flex-1 min-w-[140px] h-7 px-1 text-xs bg-transparent focus:outline-none text-ink ${inputClassName}`}
           />
-          {loading && <Loader2 className="w-3.5 h-3.5 animate-spin text-[#1976d2] shrink-0" />}
+          {loading && <Loader2 className="w-3.5 h-3.5 animate-spin text-brand shrink-0" />}
         </div>
 
         {isOpen && !disabled && (
@@ -258,11 +258,11 @@ export function LiveTypeAhead(props: LiveTypeAheadProps) {
           }}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
-          className={`w-full h-7 px-2 text-xs border rounded-[2px] bg-white focus:outline-none focus:border-[#1976d2] ${
-            disabled ? 'bg-[#f1f5f9] text-[#64748b] cursor-not-allowed' : ''
+          className={`w-full h-7 px-2 text-xs border rounded-md bg-white focus:outline-none focus:border-brand ${
+            disabled ? 'bg-surface-sunken text-ink-muted cursor-not-allowed' : ''
           } ${inputClassName}`}
         />
-        {loading && <Loader2 className="w-3 h-3 animate-spin text-[#1976d2] absolute right-2" />}
+        {loading && <Loader2 className="w-3 h-3 animate-spin text-brand absolute right-2" />}
       </div>
 
       {isOpen && !disabled && (
@@ -301,19 +301,19 @@ function SuggestionList({
   onSelect: (opt: TypeAheadOption) => void;
 }) {
   return (
-    <div className="absolute left-0 right-0 mt-1 bg-white border border-[#cbd5e1] rounded-lg shadow-xl z-40 max-h-60 overflow-y-auto py-1">
+    <div className="absolute left-0 right-0 mt-1 bg-white border border-line rounded-lg shadow-xl z-40 max-h-60 overflow-y-auto py-1">
       {loading ? (
-        <div className="px-3 py-2 text-xs text-[#64748b] flex items-center gap-2">
-          <Loader2 className="w-3.5 h-3.5 animate-spin text-[#1976d2]" />
+        <div className="px-3 py-2 text-xs text-ink-muted flex items-center gap-2">
+          <Loader2 className="w-3.5 h-3.5 animate-spin text-brand" />
           Loading suggestions...
         </div>
       ) : flat.length === 0 ? (
-        <div className="px-3 py-2 text-xs text-[#64748b]">{emptyMessage}</div>
+        <div className="px-3 py-2 text-xs text-ink-muted">{emptyMessage}</div>
       ) : (
         grouped.map(([category, items]) => (
           <div key={category || 'default'}>
             {category && (
-              <div className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#64748b] bg-[#f8fafc] border-y border-[#f1f5f9] first:border-t-0">
+              <div className="px-3 py-1 text-2xs font-bold uppercase tracking-wider text-ink-muted bg-surface-subtle border-y border-surface-sunken first:border-t-0">
                 {category}
               </div>
             )}
@@ -330,14 +330,14 @@ function SuggestionList({
                     onSelect(opt);
                   }}
                   className={`w-full text-left px-3 py-1.5 text-xs flex items-center justify-between gap-2 cursor-pointer ${
-                    isActive ? 'bg-[#e0f2fe] text-[#0c4a6e]' : 'text-[#1e293b] hover:bg-[#f8fafc]'
+                    isActive ? 'bg-[#e0f2fe] text-[#0c4a6e]' : 'text-ink hover:bg-surface-subtle'
                   }`}
                 >
                   <span className="truncate">
                     <HighlightedText text={opt.label} query={query} />
                   </span>
                   {opt.sublabel && (
-                    <span className="text-[10.5px] text-[#64748b] shrink-0 truncate max-w-[160px]">
+                    <span className="text-2xs text-ink-muted shrink-0 truncate max-w-[160px]">
                       <HighlightedText text={opt.sublabel} query={query} />
                     </span>
                   )}

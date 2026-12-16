@@ -28,6 +28,7 @@ import {
   UserCheck,
   Users,
   X,
+  Settings,
 } from 'lucide-react';
 import type {
   BoqDocument,
@@ -162,7 +163,7 @@ const NAV_GROUPS: NavGroup[] = [
       { key: 'items', code: 'ITM', label: 'Item Master', icon: Boxes },
       { key: 'receiving', code: 'RCV', label: 'Receiving', icon: PackageCheck },
       { key: 'withdrawal', code: 'WD', label: 'Withdrawal', icon: PackageMinus },
-      { key: 'transfers', code: 'OTH', label: 'Transfers & Rules', icon: ArrowLeftRight },
+      { key: 'transfers', code: 'OTH', label: 'Stock & Transfers', icon: ArrowLeftRight },
     ],
   },
   {
@@ -172,6 +173,7 @@ const NAV_GROUPS: NavGroup[] = [
       { key: 'workflow', code: 'WFL', label: 'Process Designer', icon: GitFork },
       { key: 'logs', code: 'LOG', label: 'Transaction Logs', icon: History },
       { key: 'users', code: 'USR', label: 'User Management', icon: Users },
+      { key: 'settings', code: 'SET', label: 'System Settings', icon: Settings },
     ],
   },
 ];
@@ -184,7 +186,7 @@ const ROLE_MODULES: Record<UserRole, ModuleKey[]> = {
   'PO Approver': ['dashboard', 'boq', 'pqto', 'pr', 'rfq', 'po', 'invoices', 'masterdata', 'tracking', 'logs'],
   'Warehouse Manager': ['dashboard', 'boq', 'pqto', 'items', 'receiving', 'withdrawal', 'transfers', 'po', 'masterdata', 'tracking', 'logs'],
   'Purchaser': ['dashboard', 'boq', 'pqto', 'pr', 'rfq', 'po', 'items', 'invoices', 'transfers', 'masterdata', 'tracking', 'logs'],
-  'Admin': ['dashboard', 'boq', 'pqto', 'pr', 'rfq', 'po', 'items', 'receiving', 'invoices', 'withdrawal', 'transfers', 'masterdata', 'tracking', 'logs', 'users'],
+  'Admin': ['dashboard', 'boq', 'pqto', 'pr', 'rfq', 'po', 'items', 'receiving', 'invoices', 'withdrawal', 'transfers', 'masterdata', 'tracking', 'logs', 'users', 'settings'],
 };
 
 const ROLE_DEFAULT_MODULE: Record<UserRole, ModuleKey> = {
@@ -193,7 +195,7 @@ const ROLE_DEFAULT_MODULE: Record<UserRole, ModuleKey> = {
   'PO Approver': 'po',
   'Warehouse Manager': 'receiving',
   'Purchaser': 'po',
-  'Admin': 'transfers',
+  'Admin': 'dashboard',
 };
 
 const DEFAULT_PROJECTS: ProjectDefinition[] = [
@@ -656,10 +658,10 @@ export function App() {
       : liveGroup?.allowedModules?.length
         ? liveGroup.allowedModules
         : ROLE_MODULES[activeRole];
-  // Admins always get the Item Master, even with access lists saved before it existed.
+  // Admins always get Item Master and System Settings, even with access lists saved before they existed.
   const allowedModules: ModuleKey[] =
-    activeRole === 'Admin' && !baseAllowedModules.includes('items')
-      ? [...baseAllowedModules, 'items']
+    activeRole === 'Admin'
+      ? [...baseAllowedModules, ...(['items', 'settings'] as ModuleKey[]).filter((m) => !baseAllowedModules.includes(m))]
       : baseAllowedModules;
   const visibleNavGroups = NAV_GROUPS.map((g) => ({
     ...g,
@@ -677,6 +679,10 @@ export function App() {
   })).filter((g) => g.items.length > 0);
 
   const visibleNavItems = visibleNavGroups.flatMap((g) => g.items);
+  const currentPeriod = (() => {
+    const now = new Date();
+    return `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(3, '0')}`;
+  })();
   const activeNavItem = visibleNavItems.find((i) => i.key === activeModule) || ALL_NAV_ITEMS[0];
 
   const normalizedUser = currentFullName.trim().toLowerCase();
@@ -750,7 +756,7 @@ export function App() {
         recipientRole,
         title,
         message,
-        timestamp: new Date().toLocaleTimeString(),
+        timestamp: formatLocalTimestamp(),
         read: false,
       },
       ...prev,
@@ -1136,18 +1142,18 @@ export function App() {
       <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
         {/* Modern Enterprise Top Navigation */}
         <header className="bg-white/95 backdrop-blur-sm text-slate-900 h-14 flex items-center justify-between px-4 border-b border-slate-200 sticky top-0 z-40">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
             {/* Desktop sidebar toggle / Mobile drawer toggle */}
             <button
               onClick={() => setSidebarOpen((v) => !v)}
-              className="hidden lg:flex p-1.5 rounded-md hover:bg-[#f1f5f9] text-[#475569] cursor-pointer"
+              className="hidden lg:flex p-1.5 rounded-md hover:bg-surface-sunken text-ink-muted cursor-pointer"
               title="Toggle Navigation Panel"
             >
               <Menu className="w-4 h-4" />
             </button>
             <button
               onClick={() => setMobileMenuOpen((v) => !v)}
-              className="lg:hidden p-1.5 rounded-md hover:bg-[#f1f5f9] text-[#475569] cursor-pointer"
+              className="lg:hidden p-1.5 rounded-md hover:bg-surface-sunken text-ink-muted cursor-pointer"
               title="Open Menu"
             >
               <Menu className="w-4 h-4" />
@@ -1155,28 +1161,28 @@ export function App() {
 
             {/* Brand Title */}
             <div className="flex items-center gap-2 min-w-0 shrink-0">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#244A73] shrink-0" />
-              <span className="text-xs font-bold tracking-wide uppercase text-[#202B38] whitespace-nowrap">
+              <span className="w-2.5 h-2.5 rounded-full bg-brand shrink-0" />
+              <span className="text-xs font-bold tracking-wide uppercase text-ink whitespace-nowrap">
                 <span className="sm:hidden">P&amp;I System</span>
-                <span className="hidden sm:inline xl:hidden">Purchasing &amp; Inventory</span>
-                <span className="hidden xl:inline">Purchasing &amp; Inventory System</span>
+                <span className="hidden sm:inline 2xl:hidden">Purchasing &amp; Inventory</span>
+                <span className="hidden 2xl:inline">Purchasing &amp; Inventory System</span>
               </span>
             </div>
 
             {/* Global Search + Command Palette Trigger */}
-            <form onSubmit={handleFunctionJump} className="hidden md:flex items-center ml-2 shrink-0">
-              <div className="relative">
-                <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <form onSubmit={handleFunctionJump} className="hidden md:flex items-center ml-2 min-w-0 flex-1 max-w-xs 2xl:max-w-sm">
+              <div className="relative w-full">
+                <Search className="w-3.5 h-3.5 text-ink-muted absolute left-2.5 top-1/2 -translate-y-1/2" />
                 <input
                   value={funcJump}
                   onChange={(e) => setFuncJump(e.target.value)}
                   placeholder="Search module, PR, PO..."
-                  className="w-48 xl:w-64 pl-8 pr-11 py-1.5 text-xs bg-[#F4F6F8] border border-[#E2E7ED] rounded-md text-[#202B38] placeholder:text-[#64748B] focus:outline-none focus:border-[#244A73]"
+                  className="w-full pl-8 pr-11 py-1.5 text-xs bg-surface-sunken border border-line rounded-md text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand"
                 />
                 <button
                   type="button"
                   onClick={() => setShowCommandPalette(true)}
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 text-[10px] font-mono text-[#64748B] bg-white border border-[#E2E7ED] rounded hover:bg-[#F4F6F8] cursor-pointer"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 text-2xs font-mono text-ink-muted bg-white border border-line rounded hover:bg-surface-sunken cursor-pointer"
                   title="Open Command Palette (Ctrl+K / Cmd+K)"
                 >
                   ⌘K
@@ -1185,38 +1191,42 @@ export function App() {
             </form>
           </div>
 
-          <div className="flex items-center gap-1.5 lg:gap-2.5 shrink-0">
+          <div className="flex items-center gap-1.5 lg:gap-2 shrink-0 ml-3">
             {/* Secondary action: My Requests */}
             <button
               type="button"
               onClick={() => setShowMyRequestsModal(true)}
-              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[#64748B] hover:text-[#202B38] hover:bg-[#F4F6F8] text-[13px] font-medium rounded-md cursor-pointer transition-colors whitespace-nowrap shrink-0"
+              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 text-ink-muted hover:text-ink hover:bg-surface-sunken text-xs font-medium rounded-md cursor-pointer transition-colors whitespace-nowrap shrink-0"
               title="View all submitted requests (PR, WD, PO) in one place"
             >
               <ClipboardList className="w-4 h-4 shrink-0" />
-              <span>My Requests ({visiblePrs.length + visibleWithdrawals.length + visiblePos.length})</span>
+              <span className="hidden 2xl:inline">My Requests</span>
+              <span className="tabular-nums">
+                <span className="2xl:hidden sr-only">My Requests </span>
+                ({visiblePrs.length + visibleWithdrawals.length + visiblePos.length})
+              </span>
             </button>
 
             {/* Primary action: New Request */}
             <button
               type="button"
               onClick={() => setShowNewRequestChooser(true)}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#244A73] hover:bg-[#1E354D] text-white text-[13px] font-semibold rounded-md cursor-pointer transition-colors whitespace-nowrap shrink-0"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand hover:bg-brand-strong text-white text-xs font-semibold rounded-md cursor-pointer transition-colors whitespace-nowrap shrink-0"
               title="Start New Request from BOQ (create PR or add to existing PR)"
             >
               <FilePlus2 className="w-4 h-4 shrink-0" />
               <span>New Request</span>
             </button>
 
-            <div className="hidden md:block h-5 w-px bg-[#E2E7ED] shrink-0" />
+            <div className="hidden md:block h-5 w-px bg-line shrink-0" />
 
             {/* Context: Project Selector */}
-            <div className="hidden sm:flex items-center gap-1 text-[13px] whitespace-nowrap shrink-0">
-              <span className="text-[#64748B] hidden xl:inline">Project:</span>
+            <div className="hidden sm:flex items-center gap-1 text-xs whitespace-nowrap shrink-0">
+              <span className="text-ink-muted hidden 2xl:inline">Project:</span>
               <select
                 value={businessUnit}
                 onChange={(e) => handleProjectChange(e.target.value)}
-                className="bg-transparent text-[#202B38] font-semibold focus:outline-none cursor-pointer py-1 pr-1 max-w-[155px] xl:max-w-[210px] truncate"
+                className="bg-transparent text-ink font-semibold focus:outline-none cursor-pointer py-1 pr-1 max-w-[155px] xl:max-w-[210px] truncate"
               >
                 {projects
                   .filter(
@@ -1235,34 +1245,34 @@ export function App() {
                     setShowNewProjectModal(true);
                   }}
                   title="Create a new project (Admin only)"
-                  className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[#244A73] hover:bg-[#EEF3F8] rounded text-xs font-semibold cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-brand hover:bg-brand-soft rounded text-xs font-semibold cursor-pointer whitespace-nowrap"
                 >
                   <Plus className="w-3.5 h-3.5 shrink-0" /> New
                 </button>
               )}
             </div>
 
-            <div className="hidden md:block h-5 w-px bg-[#E2E7ED] shrink-0" />
+            <div className="hidden md:block h-5 w-px bg-line shrink-0" />
 
             {/* User Controls: Notifications + Profile + Sign Out */}
             <div className="relative">
               <button
                 onClick={() => setShowNotifs((v) => !v)}
-                className="relative p-1.5 rounded-md hover:bg-[#F4F6F8] text-[#64748B] hover:text-[#202B38] cursor-pointer transition-colors"
+                className="relative p-1.5 rounded-md hover:bg-surface-sunken text-ink-muted hover:text-ink cursor-pointer transition-colors"
                 title="Notifications"
               >
                 <Bell className="w-4 h-4" />
                 {unreadCount > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#C34D4D] text-white text-[10px] font-bold flex items-center justify-center">
+                  <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-danger text-white text-2xs font-bold flex items-center justify-center">
                     {unreadCount}
                   </span>
                 )}
               </button>
 
               {showNotifs && (
-                <div className="absolute right-0 mt-2 w-80 bg-white text-[#202B38] rounded-lg shadow-lg border border-[#E2E7ED] z-50 overflow-hidden">
-                  <div className="px-3.5 py-2.5 bg-[#F4F6F8] border-b border-[#E2E7ED] flex justify-between items-center gap-2">
-                    <span className="text-[13px] font-semibold text-[#202B38]">
+                <div className="absolute right-0 mt-2 w-80 bg-white text-ink rounded-lg shadow-lg border border-line z-50 overflow-hidden">
+                  <div className="px-3.5 py-2.5 bg-surface-sunken border-b border-line flex justify-between items-center gap-2">
+                    <span className="text-xs font-semibold text-ink">
                       Notifications
                     </span>
                     <div className="flex items-center gap-2">
@@ -1272,32 +1282,32 @@ export function App() {
                           onClick={() =>
                             setNotifications((prev) => prev.map((n) => ({ ...n, read: true })))
                           }
-                          className="text-xs font-medium text-[#16845B] hover:underline cursor-pointer"
+                          className="text-xs font-medium text-success hover:underline cursor-pointer"
                         >
                           Mark all read
                         </button>
                       )}
                       <button
                         onClick={() => setShowNotifs(false)}
-                        className="text-xs text-[#244A73] hover:underline cursor-pointer"
+                        className="text-xs text-brand hover:underline cursor-pointer"
                       >
                         Close
                       </button>
                     </div>
                   </div>
-                  <div className="max-h-64 overflow-y-auto divide-y divide-[#E2E7ED]/60">
+                  <div className="max-h-64 overflow-y-auto divide-y divide-line/60">
                     {visibleNotifications.length === 0 ? (
-                      <div className="p-4 text-[13px] text-center text-[#64748B]">
+                      <div className="p-4 text-xs text-center text-ink-muted">
                         No notifications for your account.
                       </div>
                     ) : (
                       visibleNotifications.map((n) => (
-                        <div key={n.id} className="p-3 text-xs hover:bg-[#F4F6F8]">
+                        <div key={n.id} className="p-3 text-xs hover:bg-surface-sunken">
                           <div className="flex justify-between items-center mb-0.5">
-                            <span className="font-semibold text-[#202B38]">{n.title}</span>
-                            <span className="text-[11px] text-[#64748B]">{n.timestamp}</span>
+                            <span className="font-semibold text-ink">{n.title}</span>
+                            <span className="text-2xs text-ink-muted">{n.timestamp}</span>
                           </div>
-                          <p className="text-[#64748B]">{n.message}</p>
+                          <p className="text-ink-muted">{n.message}</p>
                         </div>
                       ))
                     )}
@@ -1306,15 +1316,17 @@ export function App() {
               )}
             </div>
 
-            <div className="flex items-center gap-1.5 px-1.5 py-1 text-[13px] whitespace-nowrap shrink-0">
-              <UserCheck className="w-4 h-4 text-[#244A73] shrink-0" />
-              <span className="font-medium text-[#202B38] hidden md:inline">{liveUser.fullName}</span>
-              <span className="text-xs text-[#64748B] hidden xl:inline">({activeRole})</span>
+            <div className="flex items-center gap-1.5 px-1.5 py-1 text-xs whitespace-nowrap shrink-0">
+              <UserCheck className="w-4 h-4 text-brand shrink-0" />
+              <span className="font-medium text-ink hidden lg:inline max-w-[140px] truncate" title={`${liveUser.fullName} (${activeRole})`}>
+                {liveUser.fullName}
+              </span>
+              <span className="text-xs text-ink-muted hidden 2xl:inline">({activeRole})</span>
             </div>
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1 px-2 py-1.5 text-[#64748B] hover:text-[#C34D4D] hover:bg-[#FDF1F1] rounded-md text-[13px] font-medium cursor-pointer transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1 px-2 py-1.5 text-ink-muted hover:text-danger hover:bg-danger-soft rounded-md text-xs font-medium cursor-pointer transition-colors whitespace-nowrap shrink-0"
               title="Sign Out / Switch Account"
             >
               <LogOut className="w-4 h-4 shrink-0" />
@@ -1333,13 +1345,13 @@ export function App() {
           >
             <div className={`px-3 py-2.5 border-b border-slate-100 flex items-center ${sidebarOpen ? 'justify-between' : 'justify-center'}`}>
               {sidebarOpen && (
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                <span className="text-2xs font-bold uppercase tracking-wider text-slate-400">
                   Navigation
                 </span>
               )}
               <span
                 title={`Active Role: ${activeRole}`}
-                className="text-[10px] font-mono font-semibold px-1.5 py-0.5 bg-blue-50 text-blue-700 border border-blue-200 rounded"
+                className="text-2xs font-mono font-semibold px-1.5 py-0.5 bg-blue-50 text-blue-700 border border-blue-200 rounded"
               >
                 {sidebarOpen
                   ? activeRole === 'Applicant/Requestor'
@@ -1359,12 +1371,12 @@ export function App() {
             {sidebarOpen && (
               <div className="px-2.5 pt-2.5 pb-1">
                 <div className="relative">
-                  <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-2.5 top-1/2 -translate-y-1/2" />
+                  <Search className="w-3.5 h-3.5 text-ink-muted absolute left-2.5 top-1/2 -translate-y-1/2" />
                   <input
                     value={navSearch}
                     onChange={(e) => setNavSearch(e.target.value)}
                     placeholder="Search navigation..."
-                    className="w-full h-8 pl-8 pr-2.5 text-xs bg-[#F4F6F8] border border-[#E2E7ED] rounded-md text-[#202B38] placeholder:text-[#64748B] focus:outline-none focus:border-[#244A73]"
+                    className="w-full h-8 pl-8 pr-2.5 text-xs bg-surface-sunken border border-line rounded-md text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand"
                   />
                 </div>
               </div>
@@ -1372,10 +1384,10 @@ export function App() {
             <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-3.5">
               {/* Pinned Favorites */}
               {!navSearch.trim() && visibleNavItems.some((it) => favoriteModules.includes(it.key)) && (
-                <div className="pb-2 border-b border-[#E2E7ED]/70">
+                <div className="pb-2 border-b border-line/70">
                   {sidebarOpen && (
-                    <div className="px-2 py-1 mb-1 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#C58A32]">
-                      <Star className="w-3.5 h-3.5 fill-[#C58A32] text-[#C58A32]" />
+                    <div className="px-2 py-1 mb-1 flex items-center gap-1.5 text-2xs font-semibold uppercase tracking-wider text-warning">
+                      <Star className="w-3.5 h-3.5 fill-warning text-warning" />
                       <span>Pinned</span>
                     </div>
                   )}
@@ -1390,13 +1402,13 @@ export function App() {
                             key={`fav-${item.key}`}
                             onClick={() => setActiveModule(item.key)}
                             title={item.label}
-                            className={`w-full flex items-center ${sidebarOpen ? 'gap-2.5 px-2.5' : 'justify-center px-1.5'} py-2 text-[13px] text-left rounded-md cursor-pointer transition-colors ${
+                            className={`w-full flex items-center ${sidebarOpen ? 'gap-2.5 px-2.5' : 'justify-center px-1.5'} py-2 text-xs text-left rounded-md cursor-pointer transition-colors ${
                               isActive
-                                ? 'bg-[#EEF3F8] text-[#244A73] font-semibold border-l-2 border-[#244A73]'
-                                : 'text-[#64748B] hover:bg-[#F4F6F8] hover:text-[#202B38]'
+                                ? 'bg-brand-soft text-brand font-semibold border-l-2 border-brand'
+                                : 'text-ink-muted hover:bg-surface-sunken hover:text-ink'
                             }`}
                           >
-                            <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#244A73]' : 'text-[#64748B]'}`} />
+                            <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-brand' : 'text-ink-muted'}`} />
                             {sidebarOpen && <span className="truncate">{item.label}</span>}
                           </button>
                         );
@@ -1414,7 +1426,7 @@ export function App() {
                           i.label.toLowerCase().includes(q) ||
                           i.code.toLowerCase().includes(q)
                       )
-                    : group.items.filter((i) => !favoriteModules.includes(i.key));
+                    : group.items;
                   if (filteredItems.length === 0) return null;
                   const hasActive = filteredItems.some((i) => i.key === activeModule);
                   const isCollapsed = !q && sidebarOpen && !hasActive && !!collapsedGroups[group.group];
@@ -1429,7 +1441,7 @@ export function App() {
                               [group.group]: !prev[group.group],
                             }))
                           }
-                          className="w-full px-2 py-1 mb-1 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[#64748B] hover:text-[#202B38] cursor-pointer"
+                          className="w-full px-2 py-1 mb-1 flex items-center justify-between text-2xs font-semibold uppercase tracking-wider text-ink-muted hover:text-ink cursor-pointer"
                         >
                           <span>{group.group}</span>
                           {isCollapsed ? (
@@ -1439,7 +1451,7 @@ export function App() {
                           )}
                         </button>
                       ) : (
-                        <div className="my-1.5 border-t border-[#E2E7ED]/70" />
+                        <div className="my-1.5 border-t border-line/70" />
                       )}
                       {!isCollapsed && (
                         <div className="space-y-0.5">
@@ -1451,13 +1463,13 @@ export function App() {
                                 <button
                                   onClick={() => setActiveModule(item.key)}
                                   title={item.label}
-                                  className={`flex-1 min-w-0 flex items-center ${sidebarOpen ? 'gap-2.5 px-2.5' : 'justify-center px-1.5'} py-2 text-[13px] text-left transition-colors cursor-pointer rounded-md ${
+                                  className={`flex-1 min-w-0 flex items-center ${sidebarOpen ? 'gap-2.5 px-2.5' : 'justify-center px-1.5'} py-2 text-xs text-left transition-colors cursor-pointer rounded-md ${
                                     isActive
-                                      ? 'bg-[#EEF3F8] text-[#244A73] font-semibold border-l-2 border-[#244A73]'
-                                      : 'text-[#64748B] hover:bg-[#F4F6F8] hover:text-[#202B38]'
+                                      ? 'bg-brand-soft text-brand font-semibold border-l-2 border-brand'
+                                      : 'text-ink-muted hover:bg-surface-sunken hover:text-ink'
                                   }`}
                                 >
-                                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#244A73]' : 'text-[#64748B]'}`} />
+                                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-brand' : 'text-ink-muted'}`} />
                                   {sidebarOpen && <span className="truncate">{item.label}</span>}
                                 </button>
                                 {sidebarOpen && (
@@ -1467,11 +1479,11 @@ export function App() {
                                     title={favoriteModules.includes(item.key) ? 'Unpin module' : 'Pin module'}
                                     className={`p-1 rounded cursor-pointer ${
                                       favoriteModules.includes(item.key)
-                                        ? 'text-[#C58A32] opacity-100'
-                                        : 'text-[#64748B] opacity-0 group-hover:opacity-100 hover:text-[#C58A32]'
+                                        ? 'text-warning opacity-100'
+                                        : 'text-ink-muted opacity-0 group-hover:opacity-100 hover:text-warning'
                                     }`}
                                   >
-                                    <Star className={`w-3.5 h-3.5 ${favoriteModules.includes(item.key) ? 'fill-[#C58A32]' : ''}`} />
+                                    <Star className={`w-3.5 h-3.5 ${favoriteModules.includes(item.key) ? 'fill-warning' : ''}`} />
                                   </button>
                                 )}
                               </div>
@@ -1505,8 +1517,8 @@ export function App() {
           {/* Mobile Navigation Drawer */}
           {mobileMenuOpen && (
             <div className="fixed inset-0 z-50 lg:hidden flex">
-              <div className="w-72 max-w-[85vw] bg-white text-[#202B38] h-full flex flex-col shadow-2xl border-r border-[#E2E7ED]">
-                <div className="px-4 py-3.5 bg-[#244A73] text-white flex items-center justify-between">
+              <div className="w-72 max-w-[85vw] bg-white text-ink h-full flex flex-col shadow-2xl border-r border-line">
+                <div className="px-4 py-3.5 bg-brand text-white flex items-center justify-between">
                   <div className="min-w-0">
                     <div className="text-sm font-semibold truncate">{liveUser.fullName}</div>
                     <div className="text-xs text-slate-200">{activeRole} • {businessUnit}</div>
@@ -1517,15 +1529,15 @@ export function App() {
                 </div>
 
                 {/* Mobile Project Switcher */}
-                <div className="px-3.5 py-3 bg-[#F4F6F8] border-b border-[#E2E7ED] space-y-2">
-                  <div className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+                <div className="px-3.5 py-3 bg-surface-sunken border-b border-line space-y-2">
+                  <div className="text-2xs font-semibold uppercase tracking-wider text-ink-muted">
                     Active Project
                   </div>
                   <div className="flex items-center gap-2">
                     <select
                       value={businessUnit}
                       onChange={(e) => handleProjectChange(e.target.value)}
-                      className="flex-1 h-10 px-2.5 text-xs font-semibold bg-white border border-[#E2E7ED] rounded-lg text-[#202B38]"
+                      className="flex-1 h-10 px-2.5 text-xs font-semibold bg-white border border-line rounded-lg text-ink"
                     >
                       {projects
                         .filter((p) => canAccessSite(liveUser, p.code))
@@ -1543,19 +1555,19 @@ export function App() {
                           setNewProjError(null);
                           setShowNewProjectModal(true);
                         }}
-                        className="h-10 px-3 bg-[#EEF3F8] text-[#244A73] border border-[#CBD8E6] rounded-lg text-xs font-semibold cursor-pointer"
+                        className="h-10 px-3 bg-brand-soft text-brand border border-brand-line rounded-lg text-xs font-semibold cursor-pointer"
                       >
                         + New
                       </button>
                     )}
                   </div>
                   <div className="relative">
-                    <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-2.5 top-1/2 -translate-y-1/2" />
+                    <Search className="w-3.5 h-3.5 text-ink-muted absolute left-2.5 top-1/2 -translate-y-1/2" />
                     <input
                       value={navSearch}
                       onChange={(e) => setNavSearch(e.target.value)}
                       placeholder="Search menu..."
-                      className="w-full h-9 pl-8 pr-2.5 text-xs bg-white border border-[#E2E7ED] rounded-lg text-[#202B38]"
+                      className="w-full h-9 pl-8 pr-2.5 text-xs bg-white border border-line rounded-lg text-ink"
                     />
                   </div>
                 </div>
@@ -1569,7 +1581,7 @@ export function App() {
                     if (items.length === 0) return null;
                     return (
                       <div key={group.group}>
-                        <div className="px-2.5 mb-1 text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
+                        <div className="px-2.5 mb-1 text-2xs font-semibold uppercase tracking-wider text-ink-muted">
                           {group.group}
                         </div>
                         <div className="space-y-0.5">
@@ -1583,12 +1595,12 @@ export function App() {
                                   setActiveModule(item.key);
                                   setMobileMenuOpen(false);
                                 }}
-                                className={`w-full flex items-center gap-3 px-3 py-2.5 text-[13px] text-left rounded-lg transition-colors ${isActive
-                                  ? 'bg-[#EEF3F8] text-[#244A73] font-semibold border-l-3 border-[#244A73]'
-                                  : 'text-[#64748B] hover:bg-[#F4F6F8] hover:text-[#202B38]'
+                                className={`w-full flex items-center gap-3 px-3 py-2.5 text-xs text-left rounded-lg transition-colors ${isActive
+                                  ? 'bg-brand-soft text-brand font-semibold border-l-3 border-brand'
+                                  : 'text-ink-muted hover:bg-surface-sunken hover:text-ink'
                                   }`}
                               >
-                                <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#244A73]' : 'text-[#64748B]'}`} />
+                                <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-brand' : 'text-ink-muted'}`} />
                                 <span>{item.label}</span>
                               </button>
                             );
@@ -1599,7 +1611,7 @@ export function App() {
                   })}
                 </nav>
 
-                <div className="p-3 border-t border-[#e2e8f0] bg-[#f8fafc] flex items-center gap-2">
+                <div className="p-3 border-t border-line bg-surface-subtle flex items-center gap-2">
                   {canResetData(activeRole) && (
                     <button
                       type="button"
@@ -1607,7 +1619,7 @@ export function App() {
                         setMobileMenuOpen(false);
                         handleConfirmedReset();
                       }}
-                      className="flex-1 h-9 inline-flex items-center justify-center gap-1.5 bg-white border border-[#cbd5e1] rounded-md text-xs font-semibold text-slate-700 cursor-pointer"
+                      className="flex-1 h-9 inline-flex items-center justify-center gap-1.5 bg-white border border-line rounded-md text-xs font-semibold text-slate-700 cursor-pointer"
                     >
                       <RotateCcw className="w-3.5 h-3.5" /> Reset Data
                     </button>
@@ -1618,7 +1630,7 @@ export function App() {
                       setMobileMenuOpen(false);
                       handleLogout();
                     }}
-                    className="flex-1 h-9 inline-flex items-center justify-center gap-1.5 bg-[#fce8e6] border border-[#f5c2c0] rounded-md text-xs font-semibold text-[#c5221f] cursor-pointer"
+                    className="flex-1 h-9 inline-flex items-center justify-center gap-1.5 bg-danger-soft border border-danger-line rounded-md text-xs font-semibold text-danger cursor-pointer"
                   >
                     <LogOut className="w-3.5 h-3.5" /> Sign Out
                   </button>
@@ -1631,23 +1643,25 @@ export function App() {
           {/* Right Workspace Area */}
           <div className="flex-1 flex flex-col min-w-0">
             {/* Clean Breadcrumb & Context Bar */}
-            <div className="bg-white border-b border-[#E2E7ED] px-4 py-2 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs text-[#64748B]">
-                <span className="font-semibold text-[#202B38]">{businessUnit}</span>
-                <ChevronRight className="w-3.5 h-3.5 text-[#64748B]" />
-                <span className="text-[#64748B]">
+            <div className="bg-white border-b border-line px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs text-ink-muted">
+                <span className="font-semibold text-ink">{businessUnit}</span>
+                <ChevronRight className="w-3.5 h-3.5 text-ink-muted" />
+                <span className="text-ink-muted">
                   {visibleNavGroups.find((g) => g.items.some((i) => i.key === activeModule))?.group || 'Workspace'}
                 </span>
-                <ChevronRight className="w-3.5 h-3.5 text-[#64748B]" />
-                <span className="font-semibold text-[#244A73]">{activeNavItem.label}</span>
+                <ChevronRight className="w-3.5 h-3.5 text-ink-muted" />
+                <span className="font-semibold text-brand">{activeNavItem.label}</span>
               </div>
-              <div className="text-[11px] text-[#64748B] font-mono">
-                Period: 2026/011 • Role: {activeRole}
+              <div className="text-2xs text-ink-muted font-mono">
+                Period: {currentPeriod} • Role: {activeRole}
               </div>
             </div>
 
-            {/* Plain-English Module Quick Guide */}
-            <div className="bg-[#f7f9fc] border-b border-[#dfe4ea] px-4 py-1.5 text-[11px] text-[#495057]">
+            {/* Page title: the same pattern on every module */}
+            <div className="px-3 sm:px-5 pt-4 sm:pt-5">
+              <h1 className="text-xl font-semibold tracking-tight text-ink">{activeNavItem.label}</h1>
+              <p className="mt-0.5 text-xs text-ink-muted max-w-4xl">
               {activeModule === 'dashboard' &&
                 'Executive overview of pending approvals, low-stock alerts, committed PO spend, and recent transactions.'}
               {activeModule === 'boq' &&
@@ -1665,21 +1679,26 @@ export function App() {
               {activeModule === 'transfers' &&
                 (activeRole === 'Purchaser'
                   ? 'View live warehouse inventory stock, add new inventory items, and monitor PO vs. issuance cost.'
-                  : 'Manage inventory stock, site-to-site transfers, excess returns to warehouse, cost completion, and system rules.')}
+                  : 'Manage inventory stock, site-to-site transfers, excess returns to warehouse, and cost completion.')}
+              {activeModule === 'settings' &&
+                'Configure required-field validation rules and SMTP email notifications.'}
               {activeModule === 'tracking' &&
                 'Track any order from start to finish (BOQ → PQTO → PR → PO → Receiving → Site Withdrawal) with live status steps.'}
               {activeModule === 'items' &&
                 'Item Master catalogue: upload/update items from Excel and open a detail report per item (BOQ → PR → PO → Receiving → Withdrawal).'}
+              {activeModule === 'masterdata' &&
+                'Items stocked per location, suppliers, warehouses, future pricing, projects and units of measure.'}
               {activeModule === 'logs' &&
                 'Audit trail of all actions, approvals, rejections, stock updates, and notifications across modules.'}
               {activeModule === 'users' &&
                 'Create user accounts, assign roles, and customize exactly which modules each user can access.'}
               {activeModule === 'workflow' &&
                 'Visual phase-by-phase process designer: click any route or + to configure approval gateways, conditions, and recipients.'}
+              </p>
             </div>
 
             {/* Active Form Canvas */}
-            <main className="flex-1 p-3 sm:p-5 pb-24 md:pb-6 overflow-x-hidden">
+            <main className="flex-1 px-3 sm:px-5 pt-3 sm:pt-4 pb-24 md:pb-6 overflow-x-hidden">
               {activeModule === 'dashboard' && (
                 <DashboardModule
                   activeRole={activeRole}
@@ -1973,6 +1992,29 @@ export function App() {
                   onAddLog={addLog}
                   businessUnit={businessUnit}
                   activeRole={activeRole}
+                  mode="inventory"
+                />
+              )}
+
+              {activeModule === 'settings' && (
+                <TransfersAndSettingsModule
+                  stock={stock}
+                  setStock={setStock}
+                  transfers={transfers}
+                  config={config}
+                  setConfig={setConfig}
+                  onPostTransfer={handlePostTransfer}
+                  pos={pos}
+                  withdrawals={withdrawals}
+                  receivings={receivings}
+                  adjustments={adjustments}
+                  onPostAdjustment={(adj) => setAdjustments((prev) => [adj, ...prev])}
+                  smtpConfig={smtpConfig}
+                  setSmtpConfig={setSmtpConfig}
+                  onAddLog={addLog}
+                  businessUnit={businessUnit}
+                  activeRole={activeRole}
+                  mode="settings"
                 />
               )}
 
@@ -2081,7 +2123,7 @@ export function App() {
             </main>
 
             {/* Footer Status Bar (Desktop/Tablet) */}
-            <footer className="hidden md:flex bg-[#dfe3e8] border-t border-[#cfd5dc] px-4 py-1.5 text-[11px] text-slate-600 flex-wrap items-center justify-between gap-2">
+            <footer className="hidden md:flex bg-[#dfe3e8] border-t border-line px-4 py-1.5 text-2xs text-slate-600 flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-3">
                 <span className="flex items-center gap-1 font-semibold text-slate-700">
                   <Database className="w-3 h-3 text-emerald-600" />
@@ -2093,7 +2135,7 @@ export function App() {
                   <button
                     type="button"
                     onClick={handleConfirmedReset}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 bg-white hover:bg-[#f1f3f5] border border-[#b9c0c8] rounded-[2px] text-[10px] font-semibold text-slate-700 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 bg-white hover:bg-surface-sunken border border-line rounded-md text-2xs font-semibold text-slate-700 cursor-pointer"
                     title="Admin only: erase all data in this browser and restore default test data"
                   >
                     <RotateCcw className="w-2.5 h-2.5" /> Reset Test Data
@@ -2106,7 +2148,7 @@ export function App() {
             </footer>
 
             {/* Native Mobile Bottom Navigation Bar */}
-            <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#E2E7ED] shadow-[0_-4px_16px_rgba(32,43,56,0.08)] mobile-bottom-nav">
+            <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-line shadow-[0_-4px_16px_rgba(32,43,56,0.08)] mobile-bottom-nav">
               <div className="grid grid-cols-5 items-center h-16 px-1">
                 {visibleNavItems.slice(0, 2).map((item) => {
                   const Icon = item.icon;
@@ -2117,7 +2159,7 @@ export function App() {
                       key={item.key}
                       type="button"
                       onClick={() => setActiveModule(item.key)}
-                      className={`flex flex-col items-center justify-center gap-1 py-1.5 text-[11px] font-medium cursor-pointer ${isActive ? 'text-[#244A73] font-semibold' : 'text-[#64748B]'
+                      className={`flex flex-col items-center justify-center gap-1 py-1.5 text-2xs font-medium cursor-pointer ${isActive ? 'text-brand font-semibold' : 'text-ink-muted'
                         }`}
                     >
                       <Icon className="w-5 h-5" />
@@ -2131,11 +2173,11 @@ export function App() {
                   <button
                     type="button"
                     onClick={() => setShowNewRequestChooser(true)}
-                    className="flex flex-col items-center justify-center -mt-4 w-14 h-14 rounded-full bg-[#244A73] hover:bg-[#1E354D] text-white shadow-lg border-4 border-[#F4F6F8] cursor-pointer"
+                    className="flex flex-col items-center justify-center -mt-4 w-14 h-14 rounded-full bg-brand hover:bg-brand-strong text-white shadow-lg border-4 border-surface-sunken cursor-pointer"
                     title="New Request"
                   >
                     <Plus className="w-5 h-5" />
-                    <span className="text-[9px] font-bold leading-none">NEW</span>
+                    <span className="text-2xs font-bold leading-none">NEW</span>
                   </button>
                 </div>
 
@@ -2143,11 +2185,11 @@ export function App() {
                 <button
                   type="button"
                   onClick={() => setShowMyRequestsModal(true)}
-                  className="relative flex flex-col items-center justify-center gap-1 py-1.5 text-[11px] font-medium text-[#64748B] cursor-pointer"
+                  className="relative flex flex-col items-center justify-center gap-1 py-1.5 text-2xs font-medium text-ink-muted cursor-pointer"
                 >
                   <ClipboardList className="w-5 h-5" />
                   <span>Requests</span>
-                  <span className="absolute top-1 right-3 px-1 min-w-[16px] h-4 rounded-full bg-[#EEF3F8] text-[#244A73] border border-[#CBD8E6] text-[9px] font-bold flex items-center justify-center">
+                  <span className="absolute top-1 right-3 px-1 min-w-[16px] h-4 rounded-full bg-brand-soft text-brand border border-brand-line text-2xs font-bold flex items-center justify-center">
                     {visiblePrs.length + visibleWithdrawals.length + visiblePos.length}
                   </span>
                 </button>
@@ -2156,7 +2198,7 @@ export function App() {
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(true)}
-                  className="flex flex-col items-center justify-center gap-1 py-1.5 text-[11px] font-medium text-[#64748B] cursor-pointer"
+                  className="flex flex-col items-center justify-center gap-1 py-1.5 text-2xs font-medium text-ink-muted cursor-pointer"
                 >
                   <Menu className="w-5 h-5" />
                   <span>Menu</span>
@@ -2167,8 +2209,8 @@ export function App() {
         </div>
         {showNewRequestChooser && (
           <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
-            <div className="bg-white border border-[#8d96a0] rounded-[2px] shadow-xl w-full max-w-md overflow-hidden">
-              <div className="px-4 py-2.5 bg-[#23262b] text-white flex items-center justify-between">
+            <div className="bg-white border border-ink-subtle rounded-md shadow-xl w-full max-w-md overflow-hidden">
+              <div className="px-4 py-2.5 bg-ink text-white flex items-center justify-between">
                 <span className="text-xs font-bold uppercase tracking-wide">Start New Request</span>
                 <button
                   type="button"
@@ -2185,10 +2227,10 @@ export function App() {
                     setShowNewRequestChooser(false);
                     startNewRequestFromBoq();
                   }}
-                  className="w-full text-left p-3 border border-[#90c2ff] bg-[#f4f8ff] hover:bg-[#e7f1ff] rounded-[2px] cursor-pointer transition-colors"
+                  className="w-full text-left p-3 border border-brand-line bg-brand-soft hover:bg-brand-soft rounded-md cursor-pointer transition-colors"
                 >
-                  <div className="text-xs font-bold text-[#004a99]">1. Purchase Request (BOQ → PQTO → PR)</div>
-                  <div className="text-[11px] text-[#495057] mt-0.5">
+                  <div className="text-xs font-bold text-brand-strong">1. Purchase Request (BOQ → PQTO → PR)</div>
+                  <div className="text-2xs text-ink-muted mt-0.5">
                     Opens a fresh BOQ document (preserving old BOQs) to add items, post to PQTO, and create a PR.
                   </div>
                 </button>
@@ -2198,10 +2240,10 @@ export function App() {
                     setShowNewRequestChooser(false);
                     setShowNewRequestModal(true);
                   }}
-                  className="w-full text-left p-3 border border-[#cfd5dc] bg-white hover:bg-[#f5f7f9] rounded-[2px] cursor-pointer transition-colors"
+                  className="w-full text-left p-3 border border-line bg-white hover:bg-surface-sunken rounded-md cursor-pointer transition-colors"
                 >
-                  <div className="text-xs font-bold text-[#1f2328]">2. Material Withdrawal Request</div>
-                  <div className="text-[11px] text-[#5c646d] mt-0.5">
+                  <div className="text-xs font-bold text-ink">2. Material Withdrawal Request</div>
+                  <div className="text-2xs text-ink-muted mt-0.5">
                     Request stock issuance / material withdrawal directly from warehouse inventory.
                   </div>
                 </button>
@@ -2289,85 +2331,85 @@ export function App() {
             onClick={() => setShowNewProjectModal(false)}
           >
             <div
-              className="bg-white border border-[#cfd5dc] rounded-[4px] shadow-xl w-full max-w-md overflow-hidden"
+              className="bg-white border border-line rounded-[4px] shadow-xl w-full max-w-md overflow-hidden"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="px-4 py-2.5 bg-[#f4f6f8] border-b border-[#cfd5dc] flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wide text-[#1f2328]">
+              <div className="px-4 py-2.5 bg-surface-sunken border-b border-line flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wide text-ink">
                   Create New Project (Admin)
                 </span>
                 <button
                   type="button"
                   onClick={() => setShowNewProjectModal(false)}
-                  className="p-1 text-[#5c646d] hover:text-[#1f2328] cursor-pointer"
+                  className="p-1 text-ink-muted hover:text-ink cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
               <div className="p-4 space-y-3 text-xs">
                 {newProjError && (
-                  <div className="px-2.5 py-1.5 bg-[#fce8e6] border border-[#f5c2c0] text-[#c5221f] rounded-[2px] font-medium">
+                  <div className="px-2.5 py-1.5 bg-danger-soft border border-danger-line text-danger rounded-md font-medium">
                     {newProjError}
                   </div>
                 )}
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">
-                    Project Code <span className="text-[#d5002b]">*</span>
+                  <label className="block text-2xs font-semibold text-ink-muted mb-0.5">
+                    Project Code <span className="text-danger">*</span>
                   </label>
                   <input
                     value={newProjCode}
                     onChange={(e) => setNewProjCode(e.target.value)}
                     placeholder="e.g. PROJ-BLDG3"
-                    className="w-full h-8 px-2.5 border border-[#b9c0c8] rounded-[2px] font-mono uppercase"
+                    className="w-full h-8 px-2.5 border border-line rounded-md font-mono uppercase"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">
-                    Project Name <span className="text-[#d5002b]">*</span>
+                  <label className="block text-2xs font-semibold text-ink-muted mb-0.5">
+                    Project Name <span className="text-danger">*</span>
                   </label>
                   <input
                     value={newProjName}
                     onChange={(e) => setNewProjName(e.target.value)}
                     placeholder="e.g. Tower C - MEPF"
-                    className="w-full h-8 px-2.5 border border-[#b9c0c8] rounded-[2px]"
+                    className="w-full h-8 px-2.5 border border-line rounded-md"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">
-                    Default Job / Project No. <span className="text-[#d5002b]">*</span>
+                  <label className="block text-2xs font-semibold text-ink-muted mb-0.5">
+                    Default Job / Project No. <span className="text-danger">*</span>
                   </label>
                   <input
                     value={newProjJobNo}
                     onChange={(e) => setNewProjJobNo(e.target.value)}
                     placeholder="e.g. JOB-2026-901"
-                    className="w-full h-8 px-2.5 border border-[#b9c0c8] rounded-[2px] font-mono uppercase"
+                    className="w-full h-8 px-2.5 border border-line rounded-md font-mono uppercase"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">
+                  <label className="block text-2xs font-semibold text-ink-muted mb-0.5">
                     Initial BOQ Setup
                   </label>
                   <select
                     value={newProjTemplate}
                     onChange={(e) => setNewProjTemplate(e.target.value as 'blank' | 'sample')}
-                    className="w-full h-8 px-2 border border-[#b9c0c8] rounded-[2px] bg-white"
+                    className="w-full h-8 px-2 border border-line rounded-md bg-white"
                   >
                     <option value="blank">Blank BOQ (Start from Scratch / Upload Excel)</option>
                     <option value="sample">Copy Sample BOQ Items</option>
                   </select>
                 </div>
-                <div className="flex justify-end gap-2 pt-2 border-t border-[#e5e8ec]">
+                <div className="flex justify-end gap-2 pt-2 border-t border-line-soft">
                   <button
                     type="button"
                     onClick={() => setShowNewProjectModal(false)}
-                    className="px-3 py-1.5 bg-white hover:bg-[#eef0f3] border border-[#b9c0c8] rounded-[2px] font-semibold text-[#1f2328] cursor-pointer"
+                    className="px-3 py-1.5 bg-white hover:bg-line-soft border border-line rounded-md font-semibold text-ink cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="button"
                     onClick={handleCreateProject}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#0072ed] hover:bg-[#005ec4] text-white rounded-[2px] font-semibold cursor-pointer"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 bg-brand hover:bg-brand-strong text-white rounded-md font-semibold cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" /> Create Project
                   </button>

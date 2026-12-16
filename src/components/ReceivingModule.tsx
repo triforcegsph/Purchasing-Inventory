@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Clock,
   FileBarChart2,
+  PackageCheck,
   Printer,
   Search,
 } from 'lucide-react';
@@ -20,6 +21,7 @@ import { TxnLink } from './QuickTrackContext';
 import { ColumnResizer } from './ResizableColumns';
 import { useColumnWidths } from '../utils/useColumnWidths';
 import { nextDocNo } from '../utils/docNumbers';
+import { formatLocalTimestamp } from '../utils/audit';
 
 const RCV_LINE_DEFAULTS: Record<string, number> = {
   code: 130,
@@ -68,10 +70,11 @@ export function ReceivingModule({
   const [searchQuery, setSearchQuery] = useState('');
   const [drNo, setDrNo] = useState('DR-55210');
   const [drDate, setDrDate] = useState(new Date().toISOString().slice(0, 10));
-  const [liveTime, setLiveTime] = useState(() => new Date().toLocaleString());
+  const [liveTime, setLiveTime] = useState(() => formatLocalTimestamp());
   const [attachments, setAttachments] = useState<FileAttachment[]>([]);
   const [actualQtys, setActualQtys] = useState<Record<string, number>>({});
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [showEntry, setShowEntry] = useState(Boolean(initialPoNo));
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [showSummary, setShowSummary] = useState(false);
   const lineCols = useColumnWidths('rcv-lines', RCV_LINE_DEFAULTS);
@@ -81,7 +84,7 @@ export function ReceivingModule({
 
   useEffect(() => {
     const timer = setInterval(() => {
-      setLiveTime(new Date().toLocaleString());
+      setLiveTime(formatLocalTimestamp());
     }, 1000);
     return () => clearInterval(timer);
   }, []);
@@ -155,6 +158,7 @@ export function ReceivingModule({
     setAttachments([]);
     setActualQtys({});
     setSuccessMsg(`${grnNo} posted (${newRec.status}).`);
+    setShowEntry(false);
     setTimeout(() => setSuccessMsg(null), 3000);
   };
 
@@ -169,47 +173,69 @@ export function ReceivingModule({
   return (
     <div className="space-y-3">
       {errorMsg && (
-        <div className="bg-[#fce8e6] border border-[#f6aea9] text-[#c5221f] px-3 py-1.5 rounded-[2px] text-xs font-medium flex items-center gap-2">
+        <div className="bg-danger-soft border border-danger-line text-danger px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-2">
           <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
           {errorMsg}
         </div>
       )}
       {successMsg && (
-        <div className="bg-[#e6f4ea] border border-[#a8dab5] text-[#137333] px-3 py-1.5 rounded-[2px] text-xs font-medium flex items-center gap-2">
+        <div className="bg-success-soft border border-success-line text-success px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-2">
           <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
           {successMsg}
         </div>
       )}
 
-      <div className="bg-white border border-[#cfd5dc] rounded-[2px]">
-        <div className="px-3 py-2 bg-[#f4f6f8] border-b border-[#cfd5dc] flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-bold uppercase tracking-wide text-[#1f2328]">
-            RCV — Receiving (DR)
+      {/* Page actions: register first, entry form on demand */}
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <button
+          onClick={() => setShowSummary(true)}
+          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-white hover:bg-surface-sunken text-ink border border-line text-xs font-medium rounded-md cursor-pointer"
+        >
+          <FileBarChart2 className="w-3.5 h-3.5 text-ink-muted" /> Summary Report
+        </button>
+        {!showEntry && (
+          <button
+            onClick={() => setShowEntry(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand hover:bg-brand-strong text-white text-xs font-semibold rounded-md cursor-pointer"
+          >
+            <PackageCheck className="w-3.5 h-3.5" /> Receive delivery
+          </button>
+        )}
+      </div>
+
+      {showEntry && (
+      <div className="bg-white border border-line rounded-md">
+        <div className="px-3 py-2 bg-surface-sunken border-b border-line flex flex-wrap items-center justify-between gap-2">
+          <span className="text-sm font-semibold text-ink">
+            Receive delivery
           </span>
           <div className="flex items-center gap-1.5">
             <button
-              onClick={() => setShowSummary(true)}
-              className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-[#eef0f3] text-[#1f2328] border border-[#b9c0c8] text-xs font-semibold rounded-[2px] cursor-pointer"
+              onClick={() => {
+                setShowEntry(false);
+                setErrorMsg(null);
+              }}
+              className="px-2.5 py-1 bg-white hover:bg-surface-sunken text-ink border border-line text-xs font-medium rounded-md cursor-pointer"
             >
-              <FileBarChart2 className="w-3.5 h-3.5" /> Summary Report
+              Cancel
             </button>
             <button
               onClick={handlePost}
               disabled={!activePo}
-              className="px-3 py-1 bg-[#0072ed] hover:bg-[#005ec4] disabled:bg-slate-300 text-white text-xs font-semibold rounded-[2px] cursor-pointer"
+              className="px-3 py-1 bg-brand hover:bg-brand-strong disabled:bg-slate-300 text-white text-xs font-semibold rounded-md cursor-pointer"
             >
               Post Receiving
             </button>
           </div>
         </div>
 
-        <div className="p-3 bg-[#fafbfd] border-b border-[#cfd5dc] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+        <div className="p-3 bg-surface-subtle border-b border-line grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
           <div>
-            <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">Open PO</label>
+            <label className="block text-2xs font-semibold text-ink-muted mb-0.5">Open PO</label>
             <select
               value={activePo?.poNo || ''}
               onChange={(e) => handleSelectPo(e.target.value)}
-              className="w-full h-7 text-xs border border-[#b9c0c8] rounded-[2px] px-2 bg-white"
+              className="w-full h-7 text-xs border border-line rounded-md px-2 bg-white"
             >
               {openPos.length === 0 ? (
                 <option value="">No open POs</option>
@@ -223,49 +249,49 @@ export function ReceivingModule({
             </select>
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">Ref Doc / IAAS2</label>
+            <label className="block text-2xs font-semibold text-ink-muted mb-0.5">Ref Doc / IAAS2</label>
             <input
               readOnly
               value={activePo ? `${activePo.refDocNo} / ${activePo.iaas2RefNo}` : '—'}
-              className="w-full h-7 text-xs border border-[#cfd5dc] rounded-[2px] px-2 bg-[#eef0f3] text-[#495057] font-mono"
+              className="w-full h-7 text-xs border border-line rounded-md px-2 bg-line-soft text-ink-muted font-mono"
             />
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">
-              DR Reference <span className="text-[#d5002b]">*</span>
+            <label className="block text-2xs font-semibold text-ink-muted mb-0.5">
+              DR Reference <span className="text-danger">*</span>
             </label>
             <input
               value={drNo}
               onChange={(e) => setDrNo(e.target.value)}
-              className="w-full h-7 text-xs border border-[#b9c0c8] rounded-[2px] px-2 bg-white"
+              className="w-full h-7 text-xs border border-line rounded-md px-2 bg-white"
             />
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">
-              Date Refer to DR {config.drDate && <span className="text-[#d5002b]">*</span>}
+            <label className="block text-2xs font-semibold text-ink-muted mb-0.5">
+              Date Refer to DR {config.drDate && <span className="text-danger">*</span>}
             </label>
             <input
               type="date"
               value={drDate}
               onChange={(e) => setDrDate(e.target.value)}
-              className="w-full h-7 text-xs border border-[#b9c0c8] rounded-[2px] px-2 bg-white"
+              className="w-full h-7 text-xs border border-line rounded-md px-2 bg-white"
             />
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-[#495057] mb-0.5 flex items-center gap-1">
-              <Clock className="w-3 h-3 text-[#0072ed]" /> Date Performed (Live)
+            <label className="block text-2xs font-semibold text-ink-muted mb-0.5 flex items-center gap-1">
+              <Clock className="w-3 h-3 text-brand" /> Date Performed (Live)
             </label>
             <input
               readOnly
               value={liveTime}
-              className="w-full h-7 text-xs border border-[#b6d4fe] rounded-[2px] px-2 bg-[#e7f1ff] text-[#004a99] font-mono"
+              className="w-full h-7 text-xs border border-brand-line rounded-md px-2 bg-brand-soft text-brand-strong font-mono"
             />
           </div>
         </div>
 
         {activePo && (
-          <div className="overflow-x-auto border-b border-[#cfd5dc]">
-            <div className="px-3 py-1.5 bg-[#f0f4f9] border-b border-[#cfd5dc] flex flex-wrap items-center justify-between text-[11px] text-[#2d3339]">
+          <div className="overflow-x-auto border-b border-line">
+            <div className="px-3 py-1.5 bg-[#f0f4f9] border-b border-line flex flex-wrap items-center justify-between text-2xs text-ink">
               <span className="font-semibold uppercase tracking-wide">
                 Delivery Inventory Inspection &amp; Stock Impact Verification
               </span>
@@ -279,19 +305,19 @@ export function ReceivingModule({
             >
               <colgroup>{lineCols.colEls(RCV_LINE_KEYS)}</colgroup>
               <thead>
-                <tr className="bg-[#eef2f6] border-b border-[#cfd5dc] text-[#2d3339]">
+                <tr className="bg-surface-sunken border-b border-line text-ink">
                   {[
                     ['code', 'Item Code', ''],
                     ['desc', 'Description', ''],
                     ['poQty', 'PO Qty', 'text-right'],
                     ['prev', 'Prev. Recv', 'text-right'],
-                    ['out', 'Outstanding', 'text-right bg-[#fff8e1] text-[#8d6e00]'],
-                    ['act', 'Actual DR Received', 'text-right bg-[#e6f4ea] text-[#137333]'],
+                    ['out', 'Outstanding', 'text-right bg-[#fff8e1] text-warning'],
+                    ['act', 'Actual DR Received', 'text-right bg-success-soft text-success'],
                     ['uom', 'UOM', 'text-center'],
                     ['cur', 'Current Stock', 'text-right'],
-                    ['proj', 'Projected Stock', 'text-right text-[#005ec4]'],
+                    ['proj', 'Projected Stock', 'text-right text-brand-strong'],
                   ].map(([k, lbl, extra]) => (
-                    <th key={k} className={`relative px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] ${extra}`}>
+                    <th key={k} className={`relative px-2.5 py-1.5 font-semibold border-r border-line ${extra}`}>
                       <div className="truncate">{lbl}</div>
                       <ColumnResizer onMouseDown={lineCols.startResize(k)} />
                     </th>
@@ -299,7 +325,7 @@ export function ReceivingModule({
                   <th className="px-2.5 py-1.5 font-semibold">Delivery Check Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#d5dbe2]">
+              <tbody className="divide-y divide-line">
                 {activePo.items.map((it, idx) => {
                   const outstanding = Math.max(0, it.poQty - it.receivedQty);
                   const val = actualQtys[it.id] ?? outstanding;
@@ -308,28 +334,28 @@ export function ReceivingModule({
                   const projectedStock = currentStock + val;
 
                   let checkStatus = 'Exact Match (100%)';
-                  let statusColor = 'bg-[#e6f4ea] text-[#137333] border-[#a8dab5]';
+                  let statusColor = 'bg-success-soft text-success border-success-line';
                   if (outstanding === 0) {
                     checkStatus = 'Fully Received';
-                    statusColor = 'bg-[#f1f3f5] text-[#5c646d] border-[#ced4da]';
+                    statusColor = 'bg-surface-sunken text-ink-muted border-[#ced4da]';
                   } else if (val === 0) {
                     checkStatus = 'Zero Received (Pending)';
-                    statusColor = 'bg-[#fce8e6] text-[#c5221f] border-[#f6aea9]';
+                    statusColor = 'bg-danger-soft text-danger border-danger-line';
                   } else if (val < outstanding) {
                     checkStatus = `Partial (${outstanding - val} Backordered)`;
-                    statusColor = 'bg-[#fff8e1] text-[#8d6e00] border-[#ffe082]';
+                    statusColor = 'bg-[#fff8e1] text-warning border-[#ffe082]';
                   }
 
                   return (
-                    <tr key={it.id} className={outstanding === 0 ? 'bg-[#f8f9fa] text-[#9aa0a6]' : idx % 2 === 1 ? 'bg-[#fafbfd]' : 'bg-white'}>
-                      <td className="px-2.5 py-1.5 font-mono border-r border-[#e5e8ec]">{it.itemCode}</td>
-                      <td className="px-2.5 py-1.5 border-r border-[#e5e8ec]">{it.description}</td>
-                      <td className="px-2.5 py-1.5 text-right border-r border-[#e5e8ec]">{it.poQty}</td>
-                      <td className="px-2.5 py-1.5 text-right border-r border-[#e5e8ec]">{it.receivedQty}</td>
-                      <td className="px-2.5 py-1.5 text-right font-bold bg-[#fffdf5] text-[#8d6e00] border-r border-[#e5e8ec]">
+                    <tr key={it.id} className={outstanding === 0 ? 'bg-[#f8f9fa] text-[#9aa0a6]' : idx % 2 === 1 ? 'bg-surface-subtle' : 'bg-white'}>
+                      <td className="px-2.5 py-1.5 font-mono border-r border-line-soft">{it.itemCode}</td>
+                      <td className="px-2.5 py-1.5 border-r border-line-soft">{it.description}</td>
+                      <td className="px-2.5 py-1.5 text-right border-r border-line-soft">{it.poQty}</td>
+                      <td className="px-2.5 py-1.5 text-right border-r border-line-soft">{it.receivedQty}</td>
+                      <td className="px-2.5 py-1.5 text-right font-bold bg-[#fffdf5] text-warning border-r border-line-soft">
                         {outstanding}
                       </td>
-                      <td className="p-0 excel-cell text-right bg-[#f4fbf6] border-r border-[#e5e8ec]">
+                      <td className="p-0 excel-cell text-right bg-[#f4fbf6] border-r border-line-soft">
                         <input
                           type="number"
                           min={0}
@@ -342,14 +368,14 @@ export function ReceivingModule({
                               [it.id]: Number(e.target.value),
                             }))
                           }
-                          className="w-20 ml-auto block text-right bg-transparent px-2.5 py-1.5 font-semibold text-[#137333] focus:outline-none disabled:text-[#9aa0a6]"
+                          className="w-20 ml-auto block text-right bg-transparent px-2.5 py-1.5 font-semibold text-success focus:outline-none disabled:text-[#9aa0a6]"
                         />
                       </td>
-                      <td className="px-2.5 py-1.5 text-center text-[#5c646d] border-r border-[#e5e8ec]">{it.uom}</td>
-                      <td className="px-2.5 py-1.5 text-right font-mono text-[#5c646d] border-r border-[#e5e8ec]">{currentStock}</td>
-                      <td className="px-2.5 py-1.5 text-right font-mono font-semibold text-[#005ec4] border-r border-[#e5e8ec]">{projectedStock}</td>
+                      <td className="px-2.5 py-1.5 text-center text-ink-muted border-r border-line-soft">{it.uom}</td>
+                      <td className="px-2.5 py-1.5 text-right font-mono text-ink-muted border-r border-line-soft">{currentStock}</td>
+                      <td className="px-2.5 py-1.5 text-right font-mono font-semibold text-brand-strong border-r border-line-soft">{projectedStock}</td>
                       <td className="px-2.5 py-1.5 whitespace-nowrap">
-                        <span className={`inline-block px-1.5 py-0.5 rounded-[2px] text-[10px] font-semibold uppercase tracking-wide border ${statusColor}`}>
+                        <span className={`inline-block px-1.5 py-0.5 rounded-md text-2xs font-semibold uppercase tracking-wide border ${statusColor}`}>
                           {checkStatus}
                         </span>
                       </td>
@@ -363,8 +389,8 @@ export function ReceivingModule({
 
         <div className="p-3 space-y-2.5">
           {activePo && activePo.attachments.length > 0 && (
-            <div className="bg-[#f4f8ff] border border-[#b3d1ff] rounded-[2px] px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="text-[#004a99] font-medium">
+            <div className="bg-brand-soft border border-brand-line rounded-md px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="text-brand-strong font-medium">
                 PO / Requestor Files attached to {activePo.poNo} ({activePo.attachments.length} file(s)):
               </span>
               <AttachmentCellButton
@@ -387,32 +413,33 @@ export function ReceivingModule({
           />
         </div>
       </div>
+      )}
 
       {/* Receiving Register */}
-      <div className="bg-white border border-[#cfd5dc] rounded-[2px]">
-        <div className="px-3 py-2 bg-[#f4f6f8] border-b border-[#cfd5dc] flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-bold uppercase tracking-wide text-[#1f2328]">
+      <div className="bg-white border border-line rounded-md">
+        <div className="px-3 py-2 bg-surface-sunken border-b border-line flex flex-wrap items-center justify-between gap-2">
+          <span className="text-sm font-semibold text-ink">
             Receiving Register
           </span>
           <div className="relative w-full sm:w-64">
-            <Search className="w-3 h-3 text-[#6b7280] absolute left-2 top-1/2 -translate-y-1/2" />
+            <Search className="w-3 h-3 text-ink-muted absolute left-2 top-1/2 -translate-y-1/2" />
             <input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search RCV, PO, Ref Doc, IAAS2..."
-              className="w-full h-7 pl-7 pr-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white"
+              className="w-full h-7 pl-7 pr-2 text-xs border border-line rounded-md bg-white"
             />
           </div>
         </div>
 
         <div className="overflow-x-auto">
-          <table
+          <table data-sticky-actions
             className="text-left border-collapse text-xs min-w-full"
             style={{ tableLayout: 'fixed', width: histCols.totalWidth(RCV_HIST_KEYS) }}
           >
             <colgroup>{histCols.colEls(RCV_HIST_KEYS)}</colgroup>
             <thead>
-              <tr className="bg-[#eef2f6] border-b border-[#cfd5dc] text-[#2d3339]">
+              <tr className="bg-surface-sunken border-b border-line text-ink">
                 {[
                   ['grn', 'Receiving No.'],
                   ['po', 'PO No.'],
@@ -421,7 +448,7 @@ export function ReceivingModule({
                   ['at', 'Performed At'],
                   ['status', 'Status'],
                 ].map(([k, lbl]) => (
-                  <th key={k} className="relative px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">
+                  <th key={k} className="relative px-2.5 py-1.5 font-semibold border-r border-line">
                     <div className="truncate">{lbl}</div>
                     <ColumnResizer onMouseDown={histCols.startResize(k)} />
                   </th>
@@ -429,24 +456,24 @@ export function ReceivingModule({
                 <th className="px-2.5 py-1.5 font-semibold text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#d5dbe2]">
+            <tbody className="divide-y divide-line">
               {filteredReceivings.map((r, idx) => (
-                <tr key={r.id} className={idx % 2 === 1 ? 'bg-[#fafbfd]' : 'bg-white'}>
-                  <td className="px-2.5 py-1.5 font-mono font-semibold border-r border-[#e5e8ec]">
+                <tr key={r.id} className={idx % 2 === 1 ? 'bg-surface-subtle' : 'bg-white'}>
+                  <td className="px-2.5 py-1.5 font-mono font-semibold border-r border-line-soft">
                     <TxnLink docNo={r.grnNo} className="font-semibold" />
                   </td>
-                  <td className="px-2.5 py-1.5 font-mono text-[#005ec4] border-r border-[#e5e8ec]">
+                  <td className="px-2.5 py-1.5 font-mono text-brand-strong border-r border-line-soft">
                     <TxnLink docNo={r.poNo} />
                   </td>
-                  <td className="px-2.5 py-1.5 border-r border-[#e5e8ec]">
+                  <td className="px-2.5 py-1.5 border-r border-line-soft">
                     <div>{r.refDocNo}</div>
-                    <div className="text-[11px] text-[#5c646d] font-mono">{r.iaas2RefNo}</div>
+                    <div className="text-2xs text-ink-muted font-mono">{r.iaas2RefNo}</div>
                   </td>
-                  <td className="px-2.5 py-1.5 border-r border-[#e5e8ec]">
+                  <td className="px-2.5 py-1.5 border-r border-line-soft">
                     {r.drNo} ({r.drDate})
                   </td>
-                  <td className="px-2.5 py-1.5 font-mono text-[#495057] border-r border-[#e5e8ec]">{r.performedAt}</td>
-                  <td className="px-2.5 py-1.5 border-r border-[#e5e8ec]">
+                  <td className="px-2.5 py-1.5 font-mono text-ink-muted border-r border-line-soft">{r.performedAt}</td>
+                  <td className="px-2.5 py-1.5 border-r border-line-soft">
                     <StatusBadge status={r.status} />
                   </td>
                   <td className="px-2.5 py-1.5 text-right whitespace-nowrap">
@@ -455,10 +482,10 @@ export function ReceivingModule({
                         const matchPo = pos.find((p) => p.poNo === r.poNo) || pos[0];
                         if (matchPo) setPrintPo(matchPo);
                       }}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 bg-white hover:bg-[#eef0f3] text-[#1f2328] border border-[#b9c0c8] rounded-[2px] text-[11px] font-semibold cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 bg-white hover:bg-line-soft text-ink border border-line rounded-md text-2xs font-semibold cursor-pointer"
                       title="Print Order Receipt / Invoice (Order Receipt.pdf)"
                     >
-                      <Printer className="w-3 h-3 text-[#0072ed]" /> Print Receipt
+                      <Printer className="w-3 h-3 text-brand" /> Print Receipt
                     </button>
                   </td>
                 </tr>

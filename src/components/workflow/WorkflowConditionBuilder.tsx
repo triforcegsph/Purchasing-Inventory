@@ -48,7 +48,7 @@ export function WorkflowConditionBuilder({
 
   return (
     <div className="space-y-2">
-      <div className="min-h-[58px] p-2 border border-[#cbd5e1] focus-within:border-[#1976d2] rounded-md bg-white flex flex-wrap items-start gap-1.5 relative pr-7">
+      <div className="min-h-[58px] p-2 border border-line focus-within:border-brand rounded-md bg-white flex flex-wrap items-start gap-1.5 relative pr-7">
         {chips.map((chip, idx) => (
           <span
             key={`${chip}-${idx}`}
@@ -91,7 +91,7 @@ export function WorkflowConditionBuilder({
               onChange('');
               setFieldInput('');
             }}
-            className="absolute right-2 top-2 text-[#64748b] hover:text-[#1e293b] cursor-pointer"
+            className="absolute right-2 top-2 text-ink-muted hover:text-ink cursor-pointer"
             title="Clear all conditions"
           >
             <X className="w-3.5 h-3.5" />
@@ -110,7 +110,7 @@ export function WorkflowConditionBuilder({
                 type="button"
                 onClick={() => setCondMode('values')}
                 className={`pb-0.5 border-b-2 cursor-pointer ${
-                  condMode === 'values' ? 'border-[#1976d2] text-[#1976d2]' : 'border-transparent text-[#64748b]'
+                  condMode === 'values' ? 'border-brand text-brand' : 'border-transparent text-ink-muted'
                 }`}
               >
                 Values
@@ -119,7 +119,7 @@ export function WorkflowConditionBuilder({
                 type="button"
                 onClick={() => setCondMode('between')}
                 className={`pb-0.5 border-b-2 cursor-pointer ${
-                  condMode === 'between' ? 'border-[#1976d2] text-[#1976d2]' : 'border-transparent text-[#64748b]'
+                  condMode === 'between' ? 'border-brand text-brand' : 'border-transparent text-ink-muted'
                 }`}
               >
                 Between...and...
@@ -132,7 +132,7 @@ export function WorkflowConditionBuilder({
               <select
                 value={condOperator}
                 onChange={(e) => setCondOperator(e.target.value)}
-                className="h-8 px-2 text-xs border border-[#cbd5e1] rounded-md bg-white"
+                className="h-8 px-2 text-xs border border-line rounded-md bg-white"
               >
                 <option>Equal to</option>
                 <option>Greater than</option>
@@ -143,7 +143,7 @@ export function WorkflowConditionBuilder({
                 value={condValue1}
                 onChange={(e) => setCondValue1(e.target.value)}
                 placeholder="Value..."
-                className="flex-1 h-8 px-2.5 text-xs border border-[#1976d2] rounded-md"
+                className="flex-1 h-8 px-2.5 text-xs border border-brand rounded-md"
               />
             </div>
           ) : (
@@ -152,20 +152,20 @@ export function WorkflowConditionBuilder({
                 value={condValue1}
                 onChange={(e) => setCondValue1(e.target.value)}
                 placeholder="Min"
-                className="flex-1 h-8 px-2.5 border border-[#cbd5e1] rounded-md"
+                className="flex-1 h-8 px-2.5 border border-line rounded-md"
               />
-              <span className="text-[#64748b]">and</span>
+              <span className="text-ink-muted">and</span>
               <input
                 value={condValue2}
                 onChange={(e) => setCondValue2(e.target.value)}
                 placeholder="Max"
-                className="flex-1 h-8 px-2.5 border border-[#cbd5e1] rounded-md"
+                className="flex-1 h-8 px-2.5 border border-line rounded-md"
               />
             </div>
           )}
 
           <div className="flex items-center justify-between pt-1">
-            <div className="flex gap-2 text-xs font-semibold text-[#1976d2]">
+            <div className="flex gap-2 text-xs font-semibold text-brand">
               <button
                 type="button"
                 onClick={() => applyCondition(`${activeField} : Empty`)}
@@ -185,14 +185,14 @@ export function WorkflowConditionBuilder({
               <button
                 type="button"
                 onClick={() => setActiveField(null)}
-                className="px-3 py-1 text-xs font-semibold text-[#1976d2] border border-[#cbd5e1] rounded-md cursor-pointer"
+                className="px-3 py-1 text-xs font-semibold text-brand border border-line rounded-md cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={() => applyCondition()}
-                className="px-3 py-1 text-xs font-semibold bg-[#1976d2] text-white rounded-md cursor-pointer"
+                className="px-3 py-1 text-xs font-semibold bg-brand text-white rounded-md cursor-pointer"
               >
                 OK
               </button>

@@ -744,14 +744,14 @@ export function ProcessDesignerModule({
   return (
     <div className="space-y-3">
       {toast && (
-        <div className="bg-[#e6f4ea] border border-[#a8dab5] text-[#137333] px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-2">
+        <div className="bg-success-soft border border-success-line text-success px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           {toast}
         </div>
       )}
 
       {/* Unified Process Header Bar */}
-      <div className="bg-[#2c3e96] text-white rounded-t-md px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-xs">
+      <div className="bg-brand text-white rounded-t-md px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-xs">
         <div className="flex items-center gap-3 text-xs">
           <button
             type="button"
@@ -764,7 +764,7 @@ export function ProcessDesignerModule({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="w-52 text-[#1e293b]">
+          <div className="w-52 text-ink">
             <LiveTypeAhead
               options={processOptions}
               value={processSearch}
@@ -800,8 +800,8 @@ export function ProcessDesignerModule({
             onClick={() => setProcessKey(proc.key)}
             className={`px-2.5 py-1 text-xs font-semibold rounded-md cursor-pointer transition-colors ${
               processKey === proc.key
-                ? 'bg-[#1976d2] text-white shadow-xs'
-                : 'bg-[#f1f5f9] text-[#475569] hover:bg-[#e2e8f0]'
+                ? 'bg-brand text-white shadow-xs'
+                : 'bg-surface-sunken text-ink-muted hover:bg-line'
             }`}
           >
             {proc.key}
@@ -828,13 +828,13 @@ export function ProcessDesignerModule({
           <button
             type="button"
             onClick={() => onNavigate('transfers')}
-            className="w-full max-w-2xl bg-white hover:bg-[#f8fafc] border border-[#cbd5e1] rounded-lg px-4 py-2.5 flex items-center justify-between text-xs font-semibold text-[#1e293b] shadow-xs cursor-pointer"
+            className="w-full max-w-2xl bg-white hover:bg-surface-subtle border border-line rounded-lg px-4 py-2.5 flex items-center justify-between text-xs font-semibold text-ink shadow-xs cursor-pointer"
           >
             <span className="inline-flex items-center gap-2">
-              <Settings className="w-4 h-4 text-[#2c3e96]" />
+              <Settings className="w-4 h-4 text-brand" />
               Settings (Validation Rules, SMTP &amp; Inventory Controls)
             </span>
-            <ChevronRight className="w-4 h-4 text-[#64748b]" />
+            <ChevronRight className="w-4 h-4 text-ink-muted" />
           </button>
         </div>
       </div>

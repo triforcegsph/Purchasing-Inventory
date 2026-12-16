@@ -64,37 +64,37 @@ export function UserSitesPanel({ accounts, setAccounts, sites, onAddLog }: UserS
             return acc;
           }, {});
           return (
-            <div key={site.code} className="bg-white border border-[#cfd5dc] rounded-[2px] flex flex-col">
-              <div className="px-3 py-2 bg-[#f4f6f8] border-b border-[#cfd5dc] flex items-center justify-between gap-2">
+            <div key={site.code} className="bg-white border border-line rounded-md flex flex-col">
+              <div className="px-3 py-2 bg-surface-sunken border-b border-line flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <Building2 className="w-3.5 h-3.5 text-[#0072ed] shrink-0" />
-                  <span className="text-xs font-bold text-[#1f2328] truncate">
+                  <Building2 className="w-3.5 h-3.5 text-brand shrink-0" />
+                  <span className="text-xs font-bold text-ink truncate">
                     {site.code} — {site.name}
                   </span>
                 </div>
-                <span className="text-[10px] font-semibold text-[#5c646d] shrink-0">
+                <span className="text-2xs font-semibold text-ink-muted shrink-0">
                   {members.length} assigned + {allSiteUsers.length} all-site
                 </span>
               </div>
               <div className="p-3 space-y-2 flex-1 text-xs">
                 {members.length === 0 && (
-                  <div className="text-[11px] text-[#6b7280] italic">No users grouped under this site yet.</div>
+                  <div className="text-2xs text-ink-muted italic">No users grouped under this site yet.</div>
                 )}
                 {Object.entries(byRole).map(([role, users]) => (
                   <div key={role}>
-                    <div className="text-[10px] font-bold uppercase text-[#6b7280] mb-0.5">{role}</div>
+                    <div className="text-2xs font-bold uppercase text-ink-muted mb-0.5">{role}</div>
                     <div className="space-y-0.5">
                       {users.map((u) => (
-                        <div key={u.id} className="flex items-center justify-between gap-2 px-1.5 py-1 bg-[#fafbfd] border border-[#e5e8ec] rounded-[2px]">
+                        <div key={u.id} className="flex items-center justify-between gap-2 px-1.5 py-1 bg-surface-subtle border border-line-soft rounded-md">
                           <div className="min-w-0">
                             <div className="font-semibold truncate">{u.fullName}</div>
-                            <div className="text-[10px] font-mono text-[#005ec4] truncate">{u.username}</div>
+                            <div className="text-2xs font-mono text-brand-strong truncate">{u.username}</div>
                           </div>
                           <button
                             type="button"
                             onClick={() => applyToggle(u, site.code)}
                             disabled={(getUserSites(u) ?? []).length <= 1}
-                            className="text-[#6b7280] hover:text-[#d5002b] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                            className="text-ink-muted hover:text-danger disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
                             title={(getUserSites(u) ?? []).length <= 1 ? 'User must belong to at least one site' : 'Remove from site'}
                           >
                             <UserMinus className="w-3.5 h-3.5" />
@@ -105,11 +105,11 @@ export function UserSitesPanel({ accounts, setAccounts, sites, onAddLog }: UserS
                   </div>
                 ))}
               </div>
-              <div className="px-3 py-2 border-t border-[#e5e8ec] flex items-center gap-1.5">
+              <div className="px-3 py-2 border-t border-line-soft flex items-center gap-1.5">
                 <select
                   value={addPick[site.code] || ''}
                   onChange={(e) => setAddPick((p) => ({ ...p, [site.code]: e.target.value }))}
-                  className="flex-1 min-w-0 w-0 h-7 text-[11px] border border-[#b9c0c8] rounded-[2px] px-1.5 bg-white"
+                  className="flex-1 min-w-0 w-0 h-7 text-2xs border border-line rounded-md px-1.5 bg-white"
                 >
                   <option value="">Add user to {site.code}…</option>
                   {candidates.map((c) => (
@@ -134,7 +134,7 @@ export function UserSitesPanel({ accounts, setAccounts, sites, onAddLog }: UserS
                     }
                     setAddPick((p) => ({ ...p, [site.code]: '' }));
                   }}
-                  className="inline-flex items-center gap-1 h-7 px-2 bg-[#0072ed] hover:bg-[#005ec4] disabled:bg-[#9fb7d6] text-white text-[11px] font-semibold rounded-[2px] cursor-pointer disabled:cursor-not-allowed"
+                  className="inline-flex items-center gap-1 h-7 px-2 bg-brand hover:bg-brand-strong disabled:bg-[#9fb7d6] text-white text-2xs font-semibold rounded-md cursor-pointer disabled:cursor-not-allowed"
                 >
                   <UserPlus className="w-3 h-3" /> Add
                 </button>
@@ -145,11 +145,11 @@ export function UserSitesPanel({ accounts, setAccounts, sites, onAddLog }: UserS
       </div>
 
       {allSiteUsers.length > 0 && (
-        <div className="bg-white border border-[#cfd5dc] rounded-[2px] px-3 py-2 text-xs flex flex-wrap items-center gap-1.5">
-          <Globe2 className="w-3.5 h-3.5 text-[#137333]" />
-          <span className="font-semibold text-[#137333]">All sites:</span>
+        <div className="bg-white border border-line rounded-md px-3 py-2 text-xs flex flex-wrap items-center gap-1.5">
+          <Globe2 className="w-3.5 h-3.5 text-success" />
+          <span className="font-semibold text-success">All sites:</span>
           {allSiteUsers.map((u) => (
-            <span key={u.id} className="px-1.5 py-0.5 bg-[#e6f4ea] border border-[#a8dab5] rounded-[2px] text-[11px]">
+            <span key={u.id} className="px-1.5 py-0.5 bg-success-soft border border-success-line rounded-md text-2xs">
               {u.fullName}
             </span>
           ))}
@@ -157,58 +157,58 @@ export function UserSitesPanel({ accounts, setAccounts, sites, onAddLog }: UserS
       )}
 
       {/* Bulk matrix */}
-      <div className="bg-white border border-[#cfd5dc] rounded-[2px]">
-        <div className="px-3 py-2 bg-[#f4f6f8] border-b border-[#cfd5dc] flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-bold uppercase tracking-wide text-[#1f2328]">User × Site Matrix</span>
+      <div className="bg-white border border-line rounded-md">
+        <div className="px-3 py-2 bg-surface-sunken border-b border-line flex flex-wrap items-center justify-between gap-2">
+          <span className="text-sm font-semibold text-ink">User × Site Matrix</span>
           <div className="relative w-full sm:w-64">
-            <Search className="w-3 h-3 text-[#6b7280] absolute left-2 top-1/2 -translate-y-1/2" />
+            <Search className="w-3 h-3 text-ink-muted absolute left-2 top-1/2 -translate-y-1/2" />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Filter users..."
-              className="w-full h-7 pl-6 pr-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white"
+              className="w-full h-7 pl-6 pr-2 text-xs border border-line rounded-md bg-white"
             />
           </div>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-[#eef2f6] border-b border-[#cfd5dc]">
-                <th className="px-3 py-1.5 font-semibold border-r border-[#d5dbe2]">User</th>
-                <th className="px-3 py-1.5 font-semibold border-r border-[#d5dbe2] text-center">All Sites</th>
+              <tr className="bg-surface-sunken border-b border-line">
+                <th className="px-3 py-1.5 font-semibold border-r border-line">User</th>
+                <th className="px-3 py-1.5 font-semibold border-r border-line text-center">All Sites</th>
                 {sites.map((s) => (
-                  <th key={s.code} className="px-3 py-1.5 font-semibold border-r border-[#d5dbe2] text-center whitespace-nowrap">
+                  <th key={s.code} className="px-3 py-1.5 font-semibold border-r border-line text-center whitespace-nowrap">
                     {s.code}
                   </th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#e5e8ec]">
+            <tbody className="divide-y divide-line-soft">
               {matrixUsers.map((u, idx) => {
                 const userSites = getUserSites(u);
                 return (
-                  <tr key={u.id} className={idx % 2 === 1 ? 'bg-[#fafbfd]' : 'bg-white'}>
-                    <td className="px-3 py-1.5 border-r border-[#e5e8ec]">
+                  <tr key={u.id} className={idx % 2 === 1 ? 'bg-surface-subtle' : 'bg-white'}>
+                    <td className="px-3 py-1.5 border-r border-line-soft">
                       <div className="font-semibold">{u.fullName}</div>
-                      <div className="text-[10px] text-[#6b7280]">{u.role}</div>
+                      <div className="text-2xs text-ink-muted">{u.role}</div>
                     </td>
-                    <td className="px-3 py-1.5 border-r border-[#e5e8ec] text-center">
+                    <td className="px-3 py-1.5 border-r border-line-soft text-center">
                       <input
                         type="checkbox"
                         checked={userSites === null}
                         disabled={userSites === null}
                         onChange={() => setAllSites(u)}
-                        className="accent-[#137333]"
+                        className="accent-success"
                         title={userSites === null ? 'Untick a site column to restrict' : 'Give access to all sites'}
                       />
                     </td>
                     {sites.map((s) => (
-                      <td key={s.code} className="px-3 py-1.5 border-r border-[#e5e8ec] text-center">
+                      <td key={s.code} className="px-3 py-1.5 border-r border-line-soft text-center">
                         <input
                           type="checkbox"
                           checked={userSites === null || userSites.includes(s.code)}
                           onChange={() => applyToggle(u, s.code)}
-                          className="accent-[#0072ed]"
+                          className="accent-brand"
                         />
                       </td>
                     ))}

@@ -193,22 +193,22 @@ export function VendorsRfqModule({
   return (
     <div className="space-y-3">
       {toast && (
-        <div className="bg-[#e6f4ea] border border-[#a8dab5] text-[#137333] px-3 py-1.5 rounded-[2px] text-xs font-medium flex items-center gap-2">
+        <div className="bg-success-soft border border-success-line text-success px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-2">
           <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
           {toast}
         </div>
       )}
 
       {/* Sub-Tabs */}
-      <div className="bg-white border border-[#cfd5dc] rounded-[2px] px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+      <div className="bg-white border border-line rounded-md px-3 py-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => setActiveTab('rfq')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-[2px] text-xs font-semibold border cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-semibold border cursor-pointer ${
               activeTab === 'rfq'
-                ? 'bg-[#0072ed] text-white border-[#0072ed]'
-                : 'bg-white text-[#1f2328] border-[#b9c0c8] hover:bg-[#eef0f3]'
+                ? 'bg-brand text-white border-brand'
+                : 'bg-white text-ink border-line hover:bg-line-soft'
             }`}
           >
             <FileSpreadsheet className="w-3.5 h-3.5" /> RFQ &amp; Canvass Comparison ({rfqs.length})
@@ -216,10 +216,10 @@ export function VendorsRfqModule({
           <button
             type="button"
             onClick={() => setActiveTab('vendors')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-[2px] text-xs font-semibold border cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-semibold border cursor-pointer ${
               activeTab === 'vendors'
-                ? 'bg-[#0072ed] text-white border-[#0072ed]'
-                : 'bg-white text-[#1f2328] border-[#b9c0c8] hover:bg-[#eef0f3]'
+                ? 'bg-brand text-white border-brand'
+                : 'bg-white text-ink border-line hover:bg-line-soft'
             }`}
           >
             <Building2 className="w-3.5 h-3.5" /> Vendor Master ({vendors.length})
@@ -243,26 +243,26 @@ export function VendorsRfqModule({
               );
             }
           }}
-          className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-[#eef0f3] border border-[#b9c0c8] rounded-[2px] text-xs font-semibold text-[#1f2328] cursor-pointer"
+          className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-line-soft border border-line rounded-md text-xs font-semibold text-ink cursor-pointer"
         >
-          <Download className="w-3.5 h-3.5 text-[#137333]" /> Export CSV
+          <Download className="w-3.5 h-3.5 text-success" /> Export CSV
         </button>
       </div>
 
       {activeTab === 'rfq' && (
         <div className="space-y-3">
           {/* Create RFQ */}
-          <div className="bg-white border border-[#cfd5dc] rounded-[2px] p-3 space-y-2.5">
-            <div className="text-xs font-bold uppercase tracking-wide text-[#1f2328]">
+          <div className="bg-white border border-line rounded-md p-3 space-y-2.5">
+            <div className="text-sm font-semibold text-ink">
               Create Request for Quotation (RFQ)
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
               <div>
-                <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">Linked PR</label>
+                <label className="block text-2xs font-semibold text-ink-muted mb-0.5">Linked PR</label>
                 <select
                   value={rfqPrNo}
                   onChange={(e) => setRfqPrNo(e.target.value)}
-                  className="w-full h-7 px-2 border border-[#b9c0c8] rounded-[2px] bg-white"
+                  className="w-full h-7 px-2 border border-line rounded-md bg-white"
                 >
                   {prs.map((p) => (
                     <option key={p.id} value={p.prNo}>
@@ -272,28 +272,28 @@ export function VendorsRfqModule({
                 </select>
               </div>
               <div className="sm:col-span-2">
-                <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">Canvass Title</label>
+                <label className="block text-2xs font-semibold text-ink-muted mb-0.5">Canvass Title</label>
                 <input
                   value={rfqTitle}
                   onChange={(e) => setRfqTitle(e.target.value)}
                   placeholder="e.g. Pipes & Fittings Canvass"
-                  className="w-full h-7 px-2 border border-[#b9c0c8] rounded-[2px]"
+                  className="w-full h-7 px-2 border border-line rounded-md"
                 />
               </div>
               <div className="flex items-end gap-2">
                 <div className="flex-1">
-                  <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">Due Date</label>
+                  <label className="block text-2xs font-semibold text-ink-muted mb-0.5">Due Date</label>
                   <input
                     type="date"
                     value={rfqDueDate}
                     onChange={(e) => setRfqDueDate(e.target.value)}
-                    className="w-full h-7 px-2 border border-[#b9c0c8] rounded-[2px]"
+                    className="w-full h-7 px-2 border border-line rounded-md"
                   />
                 </div>
                 <button
                   type="button"
                   onClick={handleCreateRfq}
-                  className="h-7 px-3 bg-[#0072ed] hover:bg-[#005ec4] text-white rounded-[2px] font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
+                  className="h-7 px-3 bg-brand hover:bg-brand-strong text-white rounded-md font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
                 >
                   <Plus className="w-3.5 h-3.5" /> New RFQ
                 </button>
@@ -303,13 +303,13 @@ export function VendorsRfqModule({
 
           {/* Active RFQ Canvass Comparison */}
           {activeRfq && (
-            <div className="bg-white border border-[#cfd5dc] rounded-[2px]">
-              <div className="px-3 py-2 bg-[#f4f6f8] border-b border-[#cfd5dc] flex flex-wrap items-center justify-between gap-2">
+            <div className="bg-white border border-line rounded-md">
+              <div className="px-3 py-2 bg-surface-sunken border-b border-line flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-xs">
                   <select
                     value={activeRfq.id}
                     onChange={(e) => setSelectedRfqId(e.target.value)}
-                    className="h-7 px-2 border border-[#b9c0c8] rounded-[2px] bg-white font-mono font-bold"
+                    className="h-7 px-2 border border-line rounded-md bg-white font-mono font-bold"
                   >
                     {rfqs.map((r) => (
                       <option key={r.id} value={r.id}>
@@ -317,12 +317,12 @@ export function VendorsRfqModule({
                       </option>
                     ))}
                   </select>
-                  <span className="font-semibold text-[#1f2328]">{activeRfq.title}</span>
+                  <span className="font-semibold text-ink">{activeRfq.title}</span>
                   <TxnLink docNo={activeRfq.prNo} />
                   <StatusBadge status={activeRfq.status} />
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-[11px] text-[#5c646d]">Due: {activeRfq.dueDate}</span>
+                  <span className="text-2xs text-ink-muted">Due: {activeRfq.dueDate}</span>
                   {onSendRfqEmail && (
                     <button
                       type="button"
@@ -336,7 +336,7 @@ export function VendorsRfqModule({
                           notify(res.error || 'Failed to send RFQ email.');
                         }
                       }}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#137333] hover:bg-[#0f5b28] text-white rounded-[2px] text-[11px] font-semibold cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 bg-success hover:bg-[#0f5b28] text-white rounded-md text-2xs font-semibold cursor-pointer"
                     >
                       <Mail className="w-3 h-3" /> Email RFQ to Vendors
                     </button>
@@ -345,13 +345,13 @@ export function VendorsRfqModule({
               </div>
 
               {/* Add Vendor Quote */}
-              <div className="p-3 bg-[#fafbfd] border-b border-[#cfd5dc] grid grid-cols-1 sm:grid-cols-5 gap-2 text-xs">
+              <div className="p-3 bg-surface-subtle border-b border-line grid grid-cols-1 sm:grid-cols-5 gap-2 text-xs">
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">Vendor</label>
+                  <label className="block text-2xs font-semibold text-ink-muted mb-0.5">Vendor</label>
                   <select
                     value={quoteVendorId}
                     onChange={(e) => setQuoteVendorId(e.target.value)}
-                    className="w-full h-7 px-2 border border-[#b9c0c8] rounded-[2px] bg-white"
+                    className="w-full h-7 px-2 border border-line rounded-md bg-white"
                   >
                     {vendors.filter((v) => v.status === 'Active').map((v) => (
                       <option key={v.id} value={v.id}>
@@ -361,37 +361,37 @@ export function VendorsRfqModule({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">Total Quote (₱)</label>
+                  <label className="block text-2xs font-semibold text-ink-muted mb-0.5">Total Quote (₱)</label>
                   <input
                     type="number"
                     value={quoteAmount}
                     onChange={(e) => setQuoteAmount(Number(e.target.value))}
-                    className="w-full h-7 px-2 border border-[#b9c0c8] rounded-[2px] font-mono"
+                    className="w-full h-7 px-2 border border-line rounded-md font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">Lead Time (Days)</label>
+                  <label className="block text-2xs font-semibold text-ink-muted mb-0.5">Lead Time (Days)</label>
                   <input
                     type="number"
                     value={quoteLeadDays}
                     onChange={(e) => setQuoteLeadDays(Number(e.target.value))}
-                    className="w-full h-7 px-2 border border-[#b9c0c8] rounded-[2px] font-mono"
+                    className="w-full h-7 px-2 border border-line rounded-md font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">Notes</label>
+                  <label className="block text-2xs font-semibold text-ink-muted mb-0.5">Notes</label>
                   <input
                     value={quoteNotes}
                     onChange={(e) => setQuoteNotes(e.target.value)}
                     placeholder="Delivery / warranty..."
-                    className="w-full h-7 px-2 border border-[#b9c0c8] rounded-[2px]"
+                    className="w-full h-7 px-2 border border-line rounded-md"
                   />
                 </div>
                 <div className="flex items-end">
                   <button
                     type="button"
                     onClick={handleAddQuote}
-                    className="w-full h-7 px-3 bg-[#137333] hover:bg-[#0f5c29] text-white rounded-[2px] font-semibold cursor-pointer"
+                    className="w-full h-7 px-3 bg-success hover:bg-success text-white rounded-md font-semibold cursor-pointer"
                   >
                     + Add Quote
                   </button>
@@ -401,20 +401,20 @@ export function VendorsRfqModule({
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-[#eef2f6] border-b border-[#cfd5dc]">
-                      <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Supplier</th>
-                      <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] text-right">Total Quote (₱)</th>
-                      <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] text-right">Avg Unit Price</th>
-                      <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] text-right">Lead Time</th>
-                      <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Terms</th>
-                      <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Notes</th>
+                    <tr className="bg-surface-sunken border-b border-line">
+                      <th className="px-2.5 py-1.5 font-semibold border-r border-line">Supplier</th>
+                      <th className="px-2.5 py-1.5 font-semibold border-r border-line text-right">Total Quote (₱)</th>
+                      <th className="px-2.5 py-1.5 font-semibold border-r border-line text-right">Avg Unit Price</th>
+                      <th className="px-2.5 py-1.5 font-semibold border-r border-line text-right">Lead Time</th>
+                      <th className="px-2.5 py-1.5 font-semibold border-r border-line">Terms</th>
+                      <th className="px-2.5 py-1.5 font-semibold border-r border-line">Notes</th>
                       <th className="px-2.5 py-1.5 font-semibold text-right">Award</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#d5dbe2]">
+                  <tbody className="divide-y divide-line">
                     {activeRfq.quotes.length === 0 ? (
                       <tr>
-                        <td colSpan={7} className="px-3 py-6 text-center text-[#6b7280]">
+                        <td colSpan={7} className="px-3 py-6 text-center text-ink-muted">
                           No vendor quotes added yet. Add 2+ quotes above to compare prices.
                         </td>
                       </tr>
@@ -423,36 +423,36 @@ export function VendorsRfqModule({
                         const isLowest = lowestQuoteAmount !== null && q.totalQuotedAmount === lowestQuoteAmount;
                         const isAwarded = activeRfq.awardedVendorId === q.vendorId;
                         return (
-                          <tr key={q.id} className={isAwarded ? 'bg-[#e6f4ea]/60' : 'bg-white'}>
-                            <td className="px-2.5 py-1.5 font-semibold border-r border-[#e5e8ec]">
+                          <tr key={q.id} className={isAwarded ? 'bg-success-soft/60' : 'bg-white'}>
+                            <td className="px-2.5 py-1.5 font-semibold border-r border-line-soft">
                               {q.vendorName}
                               {isLowest && (
-                                <span className="ml-2 px-1.5 py-0.5 text-[10px] bg-[#e6f4ea] text-[#137333] border border-[#a8dab5] rounded-[2px]">
+                                <span className="ml-2 px-1.5 py-0.5 text-2xs bg-success-soft text-success border border-success-line rounded-md">
                                   Lowest Price
                                 </span>
                               )}
                             </td>
-                            <td className="px-2.5 py-1.5 text-right font-mono font-bold border-r border-[#e5e8ec]">
+                            <td className="px-2.5 py-1.5 text-right font-mono font-bold border-r border-line-soft">
                               ₱{q.totalQuotedAmount.toLocaleString()}
                             </td>
-                            <td className="px-2.5 py-1.5 text-right font-mono border-r border-[#e5e8ec]">
+                            <td className="px-2.5 py-1.5 text-right font-mono border-r border-line-soft">
                               ₱{q.unitPriceAvg.toLocaleString()}
                             </td>
-                            <td className="px-2.5 py-1.5 text-right font-mono border-r border-[#e5e8ec]">
+                            <td className="px-2.5 py-1.5 text-right font-mono border-r border-line-soft">
                               {q.leadTimeDays} day(s)
                             </td>
-                            <td className="px-2.5 py-1.5 border-r border-[#e5e8ec]">{q.paymentTerms}</td>
-                            <td className="px-2.5 py-1.5 text-[#5c646d] border-r border-[#e5e8ec]">{q.notes || '—'}</td>
+                            <td className="px-2.5 py-1.5 border-r border-line-soft">{q.paymentTerms}</td>
+                            <td className="px-2.5 py-1.5 text-ink-muted border-r border-line-soft">{q.notes || '—'}</td>
                             <td className="px-2.5 py-1.5 text-right">
                               {isAwarded ? (
-                                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#137333]">
+                                <span className="inline-flex items-center gap-1 text-2xs font-bold text-success">
                                   <Award className="w-3.5 h-3.5" /> Awarded
                                 </span>
                               ) : (
                                 <button
                                   type="button"
                                   onClick={() => handleAwardQuote(activeRfq, q.vendorId, q.vendorName)}
-                                  className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-[#0072ed] hover:bg-[#005ec4] text-white rounded-[2px] text-[11px] font-semibold cursor-pointer"
+                                  className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-brand hover:bg-brand-strong text-white rounded-md text-2xs font-semibold cursor-pointer"
                                 >
                                   <Award className="w-3 h-3" /> Award &amp; To PO
                                 </button>
@@ -473,8 +473,8 @@ export function VendorsRfqModule({
       {activeTab === 'vendors' && (
         <div className="space-y-3">
           {/* Add Vendor */}
-          <div className="bg-white border border-[#cfd5dc] rounded-[2px] p-3 space-y-2.5">
-            <div className="text-xs font-bold uppercase tracking-wide text-[#1f2328]">
+          <div className="bg-white border border-line rounded-md p-3 space-y-2.5">
+            <div className="text-sm font-semibold text-ink">
               Register New Supplier / Vendor
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-4 gap-2 text-xs">
@@ -482,24 +482,24 @@ export function VendorsRfqModule({
                 value={vName}
                 onChange={(e) => setVName(e.target.value)}
                 placeholder="Company Name *"
-                className="h-7 px-2 border border-[#b9c0c8] rounded-[2px]"
+                className="h-7 px-2 border border-line rounded-md"
               />
               <input
                 value={vTin}
                 onChange={(e) => setVTin(e.target.value)}
                 placeholder="TIN * (e.g. 004-821-330-000)"
-                className="h-7 px-2 border border-[#b9c0c8] rounded-[2px] font-mono"
+                className="h-7 px-2 border border-line rounded-md font-mono"
               />
               <input
                 value={vCategory}
                 onChange={(e) => setVCategory(e.target.value)}
                 placeholder="Category"
-                className="h-7 px-2 border border-[#b9c0c8] rounded-[2px]"
+                className="h-7 px-2 border border-line rounded-md"
               />
               <select
                 value={vTerms}
                 onChange={(e) => setVTerms(e.target.value as VendorRecord['paymentTerms'])}
-                className="h-7 px-2 border border-[#b9c0c8] rounded-[2px] bg-white"
+                className="h-7 px-2 border border-line rounded-md bg-white"
               >
                 <option value="COD">COD</option>
                 <option value="Net 15">Net 15</option>
@@ -511,24 +511,24 @@ export function VendorsRfqModule({
                 value={vContact}
                 onChange={(e) => setVContact(e.target.value)}
                 placeholder="Contact Person"
-                className="h-7 px-2 border border-[#b9c0c8] rounded-[2px]"
+                className="h-7 px-2 border border-line rounded-md"
               />
               <input
                 value={vEmail}
                 onChange={(e) => setVEmail(e.target.value)}
                 placeholder="Email"
-                className="h-7 px-2 border border-[#b9c0c8] rounded-[2px]"
+                className="h-7 px-2 border border-line rounded-md"
               />
               <input
                 value={vPhone}
                 onChange={(e) => setVPhone(e.target.value)}
                 placeholder="Phone"
-                className="h-7 px-2 border border-[#b9c0c8] rounded-[2px]"
+                className="h-7 px-2 border border-line rounded-md"
               />
               <button
                 type="button"
                 onClick={handleAddVendor}
-                className="h-7 px-3 bg-[#0072ed] hover:bg-[#005ec4] text-white rounded-[2px] font-semibold cursor-pointer"
+                className="h-7 px-3 bg-brand hover:bg-brand-strong text-white rounded-md font-semibold cursor-pointer"
               >
                 + Add Vendor
               </button>
@@ -536,55 +536,55 @@ export function VendorsRfqModule({
           </div>
 
           {/* Vendor Directory */}
-          <div className="bg-white border border-[#cfd5dc] rounded-[2px]">
-            <div className="px-3 py-2 bg-[#f4f6f8] border-b border-[#cfd5dc] flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-bold uppercase tracking-wide text-[#1f2328]">
+          <div className="bg-white border border-line rounded-md">
+            <div className="px-3 py-2 bg-surface-sunken border-b border-line flex flex-wrap items-center justify-between gap-2">
+              <span className="text-sm font-semibold text-ink">
                 Approved Vendor Directory
               </span>
               <div className="relative w-full sm:w-64">
-                <Search className="w-3 h-3 text-[#6b7280] absolute left-2 top-1/2 -translate-y-1/2" />
+                <Search className="w-3 h-3 text-ink-muted absolute left-2 top-1/2 -translate-y-1/2" />
                 <input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search vendor, code, category..."
-                  className="w-full h-7 pl-7 pr-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white"
+                  className="w-full h-7 pl-7 pr-2 text-xs border border-line rounded-md bg-white"
                 />
               </div>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-[#eef2f6] border-b border-[#cfd5dc]">
-                    <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Code</th>
-                    <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Vendor Name</th>
-                    <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">TIN</th>
-                    <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Category</th>
-                    <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Contact</th>
-                    <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Terms</th>
-                    <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Status</th>
+                  <tr className="bg-surface-sunken border-b border-line">
+                    <th className="px-2.5 py-1.5 font-semibold border-r border-line">Code</th>
+                    <th className="px-2.5 py-1.5 font-semibold border-r border-line">Vendor Name</th>
+                    <th className="px-2.5 py-1.5 font-semibold border-r border-line">TIN</th>
+                    <th className="px-2.5 py-1.5 font-semibold border-r border-line">Category</th>
+                    <th className="px-2.5 py-1.5 font-semibold border-r border-line">Contact</th>
+                    <th className="px-2.5 py-1.5 font-semibold border-r border-line">Terms</th>
+                    <th className="px-2.5 py-1.5 font-semibold border-r border-line">Status</th>
                     <th className="px-2.5 py-1.5 font-semibold text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#d5dbe2]">
+                <tbody className="divide-y divide-line">
                   {filteredVendors.map((v) => (
                     <tr key={v.id} className="bg-white">
-                      <td className="px-2.5 py-1.5 font-mono font-semibold text-[#005ec4] border-r border-[#e5e8ec]">{v.vendorCode}</td>
-                      <td className="px-2.5 py-1.5 font-semibold border-r border-[#e5e8ec]">{v.name}</td>
-                      <td className="px-2.5 py-1.5 font-mono border-r border-[#e5e8ec]">{v.tin}</td>
-                      <td className="px-2.5 py-1.5 border-r border-[#e5e8ec]">{v.category}</td>
-                      <td className="px-2.5 py-1.5 border-r border-[#e5e8ec]">
+                      <td className="px-2.5 py-1.5 font-mono font-semibold text-brand-strong border-r border-line-soft">{v.vendorCode}</td>
+                      <td className="px-2.5 py-1.5 font-semibold border-r border-line-soft">{v.name}</td>
+                      <td className="px-2.5 py-1.5 font-mono border-r border-line-soft">{v.tin}</td>
+                      <td className="px-2.5 py-1.5 border-r border-line-soft">{v.category}</td>
+                      <td className="px-2.5 py-1.5 border-r border-line-soft">
                         <div>{v.contactPerson}</div>
-                        <div className="text-[10px] text-[#5c646d]">{v.email}</div>
+                        <div className="text-2xs text-ink-muted">{v.email}</div>
                       </td>
-                      <td className="px-2.5 py-1.5 border-r border-[#e5e8ec]">{v.paymentTerms}</td>
-                      <td className="px-2.5 py-1.5 border-r border-[#e5e8ec]">
+                      <td className="px-2.5 py-1.5 border-r border-line-soft">{v.paymentTerms}</td>
+                      <td className="px-2.5 py-1.5 border-r border-line-soft">
                         <StatusBadge status={v.status} />
                       </td>
                       <td className="px-2.5 py-1.5 text-right">
                         <button
                           type="button"
                           onClick={() => toggleVendorStatus(v.id)}
-                          className="px-2 py-0.5 bg-white hover:bg-[#eef0f3] border border-[#b9c0c8] rounded-[2px] text-[11px] font-semibold cursor-pointer"
+                          className="px-2 py-0.5 bg-white hover:bg-line-soft border border-line rounded-md text-2xs font-semibold cursor-pointer"
                         >
                           {v.status === 'Active' ? 'Put On Hold' : 'Activate'}
                         </button>

@@ -139,8 +139,8 @@ export function PqtoEditPrModal({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-2 sm:p-4">
-      <div className="bg-white border border-[#8d96a0] rounded-[2px] shadow-xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden">
-        <div className="px-4 py-2.5 bg-[#23262b] text-white flex items-center justify-between gap-2">
+      <div className="bg-white border border-ink-subtle rounded-md shadow-xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden">
+        <div className="px-4 py-2.5 bg-ink text-white flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide">
             <span>Edit PR {pr.prNo} — Add items from {pqto.pqtoNo}</span>
             <StatusBadge status={pr.status} />
@@ -152,13 +152,13 @@ export function PqtoEditPrModal({
 
         <div className="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-5 gap-0">
           {/* PQTO + Item Master lookup */}
-          <div className="lg:col-span-2 border-b lg:border-b-0 lg:border-r border-[#cfd5dc] bg-[#f4f8ff] p-3 space-y-2">
-            <div className="flex items-center gap-1 bg-white border border-[#cfd5dc] rounded-[2px] p-0.5 text-[11px] font-semibold">
+          <div className="lg:col-span-2 border-b lg:border-b-0 lg:border-r border-line bg-brand-soft p-3 space-y-2">
+            <div className="flex items-center gap-1 bg-white border border-line rounded-md p-0.5 text-2xs font-semibold">
               <button
                 type="button"
                 onClick={() => setSourceTab('pqto')}
-                className={`flex-1 py-1 px-2 rounded-[2px] cursor-pointer transition-colors ${
-                  sourceTab === 'pqto' ? 'bg-[#0072ed] text-white' : 'text-[#495057] hover:bg-[#eef2f6]'
+                className={`flex-1 py-1 px-2 rounded-md cursor-pointer transition-colors ${
+                  sourceTab === 'pqto' ? 'bg-brand text-white' : 'text-ink-muted hover:bg-surface-sunken'
                 }`}
               >
                 PQTO ({pqto.items.length})
@@ -166,20 +166,20 @@ export function PqtoEditPrModal({
               <button
                 type="button"
                 onClick={() => setSourceTab('catalog')}
-                className={`flex-1 py-1 px-2 rounded-[2px] cursor-pointer transition-colors ${
-                  sourceTab === 'catalog' ? 'bg-[#0072ed] text-white' : 'text-[#495057] hover:bg-[#eef2f6]'
+                className={`flex-1 py-1 px-2 rounded-md cursor-pointer transition-colors ${
+                  sourceTab === 'catalog' ? 'bg-brand text-white' : 'text-ink-muted hover:bg-surface-sunken'
                 }`}
               >
                 Item Master / Custom ({itemMaster.filter((i) => i.status === 'Active').length})
               </button>
             </div>
-            <div className="text-[11px] font-semibold text-[#004a99]">
+            <div className="text-2xs font-semibold text-brand-strong">
               {sourceTab === 'pqto'
                 ? 'PQTO items — click + to add to this PR'
                 : 'Other Item Master or custom items (flags BOQ approval)'}
             </div>
             <div className="relative">
-              <Search className="w-3 h-3 text-[#6b7280] absolute left-2 top-1/2 -translate-y-1/2" />
+              <Search className="w-3 h-3 text-ink-muted absolute left-2 top-1/2 -translate-y-1/2" />
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -188,7 +188,7 @@ export function PqtoEditPrModal({
                     ? 'Search code, description, section...'
                     : 'Search Item Master code, description, category...'
                 }
-                className="w-full h-7 pl-6 pr-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white"
+                className="w-full h-7 pl-6 pr-2 text-xs border border-line rounded-md bg-white"
               />
             </div>
             {sourceTab === 'pqto' ? (
@@ -199,26 +199,26 @@ export function PqtoEditPrModal({
                   return (
                     <div
                       key={it.boqItemId}
-                      className={`flex items-start gap-2 p-1.5 border rounded-[2px] text-[11px] ${
-                        onPr ? 'bg-[#eef2f6] border-[#d5dbe2]' : 'bg-white border-[#cfd5dc]'
+                      className={`flex items-start gap-2 p-1.5 border rounded-md text-2xs ${
+                        onPr ? 'bg-surface-sunken border-line' : 'bg-white border-line'
                       }`}
                     >
                       <button
                         type="button"
                         disabled={onPr}
                         onClick={() => setLines((prev) => [...prev, pqtoLineToPrLine(it)])}
-                        className="mt-0.5 p-0.5 rounded-[2px] bg-[#0072ed] text-white disabled:bg-[#cfd5dc] cursor-pointer disabled:cursor-default"
+                        className="mt-0.5 p-0.5 rounded-md bg-brand text-white disabled:bg-line cursor-pointer disabled:cursor-default"
                         title={onPr ? 'Already on this PR' : 'Add to PR'}
                       >
                         <Plus className="w-3 h-3" />
                       </button>
                       <div className="min-w-0 flex-1">
                         <div className="font-mono font-semibold">{it.itemCode}</div>
-                        <div className="text-[#495057] whitespace-normal break-words">{it.description}</div>
-                        <div className="text-[10px] text-[#6b7280]">
+                        <div className="text-ink-muted whitespace-normal break-words">{it.description}</div>
+                        <div className="text-2xs text-ink-muted">
                           {it.section ? `${it.section} • ` : ''}
                           {it.assignedLocation} • Rem: {rem} {it.pqtoUom}
-                          {onPr && <span className="ml-1 font-semibold text-[#005ec4]">(on PR)</span>}
+                          {onPr && <span className="ml-1 font-semibold text-brand-strong">(on PR)</span>}
                         </div>
                       </div>
                     </div>
@@ -227,34 +227,34 @@ export function PqtoEditPrModal({
               </div>
             ) : (
               <div className="space-y-2">
-                <div className="p-2 bg-white border border-[#cfd5dc] rounded-[2px] space-y-1.5">
-                  <div className="text-[10px] font-bold uppercase text-[#495057]">Add Custom / Unlisted Item</div>
+                <div className="p-2 bg-white border border-line rounded-md space-y-1.5">
+                  <div className="text-2xs font-bold uppercase text-ink-muted">Add Custom / Unlisted Item</div>
                   <div className="grid grid-cols-2 gap-1.5">
                     <input
                       value={customCode}
                       onChange={(e) => setCustomCode(e.target.value)}
                       placeholder="Item Code (optional)"
-                      className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] font-mono"
+                      className="h-7 px-2 text-xs border border-line rounded-md font-mono"
                     />
                     <input
                       value={customUom}
                       onChange={(e) => setCustomUom(e.target.value)}
                       placeholder="UOM (e.g. PC/s)"
-                      className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px]"
+                      className="h-7 px-2 text-xs border border-line rounded-md"
                     />
                   </div>
                   <input
                     value={customDesc}
                     onChange={(e) => setCustomDesc(e.target.value)}
                     placeholder="Item description *"
-                    className="w-full h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px]"
+                    className="w-full h-7 px-2 text-xs border border-line rounded-md"
                   />
                   <div className="grid grid-cols-3 gap-1.5">
                     <input
                       value={customLocation}
                       onChange={(e) => setCustomLocation(e.target.value)}
                       placeholder="Location"
-                      className="col-span-2 h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px]"
+                      className="col-span-2 h-7 px-2 text-xs border border-line rounded-md"
                     />
                     <input
                       type="number"
@@ -262,20 +262,20 @@ export function PqtoEditPrModal({
                       value={customQty}
                       onChange={(e) => setCustomQty(Number(e.target.value))}
                       placeholder="Qty"
-                      className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] text-right"
+                      className="h-7 px-2 text-xs border border-line rounded-md text-right"
                     />
                   </div>
                   <button
                     type="button"
                     onClick={handleAddCustomItem}
-                    className="w-full inline-flex items-center justify-center gap-1 py-1 bg-[#137333] hover:bg-[#0f5b28] text-white rounded-[2px] text-[11px] font-semibold cursor-pointer"
+                    className="w-full inline-flex items-center justify-center gap-1 py-1 bg-success hover:bg-[#0f5b28] text-white rounded-md text-2xs font-semibold cursor-pointer"
                   >
                     <Plus className="w-3 h-3" /> Add Custom Item to PR
                   </button>
                 </div>
                 <div className="space-y-1 max-h-[34vh] overflow-y-auto">
                   {catalogLookup.length === 0 ? (
-                    <div className="text-[11px] text-[#6b7280] py-2 text-center">No matching Item Master items.</div>
+                    <div className="text-2xs text-ink-muted py-2 text-center">No matching Item Master items.</div>
                   ) : (
                     catalogLookup.map((it) => {
                       const onPr = isAlreadyOnPr({ itemCode: it.itemCode }, lines);
@@ -283,26 +283,26 @@ export function PqtoEditPrModal({
                       return (
                         <div
                           key={it.id}
-                          className={`flex items-start gap-2 p-1.5 border rounded-[2px] text-[11px] ${
-                            onPr ? 'bg-[#eef2f6] border-[#d5dbe2]' : 'bg-white border-[#cfd5dc]'
+                          className={`flex items-start gap-2 p-1.5 border rounded-md text-2xs ${
+                            onPr ? 'bg-surface-sunken border-line' : 'bg-white border-line'
                           }`}
                         >
                           <button
                             type="button"
                             disabled={onPr}
                             onClick={() => addCatalogItem(it)}
-                            className="mt-0.5 p-0.5 rounded-[2px] bg-[#0072ed] text-white disabled:bg-[#cfd5dc] cursor-pointer disabled:cursor-default"
+                            className="mt-0.5 p-0.5 rounded-md bg-brand text-white disabled:bg-line cursor-pointer disabled:cursor-default"
                             title={onPr ? 'Already on this PR' : 'Add to PR'}
                           >
                             <Plus className="w-3 h-3" />
                           </button>
                           <div className="min-w-0 flex-1">
                             <div className="font-mono font-semibold">{it.itemCode}</div>
-                            <div className="text-[#495057] whitespace-normal break-words">{it.description}</div>
-                            <div className="text-[10px] text-[#6b7280]">
+                            <div className="text-ink-muted whitespace-normal break-words">{it.description}</div>
+                            <div className="text-2xs text-ink-muted">
                               {it.category} • {it.uom}
-                              {inPqto && <span className="ml-1 text-[#8d6e00] font-semibold">(in PQTO)</span>}
-                              {onPr && <span className="ml-1 font-semibold text-[#005ec4]">(on PR)</span>}
+                              {inPqto && <span className="ml-1 text-warning font-semibold">(in PQTO)</span>}
+                              {onPr && <span className="ml-1 font-semibold text-brand-strong">(on PR)</span>}
                             </div>
                           </div>
                         </div>
@@ -317,56 +317,56 @@ export function PqtoEditPrModal({
           {/* PR lines */}
           <div className="lg:col-span-3 p-3 space-y-2">
             {error && (
-              <div className="px-2.5 py-1.5 bg-[#fce8e6] border border-[#f5c2c0] text-[#c5221f] rounded-[2px] text-xs font-medium flex items-center gap-1.5">
+              <div className="px-2.5 py-1.5 bg-danger-soft border border-danger-line text-danger rounded-md text-xs font-medium flex items-center gap-1.5">
                 <AlertTriangle className="w-3.5 h-3.5" /> {error}
               </div>
             )}
             {pr.status === 'Rejected' && (
-              <div className="px-2.5 py-1.5 bg-[#fff8e1] border border-[#ffe082] text-[#8d6e00] rounded-[2px] text-[11px]">
+              <div className="px-2.5 py-1.5 bg-[#fff8e1] border border-[#ffe082] text-warning rounded-md text-2xs">
                 This PR was rejected. Saving changes returns it to <strong>Draft</strong> so it can be resubmitted.
               </div>
             )}
-            <div className="text-[11px] font-semibold text-[#495057]">
+            <div className="text-2xs font-semibold text-ink-muted">
               PR lines ({lines.length}) — {lines.length - originalCount >= 0 ? `+${lines.length - originalCount}` : lines.length - originalCount} vs. saved
             </div>
-            <div className="overflow-x-auto border border-[#cfd5dc] rounded-[2px]">
+            <div className="overflow-x-auto border border-line rounded-md">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-[#eef2f6] border-b border-[#cfd5dc]">
-                    <th className="px-2 py-1.5 font-semibold border-r border-[#d5dbe2]">Item</th>
-                    <th className="px-2 py-1.5 font-semibold border-r border-[#d5dbe2]">Location</th>
-                    <th className="px-2 py-1.5 font-semibold border-r border-[#d5dbe2] text-right">Rem.</th>
-                    <th className="px-2 py-1.5 font-semibold border-r border-[#d5dbe2] text-right">Req. Qty</th>
+                  <tr className="bg-surface-sunken border-b border-line">
+                    <th className="px-2 py-1.5 font-semibold border-r border-line">Item</th>
+                    <th className="px-2 py-1.5 font-semibold border-r border-line">Location</th>
+                    <th className="px-2 py-1.5 font-semibold border-r border-line text-right">Rem.</th>
+                    <th className="px-2 py-1.5 font-semibold border-r border-line text-right">Req. Qty</th>
                     <th className="px-2 py-1.5 font-semibold w-8"></th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#e5e8ec]">
+                <tbody className="divide-y divide-line-soft">
                   {lines.map((l) => {
                     const isNew = !pr.items.some((o) => o.id === l.id);
                     const exceeds = !l.isNewItem && l.requestedQty > l.pqtoQty;
                     return (
-                      <tr key={l.id} className={exceeds ? 'bg-[#fce8e6]' : isNew ? 'bg-[#e6f4ea]' : 'bg-white'}>
-                        <td className="px-2 py-1.5 border-r border-[#e5e8ec] align-top">
+                      <tr key={l.id} className={exceeds ? 'bg-danger-soft' : isNew ? 'bg-success-soft' : 'bg-white'}>
+                        <td className="px-2 py-1.5 border-r border-line-soft align-top">
                           <div className="font-mono font-semibold">
                             {l.itemCode}
-                            {isNew && <span className="ml-1 text-[9px] font-bold text-[#137333] uppercase">new</span>}
+                            {isNew && <span className="ml-1 text-2xs font-bold text-success uppercase">new</span>}
                             {l.isNewItem && (
-                              <span className="ml-1 text-[9px] font-bold text-[#8d6e00] uppercase">boq approval</span>
+                              <span className="ml-1 text-2xs font-bold text-warning uppercase">boq approval</span>
                             )}
                           </div>
-                          <div className="text-[11px] text-[#495057] whitespace-normal break-words">{l.description}</div>
+                          <div className="text-2xs text-ink-muted whitespace-normal break-words">{l.description}</div>
                         </td>
-                        <td className="p-0 border-r border-[#e5e8ec] align-top">
+                        <td className="p-0 border-r border-line-soft align-top">
                           <input
                             value={l.assignedLocation}
                             onChange={(e) => updateLine(l.id, { assignedLocation: e.target.value })}
                             className="w-full px-2 py-1.5 bg-transparent text-xs focus:outline-none"
                           />
                         </td>
-                        <td className="px-2 py-1.5 text-right text-[#5c646d] border-r border-[#e5e8ec] align-top">
+                        <td className="px-2 py-1.5 text-right text-ink-muted border-r border-line-soft align-top">
                           {l.isNewItem ? '—' : `${l.pqtoQty} ${l.uom}`}
                         </td>
-                        <td className="p-0 border-r border-[#e5e8ec] align-top">
+                        <td className="p-0 border-r border-line-soft align-top">
                           <input
                             type="number"
                             min={0}
@@ -379,7 +379,7 @@ export function PqtoEditPrModal({
                           <button
                             type="button"
                             onClick={() => setLines((prev) => prev.filter((x) => x.id !== l.id))}
-                            className="text-[#6b7280] hover:text-[#d5002b] cursor-pointer"
+                            className="text-ink-muted hover:text-danger cursor-pointer"
                             title="Remove line"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -394,18 +394,18 @@ export function PqtoEditPrModal({
           </div>
         </div>
 
-        <div className="px-4 py-2.5 border-t border-[#cfd5dc] bg-[#f4f6f8] flex justify-end gap-2">
+        <div className="px-4 py-2.5 border-t border-line bg-surface-sunken flex justify-end gap-2">
           <button
             type="button"
             onClick={onClose}
-            className="px-3 py-1.5 bg-white hover:bg-[#eef0f3] border border-[#b9c0c8] rounded-[2px] text-xs font-semibold cursor-pointer"
+            className="px-3 py-1.5 bg-white hover:bg-line-soft border border-line rounded-md text-xs font-semibold cursor-pointer"
           >
             Cancel
           </button>
           <button
             type="button"
             onClick={handleSave}
-            className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#0072ed] hover:bg-[#005ec4] text-white rounded-[2px] text-xs font-semibold cursor-pointer"
+            className="inline-flex items-center gap-1 px-3 py-1.5 bg-brand hover:bg-brand-strong text-white rounded-md text-xs font-semibold cursor-pointer"
           >
             <Save className="w-3.5 h-3.5" /> Save PR Changes
           </button>

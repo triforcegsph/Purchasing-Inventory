@@ -78,6 +78,8 @@ interface TransfersAndSettingsProps {
   onAddLog?: (module: string, docNo: string, action: string, comments: string) => void;
   businessUnit?: string;
   activeRole?: UserRole;
+  /** inventory: stock, movements, transfers. settings: validation rules and SMTP only (Administration). */
+  mode?: 'inventory' | 'settings';
 }
 
 export function TransfersAndSettingsModule({
@@ -97,6 +99,7 @@ export function TransfersAndSettingsModule({
   onAddLog,
   businessUnit = 'PROJ-TWRB',
   activeRole,
+  mode = 'inventory',
 }: TransfersAndSettingsProps) {
   const canManageInventory =
     activeRole === 'Warehouse Manager' || activeRole === 'Admin' || activeRole === 'Purchaser';
@@ -131,9 +134,10 @@ export function TransfersAndSettingsModule({
   };
 
   // Section tab state
-  const [activeSection, setActiveSection] = useState<'overview' | 'movements' | 'stock' | 'transfers' | 'rules'>(
+  const [selectedSection, setActiveSection] = useState<'overview' | 'movements' | 'stock' | 'transfers' | 'rules'>(
     isPurchaser || isWarehouse ? 'stock' : 'overview'
   );
+  const activeSection = mode === 'settings' ? 'rules' : selectedSection === 'rules' ? 'overview' : selectedSection;
   const [showStockSummary, setShowStockSummary] = useState(false);
   const [showAvailabilityReport, setShowAvailabilityReport] = useState(false);
   const [showTransferSummary, setShowTransferSummary] = useState(false);
@@ -380,14 +384,15 @@ export function TransfersAndSettingsModule({
   return (
     <div className="space-y-3.5">
       {toast && (
-        <div className="bg-[#e6f4ea] border border-[#a8dab5] text-[#137333] px-3 py-1.5 rounded-[2px] text-xs font-medium flex items-center gap-2">
+        <div className="bg-success-soft border border-success-line text-success px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-2">
           <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
           {toast}
         </div>
       )}
 
       {/* Clean Sub-Navigation Tabs */}
-      <div className="bg-white border border-[#cfd5dc] rounded-[2px] p-2 space-y-1.5">
+      {mode === 'inventory' && (
+      <div className="bg-white border border-line rounded-md p-2 space-y-1.5">
         <div className="flex flex-wrap items-center gap-1.5">
           {(
             isPurchaser
@@ -407,24 +412,23 @@ export function TransfersAndSettingsModule({
                   { key: 'movements', label: `Issuance & PO Inflows (${withdrawals.length})` },
                   { key: 'stock', label: `Inventory Stock (${stock.length})` },
                   { key: 'transfers', label: `Stock Transfers (${transfers.length})` },
-                  { key: 'rules', label: 'Rules & SMTP' },
                 ] as const)
           ).map((tab) => (
             <button
               key={tab.key}
               type="button"
               onClick={() => setActiveSection(tab.key)}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-[2px] cursor-pointer transition-colors ${
+              className={`px-3 py-1.5 text-xs font-semibold rounded-md cursor-pointer transition-colors ${
                 activeSection === tab.key
-                  ? 'bg-[#0072ed] text-white'
-                  : 'bg-[#f4f6f8] text-[#1f2328] hover:bg-[#e5e8ec] border border-[#cfd5dc]'
+                  ? 'bg-brand text-white'
+                  : 'bg-surface-sunken text-ink hover:bg-line-soft border border-line'
               }`}
             >
               {tab.label}
             </button>
           ))}
         </div>
-        <p className="text-[11px] text-[#5c646d] px-0.5">
+        <p className="text-2xs text-ink-muted px-0.5">
           {activeSection === 'stock' &&
             'Search current warehouse stock levels and manually add new items to inventory.'}
           {activeSection === 'movements' &&
@@ -437,24 +441,25 @@ export function TransfersAndSettingsModule({
             'Configure required-field validation rules and SMTP email notifications.'}
         </p>
       </div>
+      )}
 
       {activeSection === 'overview' && (
         <>
       {/* ========================================================================= */}
       {/* 1. ISSUANCE TOTAL / TOTAL ORDER % OF COMPLETION & PROJECTION COST CARD   */}
       {/* ========================================================================= */}
-      <div className="bg-white border border-[#cfd5dc] rounded-[2px] p-3.5 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e5e8ec] pb-2">
+      <div className="bg-white border border-line rounded-md p-3.5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-soft pb-2">
           <div className="flex items-center gap-2">
-            <TrendingUp className="w-4 h-4 text-[#0072ed]" />
-            <span className="text-xs font-bold uppercase tracking-wide text-[#1f2328]">
+            <TrendingUp className="w-4 h-4 text-brand" />
+            <span className="text-sm font-semibold text-ink">
               Project Cost &amp; Completion Overview
             </span>
-            <span className="text-[11px] text-[#5c646d]">
+            <span className="text-2xs text-ink-muted">
               (Site Withdrawals vs. Purchase Order Budget)
             </span>
           </div>
-          <span className="text-[11px] text-[#5c646d] font-mono">
+          <span className="text-2xs text-ink-muted font-mono">
             Project: {businessUnit} • Base Currency: PHP (₱)
           </span>
         </div>
@@ -462,66 +467,66 @@ export function TransfersAndSettingsModule({
         {/* 4 Metric Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {/* Total Order */}
-          <div className="border border-[#cfd5dc] rounded-[2px] p-2.5 bg-[#fafbfd] space-y-1">
-            <div className="text-[10px] font-bold uppercase text-[#5c646d] flex items-center justify-between">
+          <div className="border border-line rounded-md p-2.5 bg-surface-subtle space-y-1">
+            <div className="text-2xs font-bold uppercase text-ink-muted flex items-center justify-between">
               <span>Total Orders (PO Budget)</span>
-              <Boxes className="w-3.5 h-3.5 text-[#005ec4]" />
+              <Boxes className="w-3.5 h-3.5 text-brand-strong" />
             </div>
-            <div className="text-lg font-bold text-[#1f2328] font-mono">
+            <div className="text-lg font-bold text-ink font-mono">
               ₱ {totalOrderBudget.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </div>
-            <div className="text-[11px] text-[#5c646d]">
-              Total Material Qty: <strong className="text-[#1f2328]">{totalOrderQty} units</strong> across {pos.length} POs
+            <div className="text-2xs text-ink-muted">
+              Total Material Qty: <strong className="text-ink">{totalOrderQty} units</strong> across {pos.length} POs
             </div>
           </div>
 
           {/* Total Issuance */}
-          <div className="border border-[#cfd5dc] rounded-[2px] p-2.5 bg-[#fafbfd] space-y-1">
-            <div className="text-[10px] font-bold uppercase text-[#5c646d] flex items-center justify-between">
+          <div className="border border-line rounded-md p-2.5 bg-surface-subtle space-y-1">
+            <div className="text-2xs font-bold uppercase text-ink-muted flex items-center justify-between">
               <span>Total Issuance to Site</span>
-              <PackageMinus className="w-3.5 h-3.5 text-[#137333]" />
+              <PackageMinus className="w-3.5 h-3.5 text-success" />
             </div>
-            <div className="text-lg font-bold text-[#137333] font-mono">
+            <div className="text-lg font-bold text-success font-mono">
               ₱ {totalIssuedCost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </div>
-            <div className="text-[11px] text-[#5c646d]">
-              Total Issued Qty: <strong className="text-[#137333]">{totalIssuedQty} units</strong> ({withdrawals.length} Slips)
+            <div className="text-2xs text-ink-muted">
+              Total Issued Qty: <strong className="text-success">{totalIssuedQty} units</strong> ({withdrawals.length} Slips)
             </div>
           </div>
 
           {/* Percentage of Completion */}
-          <div className="border border-[#cfd5dc] rounded-[2px] p-2.5 bg-[#fafbfd] space-y-1.5">
-            <div className="text-[10px] font-bold uppercase text-[#5c646d] flex items-center justify-between">
+          <div className="border border-line rounded-md p-2.5 bg-surface-subtle space-y-1.5">
+            <div className="text-2xs font-bold uppercase text-ink-muted flex items-center justify-between">
               <span>Percentage of Completion</span>
-              <Percent className="w-3.5 h-3.5 text-[#0072ed]" />
+              <Percent className="w-3.5 h-3.5 text-brand" />
             </div>
             <div className="flex items-baseline gap-2">
-              <span className="text-xl font-black text-[#0072ed] font-mono">
+              <span className="text-xl font-black text-brand font-mono">
                 {completionPercentage.toFixed(1)}%
               </span>
-              <span className="text-[11px] text-[#5c646d]">
+              <span className="text-2xs text-ink-muted">
                 (Spend: {financialCompletionPercentage.toFixed(1)}%)
               </span>
             </div>
             {/* Progress bar */}
-            <div className="w-full bg-[#e5e8ec] h-1.5 rounded-full overflow-hidden">
+            <div className="w-full bg-line-soft h-1.5 rounded-full overflow-hidden">
               <div
-                className="bg-[#0072ed] h-full rounded-full transition-all duration-500"
+                className="bg-brand h-full rounded-full transition-all duration-500"
                 style={{ width: `${Math.min(100, completionPercentage)}%` }}
               />
             </div>
           </div>
 
           {/* Projection Cost at Completion */}
-          <div className="border border-[#cfd5dc] rounded-[2px] p-2.5 bg-[#fafbfd] space-y-1">
-            <div className="text-[10px] font-bold uppercase text-[#5c646d] flex items-center justify-between">
+          <div className="border border-line rounded-md p-2.5 bg-surface-subtle space-y-1">
+            <div className="text-2xs font-bold uppercase text-ink-muted flex items-center justify-between">
               <span>Projected Cost at Completion</span>
-              <ShieldCheck className="w-3.5 h-3.5 text-[#137333]" />
+              <ShieldCheck className="w-3.5 h-3.5 text-success" />
             </div>
-            <div className="text-lg font-bold text-[#1f2328] font-mono">
+            <div className="text-lg font-bold text-ink font-mono">
               ₱ {projectedCostAtCompletion.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </div>
-            <div className="text-[11px] text-[#137333] font-medium flex items-center gap-1">
+            <div className="text-2xs text-success font-medium flex items-center gap-1">
               <CheckCircle2 className="w-3 h-3" />
               <span>Variance: ₱ {budgetVariance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (On Track)</span>
             </div>
@@ -537,7 +542,7 @@ export function TransfersAndSettingsModule({
             const c = 2 * Math.PI * r;
             const filled = (pct / 100) * c;
             return (
-              <div className="border border-[#cfd5dc] rounded-[2px] p-3 bg-[#fafbfd] flex items-center gap-4">
+              <div className="border border-line rounded-md p-3 bg-surface-subtle flex items-center gap-4">
                 <div className="relative w-24 h-24 shrink-0">
                   <svg viewBox="0 0 100 100" className="w-24 h-24 -rotate-90">
                     <circle cx="50" cy="50" r={r} fill="none" stroke="#dbe4ee" strokeWidth="16" />
@@ -552,27 +557,27 @@ export function TransfersAndSettingsModule({
                     />
                   </svg>
                   <div className="absolute inset-0 flex flex-col items-center justify-center">
-                    <span className="text-xs font-black text-[#1f2328] font-mono">{pct.toFixed(1)}%</span>
-                    <span className="text-[9px] uppercase text-[#5c646d]">Issued</span>
+                    <span className="text-xs font-black text-ink font-mono">{pct.toFixed(1)}%</span>
+                    <span className="text-2xs uppercase text-ink-muted">Issued</span>
                   </div>
                 </div>
                 <div className="space-y-1.5 text-xs flex-1 min-w-0">
-                  <div className="font-bold text-[#1f2328] uppercase text-[11px] tracking-wide">
+                  <div className="font-bold text-ink uppercase text-2xs tracking-wide">
                     Material Completion (Units)
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-[#495057]">
-                      <span className="w-2.5 h-2.5 rounded-xs bg-[#137333] inline-block" />
+                    <span className="inline-flex items-center gap-1.5 text-ink-muted">
+                      <span className="w-2.5 h-2.5 rounded-xs bg-success inline-block" />
                       Issued to Site
                     </span>
-                    <span className="font-mono font-semibold text-[#137333]">{totalIssuedQty} units</span>
+                    <span className="font-mono font-semibold text-success">{totalIssuedQty} units</span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-[#495057]">
+                    <span className="inline-flex items-center gap-1.5 text-ink-muted">
                       <span className="w-2.5 h-2.5 rounded-xs bg-[#dbe4ee] inline-block" />
                       Remaining on Order
                     </span>
-                    <span className="font-mono font-semibold text-[#1f2328]">{remainingQty} units</span>
+                    <span className="font-mono font-semibold text-ink">{remainingQty} units</span>
                   </div>
                 </div>
               </div>
@@ -587,7 +592,7 @@ export function TransfersAndSettingsModule({
             const filled = (pct / 100) * c;
             const remainingBudget = Math.max(0, totalOrderBudget - totalIssuedCost);
             return (
-              <div className="border border-[#cfd5dc] rounded-[2px] p-3 bg-[#fafbfd] flex items-center gap-4">
+              <div className="border border-line rounded-md p-3 bg-surface-subtle flex items-center gap-4">
                 <div className="relative w-24 h-24 shrink-0">
                   <svg viewBox="0 0 100 100" className="w-24 h-24 -rotate-90">
                     <circle cx="50" cy="50" r={r} fill="none" stroke="#dbe4ee" strokeWidth="16" />
@@ -602,29 +607,29 @@ export function TransfersAndSettingsModule({
                     />
                   </svg>
                   <div className="absolute inset-0 flex flex-col items-center justify-center">
-                    <span className="text-xs font-black text-[#1f2328] font-mono">{pct.toFixed(1)}%</span>
-                    <span className="text-[9px] uppercase text-[#5c646d]">Spent</span>
+                    <span className="text-xs font-black text-ink font-mono">{pct.toFixed(1)}%</span>
+                    <span className="text-2xs uppercase text-ink-muted">Spent</span>
                   </div>
                 </div>
                 <div className="space-y-1.5 text-xs flex-1 min-w-0">
-                  <div className="font-bold text-[#1f2328] uppercase text-[11px] tracking-wide">
+                  <div className="font-bold text-ink uppercase text-2xs tracking-wide">
                     Budget Spend Breakdown (PHP)
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-[#495057]">
-                      <span className="w-2.5 h-2.5 rounded-xs bg-[#0072ed] inline-block" />
+                    <span className="inline-flex items-center gap-1.5 text-ink-muted">
+                      <span className="w-2.5 h-2.5 rounded-xs bg-brand inline-block" />
                       Issued Value
                     </span>
-                    <span className="font-mono font-semibold text-[#005ec4]">
+                    <span className="font-mono font-semibold text-brand-strong">
                       ₱ {totalIssuedCost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-[#495057]">
+                    <span className="inline-flex items-center gap-1.5 text-ink-muted">
                       <span className="w-2.5 h-2.5 rounded-xs bg-[#dbe4ee] inline-block" />
                       Remaining PO Budget
                     </span>
-                    <span className="font-mono font-semibold text-[#1f2328]">
+                    <span className="font-mono font-semibold text-ink">
                       ₱ {remainingBudget.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                   </div>
@@ -643,23 +648,23 @@ export function TransfersAndSettingsModule({
       {/* ========================================================================= */}
       {/* 2. INVENTORY 2 FORMS: FORM 1 (ISSUANCE) vs FORM 2 (PO RECEIVING)         */}
       {/* ========================================================================= */}
-      <div className="bg-white border border-[#cfd5dc] rounded-[2px]">
-        <div className="px-3 py-2 bg-[#f4f6f8] border-b border-[#cfd5dc] flex flex-wrap items-center justify-between gap-2">
+      <div className="bg-white border border-line rounded-md">
+        <div className="px-3 py-2 bg-surface-sunken border-b border-line flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-bold uppercase tracking-wide text-[#1f2328]">
+            <span className="text-sm font-semibold text-ink">
               Inventory Movement Forms (Issuance vs. PO Inflows)
             </span>
           </div>
 
           {/* Form Switcher Tabs */}
-          <div className="flex items-center bg-[#eef0f3] border border-[#b9c0c8] rounded-[2px] p-0.5 text-xs">
+          <div className="flex items-center bg-line-soft border border-line rounded-md p-0.5 text-xs">
             <button
               type="button"
               onClick={() => setActiveInventoryForm('issuance')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1 font-semibold rounded-[2px] transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1 font-semibold rounded-md transition-colors cursor-pointer ${
                 activeInventoryForm === 'issuance'
-                  ? 'bg-[#0072ed] text-white shadow-xs'
-                  : 'text-[#495057] hover:text-[#1f2328]'
+                  ? 'bg-brand text-white shadow-xs'
+                  : 'text-ink-muted hover:text-ink'
               }`}
             >
               <PackageMinus className="w-3.5 h-3.5" /> Form 1: Issuances (Stock Out / WD)
@@ -667,10 +672,10 @@ export function TransfersAndSettingsModule({
             <button
               type="button"
               onClick={() => setActiveInventoryForm('po')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1 font-semibold rounded-[2px] transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1 font-semibold rounded-md transition-colors cursor-pointer ${
                 activeInventoryForm === 'po'
-                  ? 'bg-[#0072ed] text-white shadow-xs'
-                  : 'text-[#495057] hover:text-[#1f2328]'
+                  ? 'bg-brand text-white shadow-xs'
+                  : 'text-ink-muted hover:text-ink'
               }`}
             >
               <PackageCheck className="w-3.5 h-3.5" /> Form 2: PO Receivings (Stock In / RCV)
@@ -683,48 +688,48 @@ export function TransfersAndSettingsModule({
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-[#eef2f6] border-b border-[#cfd5dc] text-[#2d3339]">
-                  <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Withdrawal Slip #</th>
-                  <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">System Category</th>
-                  <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Job No.</th>
-                  <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Requester</th>
-                  <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Item Issued</th>
-                  <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] text-right">Issued Qty</th>
-                  <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Date Performed</th>
-                  <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Stock Status</th>
+                <tr className="bg-surface-sunken border-b border-line text-ink">
+                  <th className="px-2.5 py-1.5 font-semibold border-r border-line">Withdrawal Slip #</th>
+                  <th className="px-2.5 py-1.5 font-semibold border-r border-line">System Category</th>
+                  <th className="px-2.5 py-1.5 font-semibold border-r border-line">Job No.</th>
+                  <th className="px-2.5 py-1.5 font-semibold border-r border-line">Requester</th>
+                  <th className="px-2.5 py-1.5 font-semibold border-r border-line">Item Issued</th>
+                  <th className="px-2.5 py-1.5 font-semibold border-r border-line text-right">Issued Qty</th>
+                  <th className="px-2.5 py-1.5 font-semibold border-r border-line">Date Performed</th>
+                  <th className="px-2.5 py-1.5 font-semibold border-r border-line">Stock Status</th>
                   <th className="px-2.5 py-1.5 font-semibold text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#d5dbe2]">
+              <tbody className="divide-y divide-line">
                 {withdrawals.map((w, idx) => (
-                  <tr key={w.id} className={idx % 2 === 1 ? 'bg-[#fafbfd]' : 'bg-white'}>
-                    <td className="px-2.5 py-1.5 font-mono font-semibold text-[#005ec4] border-r border-[#e5e8ec]">
+                  <tr key={w.id} className={idx % 2 === 1 ? 'bg-surface-subtle' : 'bg-white'}>
+                    <td className="px-2.5 py-1.5 font-mono font-semibold text-brand-strong border-r border-line-soft">
                       <TxnLink docNo={w.wdNo} className="font-semibold" />
                     </td>
-                    <td className="px-2.5 py-1.5 border-r border-[#e5e8ec]">{w.systemTag}</td>
-                    <td className="px-2.5 py-1.5 border-r border-[#e5e8ec] font-mono text-[#5c646d]">{w.jobNo}</td>
-                    <td className="px-2.5 py-1.5 border-r border-[#e5e8ec]">{w.requestedBy}</td>
-                    <td className="px-2.5 py-1.5 border-r border-[#e5e8ec]">
+                    <td className="px-2.5 py-1.5 border-r border-line-soft">{w.systemTag}</td>
+                    <td className="px-2.5 py-1.5 border-r border-line-soft font-mono text-ink-muted">{w.jobNo}</td>
+                    <td className="px-2.5 py-1.5 border-r border-line-soft">{w.requestedBy}</td>
+                    <td className="px-2.5 py-1.5 border-r border-line-soft">
                       <div className="font-mono font-semibold">
                         {w.items[0]?.itemCode && <ItemLink code={w.items[0].itemCode} className="font-semibold" />}
                       </div>
-                      <div className="text-[11px] text-[#5c646d] truncate max-w-xs">{w.items[0]?.description}</div>
+                      <div className="text-2xs text-ink-muted truncate max-w-xs">{w.items[0]?.description}</div>
                     </td>
-                    <td className="px-2.5 py-1.5 text-right font-bold text-[#137333] border-r border-[#e5e8ec]">
+                    <td className="px-2.5 py-1.5 text-right font-bold text-success border-r border-line-soft">
                       {w.items[0]?.requestedQty} {w.items[0]?.uom}
                     </td>
-                    <td className="px-2.5 py-1.5 font-mono text-[#5c646d] border-r border-[#e5e8ec]">{w.performedAt}</td>
-                    <td className="px-2.5 py-1.5 border-r border-[#e5e8ec]">
+                    <td className="px-2.5 py-1.5 font-mono text-ink-muted border-r border-line-soft">{w.performedAt}</td>
+                    <td className="px-2.5 py-1.5 border-r border-line-soft">
                       <StatusBadge status={w.status} />
                     </td>
                     <td className="px-2.5 py-1.5 text-right whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => setPrintingWd(w)}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 bg-white hover:bg-[#eef0f3] text-[#1f2328] border border-[#b9c0c8] rounded-[2px] text-[11px] font-semibold cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2 py-0.5 bg-white hover:bg-line-soft text-ink border border-line rounded-md text-2xs font-semibold cursor-pointer"
                         title="Print Issuance Receipt for Signature"
                       >
-                        <Printer className="w-3 h-3 text-[#0072ed]" /> Print Receipt
+                        <Printer className="w-3 h-3 text-brand" /> Print Receipt
                       </button>
                     </td>
                   </tr>
@@ -739,37 +744,37 @@ export function TransfersAndSettingsModule({
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-[#eef2f6] border-b border-[#cfd5dc] text-[#2d3339]">
-                  <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Receiving #</th>
-                  <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Purchase Order #</th>
-                  <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Ref Doc / IAAS2</th>
-                  <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">DR No. &amp; Date</th>
-                  <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Delivered Items</th>
-                  <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] text-right">Qty Received</th>
-                  <th className="px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2]">Stocking Date</th>
+                <tr className="bg-surface-sunken border-b border-line text-ink">
+                  <th className="px-2.5 py-1.5 font-semibold border-r border-line">Receiving #</th>
+                  <th className="px-2.5 py-1.5 font-semibold border-r border-line">Purchase Order #</th>
+                  <th className="px-2.5 py-1.5 font-semibold border-r border-line">Ref Doc / IAAS2</th>
+                  <th className="px-2.5 py-1.5 font-semibold border-r border-line">DR No. &amp; Date</th>
+                  <th className="px-2.5 py-1.5 font-semibold border-r border-line">Delivered Items</th>
+                  <th className="px-2.5 py-1.5 font-semibold border-r border-line text-right">Qty Received</th>
+                  <th className="px-2.5 py-1.5 font-semibold border-r border-line">Stocking Date</th>
                   <th className="px-2.5 py-1.5 font-semibold">Receiving Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#d5dbe2]">
+              <tbody className="divide-y divide-line">
                 {receivings.map((r, idx) => (
-                  <tr key={r.id} className={idx % 2 === 1 ? 'bg-[#fafbfd]' : 'bg-white'}>
-                    <td className="px-2.5 py-1.5 font-mono font-semibold text-[#005ec4] border-r border-[#e5e8ec]">{r.grnNo}</td>
-                    <td className="px-2.5 py-1.5 font-mono font-semibold border-r border-[#e5e8ec]">{r.poNo}</td>
-                    <td className="px-2.5 py-1.5 border-r border-[#e5e8ec]">
+                  <tr key={r.id} className={idx % 2 === 1 ? 'bg-surface-subtle' : 'bg-white'}>
+                    <td className="px-2.5 py-1.5 font-mono font-semibold text-brand-strong border-r border-line-soft">{r.grnNo}</td>
+                    <td className="px-2.5 py-1.5 font-mono font-semibold border-r border-line-soft">{r.poNo}</td>
+                    <td className="px-2.5 py-1.5 border-r border-line-soft">
                       <div>{r.refDocNo}</div>
-                      <div className="text-[11px] font-mono text-[#5c646d]">{r.iaas2RefNo}</div>
+                      <div className="text-2xs font-mono text-ink-muted">{r.iaas2RefNo}</div>
                     </td>
-                    <td className="px-2.5 py-1.5 border-r border-[#e5e8ec]">
+                    <td className="px-2.5 py-1.5 border-r border-line-soft">
                       {r.drNo} ({r.drDate})
                     </td>
-                    <td className="px-2.5 py-1.5 border-r border-[#e5e8ec]">
+                    <td className="px-2.5 py-1.5 border-r border-line-soft">
                       <div className="font-mono font-semibold">{r.items[0]?.itemCode}</div>
-                      <div className="text-[11px] text-[#5c646d] truncate max-w-xs">{r.items[0]?.description}</div>
+                      <div className="text-2xs text-ink-muted truncate max-w-xs">{r.items[0]?.description}</div>
                     </td>
-                    <td className="px-2.5 py-1.5 text-right font-bold text-[#0072ed] border-r border-[#e5e8ec]">
+                    <td className="px-2.5 py-1.5 text-right font-bold text-brand border-r border-line-soft">
                       {r.items.reduce((sum, it) => sum + it.actualReceivedQty, 0)} units
                     </td>
-                    <td className="px-2.5 py-1.5 font-mono text-[#5c646d] border-r border-[#e5e8ec]">{r.performedAt}</td>
+                    <td className="px-2.5 py-1.5 font-mono text-ink-muted border-r border-line-soft">{r.performedAt}</td>
                     <td className="px-2.5 py-1.5">
                       <StatusBadge status={r.status} />
                     </td>
@@ -789,13 +794,13 @@ export function TransfersAndSettingsModule({
       {/* ========================================================================= */}
       {/* 3. INVENTORY SYSTEM FOR ADMIN CHECKING THE ITEMS (STOCK INSPECTION)       */}
       {/* ========================================================================= */}
-      <div className="bg-white border border-[#cfd5dc] rounded-[2px]">
-        <div className="px-3 py-2 bg-[#f4f6f8] border-b border-[#cfd5dc] flex flex-wrap items-center justify-between gap-2">
+      <div className="bg-white border border-line rounded-md">
+        <div className="px-3 py-2 bg-surface-sunken border-b border-line flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-bold uppercase tracking-wide text-[#1f2328]">
+            <span className="text-sm font-semibold text-ink">
               Admin Inventory Master Inspection &amp; Stock Checking
             </span>
-            <span className="text-xs bg-[#e7f1ff] text-[#005ec4] border border-[#b6d4fe] px-2 py-0.5 rounded-[2px] font-semibold">
+            <span className="text-xs bg-brand-soft text-brand-strong border border-brand-line px-2 py-0.5 rounded-md font-semibold">
               {filteredStock.length} Active Items
             </span>
           </div>
@@ -804,14 +809,14 @@ export function TransfersAndSettingsModule({
             <button
               type="button"
               onClick={() => setShowStockSummary(true)}
-              className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-[#eef0f3] text-[#1f2328] border border-[#b9c0c8] rounded-[2px] text-[11px] font-semibold cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-line-soft text-ink border border-line rounded-md text-2xs font-semibold cursor-pointer"
             >
               <FileBarChart2 className="w-3 h-3" /> Summary Report
             </button>
             <button
               type="button"
               onClick={() => setShowAvailabilityReport(true)}
-              className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#e7f1ff] hover:bg-[#d0e6ff] text-[#004a99] border border-[#90c2ff] rounded-[2px] text-[11px] font-semibold cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 bg-brand-soft hover:bg-[#d0e6ff] text-brand-strong border border-brand-line rounded-md text-2xs font-semibold cursor-pointer"
               title="Availability Stock & Drop-Off Location Report (PDF & Excel)"
             >
               <FileBarChart2 className="w-3 h-3" /> Availability &amp; Drop-Off Report
@@ -820,12 +825,12 @@ export function TransfersAndSettingsModule({
               <>
                 <button
                   onClick={() => setShowAddItemForm((v) => !v)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#e7f1ff] hover:bg-[#d0e6ff] text-[#004a99] border border-[#b3d1ff] rounded-[2px] text-[11px] font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-brand-soft hover:bg-[#d0e6ff] text-brand-strong border border-brand-line rounded-md text-2xs font-semibold cursor-pointer"
                 >
                   <Plus className="w-3 h-3" /> {showAddItemForm ? 'Hide Item Input' : 'Add Item to Inventory'}
                 </button>
-                <label className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-[#eef0f3] text-[#1f2328] border border-[#b9c0c8] rounded-[2px] text-[11px] font-semibold cursor-pointer">
-                  <Upload className="w-3 h-3 text-[#137333]" /> Upload Excel / CSV
+                <label className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-line-soft text-ink border border-line rounded-md text-2xs font-semibold cursor-pointer">
+                  <Upload className="w-3 h-3 text-success" /> Upload Excel / CSV
                   <input type="file" accept=".xlsx,.xls,.csv" onChange={handleUploadInventoryCsv} className="hidden" />
                 </label>
               </>
@@ -833,11 +838,11 @@ export function TransfersAndSettingsModule({
 
             {/* System Filter */}
             <div className="flex items-center gap-1 text-xs">
-              <span className="text-[#5c646d]">System:</span>
+              <span className="text-ink-muted">System:</span>
               <select
                 value={systemFilter}
                 onChange={(e) => setSystemFilter(e.target.value)}
-                className="h-7 text-xs border border-[#b9c0c8] rounded-[2px] px-2 bg-white"
+                className="h-7 text-xs border border-line rounded-md px-2 bg-white"
               >
                 <option value="ALL">All Systems</option>
                 {Array.from(new Set(stock.map((s) => s.systemTag))).map((tag) => (
@@ -850,50 +855,50 @@ export function TransfersAndSettingsModule({
 
             {/* Search */}
             <div className="relative w-48 sm:w-60">
-              <Search className="w-3 h-3 text-[#6b7280] absolute left-2 top-1/2 -translate-y-1/2" />
+              <Search className="w-3 h-3 text-ink-muted absolute left-2 top-1/2 -translate-y-1/2" />
               <input
                 value={inventorySearch}
                 onChange={(e) => setInventorySearch(e.target.value)}
                 placeholder="Search item, code, location..."
-                className="w-full h-7 pl-7 pr-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white"
+                className="w-full h-7 pl-7 pr-2 text-xs border border-line rounded-md bg-white"
               />
             </div>
           </div>
         </div>
 
         {showAddItemForm && (
-          <div className="px-3 py-3 bg-[#f4f8ff] border-b border-[#b3d1ff]">
-            <div className="text-[11px] font-bold text-[#004a99] uppercase tracking-wide mb-2 flex items-center justify-between">
+          <div className="px-3 py-3 bg-brand-soft border-b border-brand-line">
+            <div className="text-2xs font-bold text-brand-strong uppercase tracking-wide mb-2 flex items-center justify-between">
               <span>New Inventory Item</span>
-              <button onClick={() => setShowAddItemForm(false)} className="text-[#5c646d] hover:text-[#1f2328] cursor-pointer">
+              <button onClick={() => setShowAddItemForm(false)} className="text-ink-muted hover:text-ink cursor-pointer">
                 <X className="w-3.5 h-3.5" />
               </button>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
               <div className="flex flex-col gap-0.5">
-                <label className="text-[10px] font-semibold text-[#5c646d] uppercase">Item Code *</label>
+                <label className="text-2xs font-semibold text-ink-muted uppercase">Item Code *</label>
                 <input
                   value={newItemCode}
                   onChange={(e) => setNewItemCode(e.target.value)}
                   placeholder="MAT-XXX-00"
-                  className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white font-mono"
+                  className="h-7 px-2 text-xs border border-line rounded-md bg-white font-mono"
                 />
               </div>
               <div className="flex flex-col gap-0.5 col-span-2">
-                <label className="text-[10px] font-semibold text-[#5c646d] uppercase">Description *</label>
+                <label className="text-2xs font-semibold text-ink-muted uppercase">Description *</label>
                 <input
                   value={newItemDesc}
                   onChange={(e) => setNewItemDesc(e.target.value)}
                   placeholder="e.g. Gate Valve, Flanged PN16 - 100mm"
-                  className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white"
+                  className="h-7 px-2 text-xs border border-line rounded-md bg-white"
                 />
               </div>
               <div className="flex flex-col gap-0.5">
-                <label className="text-[10px] font-semibold text-[#5c646d] uppercase">UOM</label>
+                <label className="text-2xs font-semibold text-ink-muted uppercase">UOM</label>
                 <select
                   value={newItemUom}
                   onChange={(e) => setNewItemUom(e.target.value)}
-                  className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white"
+                  className="h-7 px-2 text-xs border border-line rounded-md bg-white"
                 >
                   <option>PC/s</option>
                   <option>lot</option>
@@ -903,11 +908,11 @@ export function TransfersAndSettingsModule({
                 </select>
               </div>
               <div className="flex flex-col gap-0.5">
-                <label className="text-[10px] font-semibold text-[#5c646d] uppercase">System Tag</label>
+                <label className="text-2xs font-semibold text-ink-muted uppercase">System Tag</label>
                 <select
                   value={newItemTag}
                   onChange={(e) => setNewItemTag(e.target.value)}
-                  className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white"
+                  className="h-7 px-2 text-xs border border-line rounded-md bg-white"
                 >
                   {Array.from(
                     new Set([
@@ -925,21 +930,21 @@ export function TransfersAndSettingsModule({
                 </select>
               </div>
               <div className="flex flex-col gap-0.5">
-                <label className="text-[10px] font-semibold text-[#5c646d] uppercase">Location</label>
+                <label className="text-2xs font-semibold text-ink-muted uppercase">Location</label>
                 <input
                   value={newItemLocation}
                   onChange={(e) => setNewItemLocation(e.target.value)}
                   placeholder="Central Warehouse"
-                  className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white"
+                  className="h-7 px-2 text-xs border border-line rounded-md bg-white"
                 />
               </div>
               <div className="flex flex-col gap-0.5">
-                <label className="text-[10px] font-semibold text-[#5c646d] uppercase">Opening Stock</label>
+                <label className="text-2xs font-semibold text-ink-muted uppercase">Opening Stock</label>
                 <input
                   type="number"
                   value={newItemQty}
                   onChange={(e) => setNewItemQty(Number(e.target.value))}
-                  className="h-7 px-2 text-xs border border-[#b9c0c8] rounded-[2px] bg-white text-right"
+                  className="h-7 px-2 text-xs border border-line rounded-md bg-white text-right"
                 />
               </div>
             </div>
@@ -947,11 +952,11 @@ export function TransfersAndSettingsModule({
               <button
                 onClick={handleAddStockItem}
                 disabled={!newItemCode.trim() || !newItemDesc.trim()}
-                className="inline-flex items-center gap-1 px-3 py-1 bg-[#0072ed] hover:bg-[#005ec4] disabled:bg-[#b9c0c8] text-white text-xs font-semibold rounded-[2px] cursor-pointer disabled:cursor-not-allowed"
+                className="inline-flex items-center gap-1 px-3 py-1 bg-brand hover:bg-brand-strong disabled:bg-line text-white text-xs font-semibold rounded-md cursor-pointer disabled:cursor-not-allowed"
               >
                 <Plus className="w-3 h-3" /> Add to Inventory
               </button>
-              <span className="text-[11px] text-[#5c646d]">Item will appear immediately in the stock table and in the PR item picker after the next BOQ post.</span>
+              <span className="text-2xs text-ink-muted">Item will appear immediately in the stock table and in the PR item picker after the next BOQ post.</span>
             </div>
           </div>
         )}
@@ -963,17 +968,17 @@ export function TransfersAndSettingsModule({
           >
             <colgroup>{stkCols.colEls(OTH_STK_KEYS)}</colgroup>
             <thead>
-              <tr className="bg-[#eef2f6] border-b border-[#cfd5dc] text-[#2d3339]">
+              <tr className="bg-surface-sunken border-b border-line text-ink">
                 {[
                   ['code', 'Item Code', ''],
                   ['desc', 'Description', ''],
                   ['sys', 'System Tag', ''],
                   ['loc', 'Location', ''],
-                  ['avail', 'Available Stock', 'text-right bg-[#e6f4ea] text-[#137333]'],
+                  ['avail', 'Available Stock', 'text-right bg-success-soft text-success'],
                   ['res', 'Reserved', 'text-right'],
                   ['uom', 'UOM', 'text-center'],
                 ].map(([k, lbl, extra]) => (
-                  <th key={k} className={`relative px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] ${extra}`}>
+                  <th key={k} className={`relative px-2.5 py-1.5 font-semibold border-r border-line ${extra}`}>
                     <div className="truncate">{lbl}</div>
                     <ColumnResizer onMouseDown={stkCols.startResize(k)} />
                   </th>
@@ -981,35 +986,35 @@ export function TransfersAndSettingsModule({
                 <th className="px-2.5 py-1.5 font-semibold">Stock Health Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#d5dbe2]">
+            <tbody className="divide-y divide-line">
               {filteredStock.map((s, idx) => {
                 let statusBadge = 'In Stock (Healthy)';
-                let statusStyle = 'bg-[#e6f4ea] text-[#137333] border-[#a8dab5]';
+                let statusStyle = 'bg-success-soft text-success border-success-line';
                 if (s.availableStock === 0) {
                   statusBadge = 'Depleted / Out of Stock';
-                  statusStyle = 'bg-[#fce8e6] text-[#c5221f] border-[#f6aea9]';
+                  statusStyle = 'bg-danger-soft text-danger border-danger-line';
                 } else if (s.availableStock < 10) {
                   statusBadge = 'Low Stock Reorder Alert';
-                  statusStyle = 'bg-[#fff8e1] text-[#8d6e00] border-[#ffe082]';
+                  statusStyle = 'bg-[#fff8e1] text-warning border-[#ffe082]';
                 }
 
                 return (
-                  <tr key={s.id} className={idx % 2 === 1 ? 'bg-[#fafbfd]' : 'bg-white'}>
-                    <td className="px-2.5 py-1.5 font-mono font-semibold border-r border-[#e5e8ec]">
+                  <tr key={s.id} className={idx % 2 === 1 ? 'bg-surface-subtle' : 'bg-white'}>
+                    <td className="px-2.5 py-1.5 font-mono font-semibold border-r border-line-soft">
                       <ItemLink code={s.itemCode} className="font-semibold" />
                     </td>
-                    <td className="px-2.5 py-1.5 border-r border-[#e5e8ec]">{s.description}</td>
-                    <td className="px-2.5 py-1.5 border-r border-[#e5e8ec] text-[#5c646d]">{s.systemTag}</td>
-                    <td className="px-2.5 py-1.5 border-r border-[#e5e8ec] text-[#5c646d]">{s.assignedLocation}</td>
-                    <td className="px-2.5 py-1.5 text-right font-bold font-mono text-[#137333] bg-[#f4fbf6] border-r border-[#e5e8ec]">
+                    <td className="px-2.5 py-1.5 border-r border-line-soft">{s.description}</td>
+                    <td className="px-2.5 py-1.5 border-r border-line-soft text-ink-muted">{s.systemTag}</td>
+                    <td className="px-2.5 py-1.5 border-r border-line-soft text-ink-muted">{s.assignedLocation}</td>
+                    <td className="px-2.5 py-1.5 text-right font-bold font-mono text-success bg-[#f4fbf6] border-r border-line-soft">
                       {s.availableStock}
                     </td>
-                    <td className="px-2.5 py-1.5 text-right font-mono text-[#5c646d] border-r border-[#e5e8ec]">
+                    <td className="px-2.5 py-1.5 text-right font-mono text-ink-muted border-r border-line-soft">
                       {s.reservedStock}
                     </td>
-                    <td className="px-2.5 py-1.5 text-center text-[#5c646d] border-r border-[#e5e8ec]">{s.uom}</td>
+                    <td className="px-2.5 py-1.5 text-center text-ink-muted border-r border-line-soft">{s.uom}</td>
                     <td className="px-2.5 py-1.5">
-                      <span className={`inline-block px-1.5 py-0.5 rounded-[2px] text-[10px] font-semibold uppercase tracking-wide border ${statusStyle}`}>
+                      <span className={`inline-block px-1.5 py-0.5 rounded-md text-2xs font-semibold uppercase tracking-wide border ${statusStyle}`}>
                         {statusBadge}
                       </span>
                     </td>
@@ -1025,9 +1030,9 @@ export function TransfersAndSettingsModule({
       {(() => {
         const lowItems = stock.filter((s) => s.availableStock < (s.reorderPoint ?? 10));
         return (
-          <div className="bg-white border border-[#cfd5dc] rounded-[2px] px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="bg-white border border-line rounded-md px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2">
-              <AlertTriangle className={`w-4 h-4 ${lowItems.length > 0 ? 'text-[#b06000]' : 'text-[#137333]'}`} />
+              <AlertTriangle className={`w-4 h-4 ${lowItems.length > 0 ? 'text-warning' : 'text-success'}`} />
               <span>
                 <strong>Reorder Alerts:</strong>{' '}
                 {lowItems.length === 0
@@ -1046,7 +1051,7 @@ export function TransfersAndSettingsModule({
                     stock.map((s) => [s.itemCode, s.description, s.systemTag, s.assignedLocation, s.availableStock, s.reservedStock, s.uom])
                   )
                 }
-                className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#137333] hover:bg-[#0f5c29] text-white rounded-[2px] text-[11px] font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 bg-success hover:bg-success text-white rounded-md text-2xs font-semibold cursor-pointer"
               >
                 <Download className="w-3 h-3" /> Export Stock Excel
               </button>
@@ -1059,9 +1064,9 @@ export function TransfersAndSettingsModule({
                     stock.map((s) => [s.itemCode, s.description, s.systemTag, s.assignedLocation, s.availableStock, s.reservedStock, s.uom])
                   )
                 }
-                className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-[#eef0f3] border border-[#b9c0c8] rounded-[2px] text-[11px] font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-line-soft border border-line rounded-md text-2xs font-semibold cursor-pointer"
               >
-                <Download className="w-3 h-3 text-[#137333]" /> Export Stock CSV
+                <Download className="w-3 h-3 text-success" /> Export Stock CSV
               </button>
             </div>
           </div>
@@ -1071,18 +1076,18 @@ export function TransfersAndSettingsModule({
       {/* Physical Count / Stock Adjustments & Stock Ledger (Bin Card) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
         {canManageInventory && (
-          <div className="bg-white border border-[#cfd5dc] rounded-[2px]">
-            <div className="px-3 py-2 bg-[#f4f6f8] border-b border-[#cfd5dc] text-xs font-bold uppercase tracking-wide text-[#1f2328]">
+          <div className="bg-white border border-line rounded-md">
+            <div className="px-3 py-2 bg-surface-sunken border-b border-line text-sm font-semibold text-ink">
               Physical Count / Stock Adjustment
             </div>
             <div className="p-3 space-y-2.5 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <div className="sm:col-span-2">
-                  <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">Stock Item</label>
+                  <label className="block text-2xs font-semibold text-ink-muted mb-0.5">Stock Item</label>
                   <select
                     value={adjStockId}
                     onChange={(e) => setAdjStockId(e.target.value)}
-                    className="w-full h-7 px-2 border border-[#b9c0c8] rounded-[2px] bg-white"
+                    className="w-full h-7 px-2 border border-line rounded-md bg-white"
                   >
                     {stock.map((s) => (
                       <option key={s.id} value={s.id}>
@@ -1092,22 +1097,22 @@ export function TransfersAndSettingsModule({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">Qty Delta (+/-)</label>
+                  <label className="block text-2xs font-semibold text-ink-muted mb-0.5">Qty Delta (+/-)</label>
                   <input
                     type="number"
                     value={adjDelta}
                     onChange={(e) => setAdjDelta(Number(e.target.value))}
-                    className="w-full h-7 px-2 border border-[#b9c0c8] rounded-[2px] font-mono"
+                    className="w-full h-7 px-2 border border-line rounded-md font-mono"
                   />
                 </div>
               </div>
               <div className="flex items-end gap-2">
                 <div className="flex-1">
-                  <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">Reason</label>
+                  <label className="block text-2xs font-semibold text-ink-muted mb-0.5">Reason</label>
                   <select
                     value={adjReason}
                     onChange={(e) => setAdjReason(e.target.value as StockAdjustmentRecord['reason'])}
-                    className="w-full h-7 px-2 border border-[#b9c0c8] rounded-[2px] bg-white"
+                    className="w-full h-7 px-2 border border-line rounded-md bg-white"
                   >
                     <option value="Physical Count">Physical Count</option>
                     <option value="Damaged">Damaged</option>
@@ -1118,19 +1123,19 @@ export function TransfersAndSettingsModule({
                 <button
                   type="button"
                   onClick={handlePostStockAdjustment}
-                  className="h-7 px-3 bg-[#0072ed] hover:bg-[#005ec4] text-white rounded-[2px] font-semibold cursor-pointer"
+                  className="h-7 px-3 bg-brand hover:bg-brand-strong text-white rounded-md font-semibold cursor-pointer"
                 >
                   Post Adjustment
                 </button>
               </div>
               {adjustments.length > 0 && (
-                <div className="border-t border-[#e5e8ec] pt-2 space-y-1 max-h-28 overflow-y-auto">
+                <div className="border-t border-line-soft pt-2 space-y-1 max-h-28 overflow-y-auto">
                   {adjustments.slice(0, 5).map((a) => (
-                    <div key={a.id} className="flex items-center justify-between text-[11px]">
+                    <div key={a.id} className="flex items-center justify-between text-2xs">
                       <span>
                         <strong className="font-mono">{a.adjNo}</strong> • <ItemLink code={a.itemCode} /> ({a.reason})
                       </span>
-                      <span className={`font-mono font-bold ${a.qtyDelta >= 0 ? 'text-[#137333]' : 'text-[#c5221f]'}`}>
+                      <span className={`font-mono font-bold ${a.qtyDelta >= 0 ? 'text-success' : 'text-danger'}`}>
                         {a.qtyDelta >= 0 ? `+${a.qtyDelta}` : a.qtyDelta} {a.uom}
                       </span>
                     </div>
@@ -1142,15 +1147,15 @@ export function TransfersAndSettingsModule({
         )}
 
         {/* Stock Ledger (Bin Card) */}
-        <div className={`bg-white border border-[#cfd5dc] rounded-[2px] ${!canManageInventory ? 'lg:col-span-2' : ''}`}>
-          <div className="px-3 py-2 bg-[#f4f6f8] border-b border-[#cfd5dc] flex items-center justify-between gap-2">
-            <span className="text-xs font-bold uppercase tracking-wide text-[#1f2328]">
+        <div className={`bg-white border border-line rounded-md ${!canManageInventory ? 'lg:col-span-2' : ''}`}>
+          <div className="px-3 py-2 bg-surface-sunken border-b border-line flex items-center justify-between gap-2">
+            <span className="text-sm font-semibold text-ink">
               Stock Ledger / Bin Card Movements
             </span>
             <select
               value={ledgerItemFilter}
               onChange={(e) => setLedgerItemFilter(e.target.value)}
-              className="h-6 px-2 text-[11px] border border-[#b9c0c8] rounded-[2px] bg-white font-mono"
+              className="h-6 px-2 text-2xs border border-line rounded-md bg-white font-mono"
             >
               <option value="ALL">All Items</option>
               {Array.from(new Set(stock.map((s) => s.itemCode))).map((c) => (
@@ -1159,9 +1164,9 @@ export function TransfersAndSettingsModule({
             </select>
           </div>
           <div className="max-h-52 overflow-y-auto">
-            <table className="w-full text-left border-collapse text-[11px]">
+            <table className="w-full text-left border-collapse text-2xs">
               <thead>
-                <tr className="bg-[#eef2f6] border-b border-[#cfd5dc]">
+                <tr className="bg-surface-sunken border-b border-line">
                   <th className="px-2 py-1 font-semibold">Doc No.</th>
                   <th className="px-2 py-1 font-semibold">Type</th>
                   <th className="px-2 py-1 font-semibold">Item</th>
@@ -1169,7 +1174,7 @@ export function TransfersAndSettingsModule({
                   <th className="px-2 py-1 font-semibold text-right">Date</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#e5e8ec]">
+              <tbody className="divide-y divide-line-soft">
                 {[
                   ...receivings.flatMap((r) =>
                     r.items.map((it) => ({
@@ -1210,10 +1215,10 @@ export function TransfersAndSettingsModule({
                       <td className="px-2 py-1 font-mono"><TxnLink docNo={m.docNo} /></td>
                       <td className="px-2 py-1">{m.type}</td>
                       <td className="px-2 py-1 font-mono"><ItemLink code={m.itemCode} /></td>
-                      <td className={`px-2 py-1 text-right font-mono font-bold ${m.positive ? 'text-[#137333]' : 'text-[#c5221f]'}`}>
+                      <td className={`px-2 py-1 text-right font-mono font-bold ${m.positive ? 'text-success' : 'text-danger'}`}>
                         {m.qty}
                       </td>
-                      <td className="px-2 py-1 text-right font-mono text-[#5c646d]">{m.at}</td>
+                      <td className="px-2 py-1 text-right font-mono text-ink-muted">{m.at}</td>
                     </tr>
                   ))}
               </tbody>
@@ -1227,41 +1232,41 @@ export function TransfersAndSettingsModule({
       {activeSection === 'rules' && (
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
         {/* SMTP Configuration for BOQ to PR Email Dispatch */}
-        <div className="bg-white border border-[#cfd5dc] rounded-[2px]">
-          <div className="px-3 py-2 bg-[#f4f6f8] border-b border-[#cfd5dc] flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wide text-[#1f2328] flex items-center gap-1.5">
-              <Mail className="w-3.5 h-3.5 text-[#0072ed]" />
+        <div className="bg-white border border-line rounded-md">
+          <div className="px-3 py-2 bg-surface-sunken border-b border-line flex items-center justify-between">
+            <span className="text-xs font-bold uppercase tracking-wide text-ink flex items-center gap-1.5">
+              <Mail className="w-3.5 h-3.5 text-brand" />
               SMTP Setup for BOQ to PR Email Notifications
             </span>
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#e6f4ea] text-[#137333] border border-[#a8dab5] rounded-[2px] text-[10px] font-bold uppercase">
-              <CheckCircle2 className="w-3 h-3 text-[#137333]" /> {activeSmtp.status}
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-success-soft text-success border border-success-line rounded-md text-2xs font-bold uppercase">
+              <CheckCircle2 className="w-3 h-3 text-success" /> {activeSmtp.status}
             </span>
           </div>
 
           <div className="p-3 space-y-2.5 text-xs">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <div className="sm:col-span-2">
-                <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">SMTP Host Server</label>
+                <label className="block text-2xs font-semibold text-ink-muted mb-0.5">SMTP Host Server</label>
                 <input
                   value={activeSmtp.host}
                   onChange={(e) => updateSmtp({ host: e.target.value })}
                   placeholder="smtp.triforcegs.com.ph"
-                  className="w-full h-7 border border-[#b9c0c8] rounded-[2px] px-2 bg-white font-mono"
+                  className="w-full h-7 border border-line rounded-md px-2 bg-white font-mono"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">Port &amp; Security</label>
+                <label className="block text-2xs font-semibold text-ink-muted mb-0.5">Port &amp; Security</label>
                 <div className="flex gap-1">
                   <input
                     type="number"
                     value={activeSmtp.port}
                     onChange={(e) => updateSmtp({ port: Number(e.target.value) })}
-                    className="w-16 h-7 border border-[#b9c0c8] rounded-[2px] px-2 bg-white font-mono"
+                    className="w-16 h-7 border border-line rounded-md px-2 bg-white font-mono"
                   />
                   <select
                     value={activeSmtp.encryption}
                     onChange={(e) => updateSmtp({ encryption: e.target.value as 'TLS' | 'SSL' | 'None' })}
-                    className="flex-1 h-7 border border-[#b9c0c8] rounded-[2px] px-1 bg-white font-semibold"
+                    className="flex-1 h-7 border border-line rounded-md px-1 bg-white font-semibold"
                   >
                     <option value="TLS">TLS</option>
                     <option value="SSL">SSL</option>
@@ -1273,26 +1278,26 @@ export function TransfersAndSettingsModule({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div>
-                <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">Username / Sender Email</label>
+                <label className="block text-2xs font-semibold text-ink-muted mb-0.5">Username / Sender Email</label>
                 <input
                   value={activeSmtp.username}
                   onChange={(e) => updateSmtp({ username: e.target.value, fromEmail: e.target.value })}
-                  className="w-full h-7 border border-[#b9c0c8] rounded-[2px] px-2 bg-white font-mono"
+                  className="w-full h-7 border border-line rounded-md px-2 bg-white font-mono"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">Target Notification Email (BOQ &rarr; PR)</label>
+                <label className="block text-2xs font-semibold text-ink-muted mb-0.5">Target Notification Email (BOQ &rarr; PR)</label>
                 <input
                   value={activeSmtp.recipientBoqToPr}
                   onChange={(e) => updateSmtp({ recipientBoqToPr: e.target.value })}
-                  className="w-full h-7 border border-[#b9c0c8] rounded-[2px] px-2 bg-white font-mono"
+                  className="w-full h-7 border border-line rounded-md px-2 bg-white font-mono"
                 />
               </div>
             </div>
 
             {/* Notification Event Triggers */}
-            <div className="border border-[#e5e8ec] rounded-[2px] p-2 bg-[#fafbfd] space-y-1.5">
-              <div className="text-[10px] font-bold uppercase text-[#5c646d]">
+            <div className="border border-line-soft rounded-md p-2 bg-surface-subtle space-y-1.5">
+              <div className="text-2xs font-bold uppercase text-ink-muted">
                 Automated SMTP Event Triggers
               </div>
               <label className="flex items-center gap-2 cursor-pointer">
@@ -1300,9 +1305,9 @@ export function TransfersAndSettingsModule({
                   type="checkbox"
                   checked={activeSmtp.notifyOnBoqToPr}
                   onChange={(e) => updateSmtp({ notifyOnBoqToPr: e.target.checked })}
-                  className="w-3.5 h-3.5 accent-[#0072ed]"
+                  className="w-3.5 h-3.5 accent-brand"
                 />
-                <span className="text-[11px] font-medium text-[#1f2328]">
+                <span className="text-2xs font-medium text-ink">
                   Dispatch automated email when BOQ is converted / posted to PQTO/PR
                 </span>
               </label>
@@ -1311,23 +1316,23 @@ export function TransfersAndSettingsModule({
                   type="checkbox"
                   checked={activeSmtp.notifyOnPoApproval}
                   onChange={(e) => updateSmtp({ notifyOnPoApproval: e.target.checked })}
-                  className="w-3.5 h-3.5 accent-[#0072ed]"
+                  className="w-3.5 h-3.5 accent-brand"
                 />
-                <span className="text-[11px] font-medium text-[#1f2328]">
+                <span className="text-2xs font-medium text-ink">
                   Notify Applicant &amp; Warehouse Admin when Purchase Order is Approved
                 </span>
               </label>
             </div>
 
             <div className="flex items-center justify-between pt-1">
-              <span className="text-[10px] text-[#5c646d] font-mono">
+              <span className="text-2xs text-ink-muted font-mono">
                 Last Handshake: {activeSmtp.lastTestedAt || 'Never'}
               </span>
               <button
                 type="button"
                 onClick={handleTestSmtp}
                 disabled={isTestingSmtp}
-                className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#0072ed] hover:bg-[#005ec4] text-white text-xs font-semibold rounded-[2px] cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-3 py-1 bg-brand hover:bg-brand-strong text-white text-xs font-semibold rounded-md cursor-pointer disabled:opacity-50"
               >
                 <Send className="w-3 h-3" />
                 <span>{isTestingSmtp ? 'Testing...' : 'Test SMTP Connection'}</span>
@@ -1337,8 +1342,8 @@ export function TransfersAndSettingsModule({
         </div>
 
         {/* Validation Rules */}
-        <div className="bg-white border border-[#cfd5dc] rounded-[2px]">
-          <div className="px-3 py-2 bg-[#f4f6f8] border-b border-[#cfd5dc] text-xs font-bold uppercase tracking-wide text-[#1f2328]">
+        <div className="bg-white border border-line rounded-md">
+          <div className="px-3 py-2 bg-surface-sunken border-b border-line text-sm font-semibold text-ink">
               System Field &amp; Validation Rules
             </div>
             <div className="p-3 space-y-1 text-xs">
@@ -1353,14 +1358,14 @@ export function TransfersAndSettingsModule({
                 return (
                   <label
                     key={k}
-                    className="flex items-center justify-between px-2.5 py-1.5 border border-[#d5dbe2] rounded-[2px] hover:bg-[#fafbfd] cursor-pointer"
+                    className="flex items-center justify-between px-2.5 py-1.5 border border-line rounded-md hover:bg-surface-subtle cursor-pointer"
                   >
-                    <span className="font-medium text-[#1f2328]">{item.label}</span>
+                    <span className="font-medium text-ink">{item.label}</span>
                     <input
                       type="checkbox"
                       checked={config[k]}
                       onChange={(e) => setConfig((prev) => ({ ...prev, [k]: e.target.checked }))}
-                      className="w-4 h-4 accent-[#0072ed]"
+                      className="w-4 h-4 accent-brand"
                     />
                   </label>
                 );
@@ -1373,21 +1378,21 @@ export function TransfersAndSettingsModule({
       {activeSection === 'transfers' && (
         <>
           {/* Stock Transfer & Excess Return Form */}
-          <div className="bg-white border border-[#cfd5dc] rounded-[2px]">
-            <div className="px-3 py-2 bg-[#f4f6f8] border-b border-[#cfd5dc] flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wide text-[#1f2328]">
-                OTH — Stock Transfer &amp; Excess Return
+          <div className="bg-white border border-line rounded-md">
+            <div className="px-3 py-2 bg-surface-sunken border-b border-line flex items-center justify-between">
+              <span className="text-sm font-semibold text-ink">
+                Stock transfer & excess return
               </span>
               <button
                 onClick={handlePostTransferSubmit}
-                className="px-3 py-1 bg-[#0072ed] hover:bg-[#005ec4] text-white text-xs font-semibold rounded-[2px] cursor-pointer"
+                className="px-3 py-1 bg-brand hover:bg-brand-strong text-white text-xs font-semibold rounded-md cursor-pointer"
               >
                 Post Transfer
               </button>
             </div>
 
             <div className="p-3 space-y-2.5 text-xs">
-              <div className="flex border border-[#b9c0c8] rounded-[2px] overflow-hidden text-xs">
+              <div className="flex border border-line rounded-md overflow-hidden text-xs">
                 <button
                   type="button"
                   onClick={() => {
@@ -1396,8 +1401,8 @@ export function TransfersAndSettingsModule({
                   }}
                   className={`flex-1 py-1 font-semibold cursor-pointer ${
                     type === 'Excess Return to Warehouse'
-                      ? 'bg-[#0072ed] text-white'
-                      : 'bg-white text-[#1f2328]'
+                      ? 'bg-brand text-white'
+                      : 'bg-white text-ink'
                   }`}
                 >
                   Excess Return to Warehouse
@@ -1408,10 +1413,10 @@ export function TransfersAndSettingsModule({
                     setType('Stock Transfer');
                     setToLocation('Zone C - Basement');
                   }}
-                  className={`flex-1 py-1 font-semibold border-l border-[#b9c0c8] cursor-pointer ${
+                  className={`flex-1 py-1 font-semibold border-l border-line cursor-pointer ${
                     type === 'Stock Transfer'
-                      ? 'bg-[#0072ed] text-white'
-                      : 'bg-white text-[#1f2328]'
+                      ? 'bg-brand text-white'
+                      : 'bg-white text-ink'
                   }`}
                 >
                   Site-to-Site Transfer
@@ -1420,11 +1425,11 @@ export function TransfersAndSettingsModule({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                 <div className="sm:col-span-2">
-                  <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">Material Item</label>
+                  <label className="block text-2xs font-semibold text-ink-muted mb-0.5">Material Item</label>
                   <select
                     value={selectedItemCode}
                     onChange={(e) => setSelectedItemCode(e.target.value)}
-                    className="w-full h-7 border border-[#b9c0c8] rounded-[2px] px-2 bg-white"
+                    className="w-full h-7 border border-line rounded-md px-2 bg-white"
                   >
                     {stock.map((s) => (
                       <option key={s.id} value={s.itemCode}>
@@ -1434,38 +1439,38 @@ export function TransfersAndSettingsModule({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">From Location</label>
+                  <label className="block text-2xs font-semibold text-ink-muted mb-0.5">From Location</label>
                   <input
                     value={fromLocation}
                     onChange={(e) => setFromLocation(e.target.value)}
-                    className="w-full h-7 border border-[#b9c0c8] rounded-[2px] px-2 bg-white"
+                    className="w-full h-7 border border-line rounded-md px-2 bg-white"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">To Location</label>
+                  <label className="block text-2xs font-semibold text-ink-muted mb-0.5">To Location</label>
                   <input
                     value={type === 'Excess Return to Warehouse' ? 'Central Warehouse' : toLocation}
                     disabled={type === 'Excess Return to Warehouse'}
                     onChange={(e) => setToLocation(e.target.value)}
-                    className="w-full h-7 border border-[#b9c0c8] rounded-[2px] px-2 bg-white disabled:bg-[#f1f3f5]"
+                    className="w-full h-7 border border-line rounded-md px-2 bg-white disabled:bg-surface-sunken"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">Quantity</label>
+                  <label className="block text-2xs font-semibold text-ink-muted mb-0.5">Quantity</label>
                   <input
                     type="number"
                     min={1}
                     value={qty}
                     onChange={(e) => setQty(Number(e.target.value))}
-                    className="w-full h-7 border border-[#b9c0c8] rounded-[2px] px-2 font-semibold"
+                    className="w-full h-7 border border-line rounded-md px-2 font-semibold"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">Reason</label>
+                  <label className="block text-2xs font-semibold text-ink-muted mb-0.5">Reason</label>
                   <input
                     value={reason}
                     onChange={(e) => setReason(e.target.value)}
-                    className="w-full h-7 border border-[#b9c0c8] rounded-[2px] px-2"
+                    className="w-full h-7 border border-line rounded-md px-2"
                   />
                 </div>
               </div>
@@ -1473,15 +1478,15 @@ export function TransfersAndSettingsModule({
           </div>
 
       {/* Transfer & Return Register Table */}
-      <div className="bg-white border border-[#cfd5dc] rounded-[2px]">
-        <div className="px-3 py-2 bg-[#f4f6f8] border-b border-[#cfd5dc] flex items-center justify-between gap-2">
-          <span className="text-xs font-bold uppercase tracking-wide text-[#1f2328]">
+      <div className="bg-white border border-line rounded-md">
+        <div className="px-3 py-2 bg-surface-sunken border-b border-line flex items-center justify-between gap-2">
+          <span className="text-sm font-semibold text-ink">
             Transfer &amp; Return Register ({transfers.length} Recorded)
           </span>
           <button
             type="button"
             onClick={() => setShowTransferSummary(true)}
-            className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-[#eef0f3] text-[#1f2328] border border-[#b9c0c8] rounded-[2px] text-[11px] font-semibold cursor-pointer"
+            className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-line-soft text-ink border border-line rounded-md text-2xs font-semibold cursor-pointer"
           >
             <FileBarChart2 className="w-3 h-3" /> Summary Report
           </button>
@@ -1493,7 +1498,7 @@ export function TransfersAndSettingsModule({
           >
             <colgroup>{trfCols.colEls(OTH_TRF_KEYS)}</colgroup>
             <thead>
-              <tr className="bg-[#eef2f6] border-b border-[#cfd5dc] text-[#2d3339]">
+              <tr className="bg-surface-sunken border-b border-line text-ink">
                 {[
                   ['trfNo', 'Transfer No.', ''],
                   ['type', 'Type', ''],
@@ -1501,7 +1506,7 @@ export function TransfersAndSettingsModule({
                   ['route', 'From → To', ''],
                   ['qty', 'Qty', 'text-right'],
                 ].map(([k, lbl, extra]) => (
-                  <th key={k} className={`relative px-2.5 py-1.5 font-semibold border-r border-[#d5dbe2] ${extra}`}>
+                  <th key={k} className={`relative px-2.5 py-1.5 font-semibold border-r border-line ${extra}`}>
                     <div className="truncate">{lbl}</div>
                     <ColumnResizer onMouseDown={trfCols.startResize(k)} />
                   </th>
@@ -1509,21 +1514,21 @@ export function TransfersAndSettingsModule({
                 <th className="px-2.5 py-1.5 font-semibold">Reason</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#d5dbe2]">
+            <tbody className="divide-y divide-line">
               {transfers.map((t, idx) => (
-                <tr key={t.id} className={idx % 2 === 1 ? 'bg-[#fafbfd]' : 'bg-white'}>
-                  <td className="px-2.5 py-1.5 font-mono font-semibold border-r border-[#e5e8ec]">{t.transferNo}</td>
-                  <td className="px-2.5 py-1.5 font-medium text-[#005ec4] border-r border-[#e5e8ec]">{t.type}</td>
-                  <td className="px-2.5 py-1.5 border-r border-[#e5e8ec]">
+                <tr key={t.id} className={idx % 2 === 1 ? 'bg-surface-subtle' : 'bg-white'}>
+                  <td className="px-2.5 py-1.5 font-mono font-semibold border-r border-line-soft">{t.transferNo}</td>
+                  <td className="px-2.5 py-1.5 font-medium text-brand-strong border-r border-line-soft">{t.type}</td>
+                  <td className="px-2.5 py-1.5 border-r border-line-soft">
                     {t.itemCode} — {t.description}
                   </td>
-                  <td className="px-2.5 py-1.5 text-[#495057] border-r border-[#e5e8ec]">
+                  <td className="px-2.5 py-1.5 text-ink-muted border-r border-line-soft">
                     {t.fromLocation} &rarr; {t.toLocation}
                   </td>
-                  <td className="px-2.5 py-1.5 text-right font-semibold border-r border-[#e5e8ec]">
+                  <td className="px-2.5 py-1.5 text-right font-semibold border-r border-line-soft">
                     {t.qty} {t.uom}
                   </td>
-                  <td className="px-2.5 py-1.5 text-[#495057]">{t.reason}</td>
+                  <td className="px-2.5 py-1.5 text-ink-muted">{t.reason}</td>
                 </tr>
               ))}
             </tbody>
@@ -1535,9 +1540,9 @@ export function TransfersAndSettingsModule({
       {(() => {
         const lowItems = stock.filter((s) => s.availableStock < (s.reorderPoint ?? 10));
         return (
-          <div className="bg-white border border-[#cfd5dc] rounded-[2px] px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="bg-white border border-line rounded-md px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2">
-              <AlertTriangle className={`w-4 h-4 ${lowItems.length > 0 ? 'text-[#b06000]' : 'text-[#137333]'}`} />
+              <AlertTriangle className={`w-4 h-4 ${lowItems.length > 0 ? 'text-warning' : 'text-success'}`} />
               <span>
                 <strong>Reorder Alerts:</strong>{' '}
                 {lowItems.length === 0
@@ -1556,7 +1561,7 @@ export function TransfersAndSettingsModule({
                     stock.map((s) => [s.itemCode, s.description, s.systemTag, s.assignedLocation, s.availableStock, s.reservedStock, s.uom])
                   )
                 }
-                className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#137333] hover:bg-[#0f5c29] text-white rounded-[2px] text-[11px] font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 bg-success hover:bg-success text-white rounded-md text-2xs font-semibold cursor-pointer"
               >
                 <Download className="w-3 h-3" /> Export Stock Excel
               </button>
@@ -1569,9 +1574,9 @@ export function TransfersAndSettingsModule({
                     stock.map((s) => [s.itemCode, s.description, s.systemTag, s.assignedLocation, s.availableStock, s.reservedStock, s.uom])
                   )
                 }
-                className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-[#eef0f3] border border-[#b9c0c8] rounded-[2px] text-[11px] font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-line-soft border border-line rounded-md text-2xs font-semibold cursor-pointer"
               >
-                <Download className="w-3 h-3 text-[#137333]" /> Export Stock CSV
+                <Download className="w-3 h-3 text-success" /> Export Stock CSV
               </button>
             </div>
           </div>
@@ -1581,18 +1586,18 @@ export function TransfersAndSettingsModule({
       {/* Physical Count / Stock Adjustments & Stock Ledger (Bin Card) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
         {canManageInventory && (
-          <div className="bg-white border border-[#cfd5dc] rounded-[2px]">
-            <div className="px-3 py-2 bg-[#f4f6f8] border-b border-[#cfd5dc] text-xs font-bold uppercase tracking-wide text-[#1f2328]">
+          <div className="bg-white border border-line rounded-md">
+            <div className="px-3 py-2 bg-surface-sunken border-b border-line text-sm font-semibold text-ink">
               Physical Count / Stock Adjustment
             </div>
             <div className="p-3 space-y-2.5 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <div className="sm:col-span-2">
-                  <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">Stock Item</label>
+                  <label className="block text-2xs font-semibold text-ink-muted mb-0.5">Stock Item</label>
                   <select
                     value={adjStockId}
                     onChange={(e) => setAdjStockId(e.target.value)}
-                    className="w-full h-7 px-2 border border-[#b9c0c8] rounded-[2px] bg-white"
+                    className="w-full h-7 px-2 border border-line rounded-md bg-white"
                   >
                     {stock.map((s) => (
                       <option key={s.id} value={s.id}>
@@ -1602,22 +1607,22 @@ export function TransfersAndSettingsModule({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">Qty Delta (+/-)</label>
+                  <label className="block text-2xs font-semibold text-ink-muted mb-0.5">Qty Delta (+/-)</label>
                   <input
                     type="number"
                     value={adjDelta}
                     onChange={(e) => setAdjDelta(Number(e.target.value))}
-                    className="w-full h-7 px-2 border border-[#b9c0c8] rounded-[2px] font-mono"
+                    className="w-full h-7 px-2 border border-line rounded-md font-mono"
                   />
                 </div>
               </div>
               <div className="flex items-end gap-2">
                 <div className="flex-1">
-                  <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">Reason</label>
+                  <label className="block text-2xs font-semibold text-ink-muted mb-0.5">Reason</label>
                   <select
                     value={adjReason}
                     onChange={(e) => setAdjReason(e.target.value as StockAdjustmentRecord['reason'])}
-                    className="w-full h-7 px-2 border border-[#b9c0c8] rounded-[2px] bg-white"
+                    className="w-full h-7 px-2 border border-line rounded-md bg-white"
                   >
                     <option value="Physical Count">Physical Count</option>
                     <option value="Damaged">Damaged</option>
@@ -1628,19 +1633,19 @@ export function TransfersAndSettingsModule({
                 <button
                   type="button"
                   onClick={handlePostStockAdjustment}
-                  className="h-7 px-3 bg-[#0072ed] hover:bg-[#005ec4] text-white rounded-[2px] font-semibold cursor-pointer"
+                  className="h-7 px-3 bg-brand hover:bg-brand-strong text-white rounded-md font-semibold cursor-pointer"
                 >
                   Post Adjustment
                 </button>
               </div>
               {adjustments.length > 0 && (
-                <div className="border-t border-[#e5e8ec] pt-2 space-y-1 max-h-28 overflow-y-auto">
+                <div className="border-t border-line-soft pt-2 space-y-1 max-h-28 overflow-y-auto">
                   {adjustments.slice(0, 5).map((a) => (
-                    <div key={a.id} className="flex items-center justify-between text-[11px]">
+                    <div key={a.id} className="flex items-center justify-between text-2xs">
                       <span>
                         <strong className="font-mono">{a.adjNo}</strong> • <ItemLink code={a.itemCode} /> ({a.reason})
                       </span>
-                      <span className={`font-mono font-bold ${a.qtyDelta >= 0 ? 'text-[#137333]' : 'text-[#c5221f]'}`}>
+                      <span className={`font-mono font-bold ${a.qtyDelta >= 0 ? 'text-success' : 'text-danger'}`}>
                         {a.qtyDelta >= 0 ? `+${a.qtyDelta}` : a.qtyDelta} {a.uom}
                       </span>
                     </div>
@@ -1652,15 +1657,15 @@ export function TransfersAndSettingsModule({
         )}
 
         {/* Stock Ledger (Bin Card) */}
-        <div className={`bg-white border border-[#cfd5dc] rounded-[2px] ${!canManageInventory ? 'lg:col-span-2' : ''}`}>
-          <div className="px-3 py-2 bg-[#f4f6f8] border-b border-[#cfd5dc] flex items-center justify-between gap-2">
-            <span className="text-xs font-bold uppercase tracking-wide text-[#1f2328]">
+        <div className={`bg-white border border-line rounded-md ${!canManageInventory ? 'lg:col-span-2' : ''}`}>
+          <div className="px-3 py-2 bg-surface-sunken border-b border-line flex items-center justify-between gap-2">
+            <span className="text-sm font-semibold text-ink">
               Stock Ledger / Bin Card Movements
             </span>
             <select
               value={ledgerItemFilter}
               onChange={(e) => setLedgerItemFilter(e.target.value)}
-              className="h-6 px-2 text-[11px] border border-[#b9c0c8] rounded-[2px] bg-white font-mono"
+              className="h-6 px-2 text-2xs border border-line rounded-md bg-white font-mono"
             >
               <option value="ALL">All Items</option>
               {Array.from(new Set(stock.map((s) => s.itemCode))).map((c) => (
@@ -1669,9 +1674,9 @@ export function TransfersAndSettingsModule({
             </select>
           </div>
           <div className="max-h-52 overflow-y-auto">
-            <table className="w-full text-left border-collapse text-[11px]">
+            <table className="w-full text-left border-collapse text-2xs">
               <thead>
-                <tr className="bg-[#eef2f6] border-b border-[#cfd5dc]">
+                <tr className="bg-surface-sunken border-b border-line">
                   <th className="px-2 py-1 font-semibold">Doc No.</th>
                   <th className="px-2 py-1 font-semibold">Type</th>
                   <th className="px-2 py-1 font-semibold">Item</th>
@@ -1679,7 +1684,7 @@ export function TransfersAndSettingsModule({
                   <th className="px-2 py-1 font-semibold text-right">Date</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#e5e8ec]">
+              <tbody className="divide-y divide-line-soft">
                 {[
                   ...receivings.flatMap((r) =>
                     r.items.map((it) => ({
@@ -1720,10 +1725,10 @@ export function TransfersAndSettingsModule({
                       <td className="px-2 py-1 font-mono"><TxnLink docNo={m.docNo} /></td>
                       <td className="px-2 py-1">{m.type}</td>
                       <td className="px-2 py-1 font-mono"><ItemLink code={m.itemCode} /></td>
-                      <td className={`px-2 py-1 text-right font-mono font-bold ${m.positive ? 'text-[#137333]' : 'text-[#c5221f]'}`}>
+                      <td className={`px-2 py-1 text-right font-mono font-bold ${m.positive ? 'text-success' : 'text-danger'}`}>
                         {m.qty}
                       </td>
-                      <td className="px-2 py-1 text-right font-mono text-[#5c646d]">{m.at}</td>
+                      <td className="px-2 py-1 text-right font-mono text-ink-muted">{m.at}</td>
                     </tr>
                   ))}
               </tbody>

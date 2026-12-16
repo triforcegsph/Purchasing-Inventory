@@ -350,7 +350,7 @@ export function UserManagerModule({
   return (
     <div className="space-y-3.5">
       {errorMsg && (
-        <div className="bg-[#fce8e6] border border-[#f6aea9] text-[#c5221f] px-3 py-1.5 rounded-[2px] text-xs font-medium flex items-center gap-2">
+        <div className="bg-danger-soft border border-danger-line text-danger px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-2">
           <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
           {errorMsg}
         </div>
@@ -358,11 +358,11 @@ export function UserManagerModule({
       {tempPasswordNotice && (
         <div
           role="alert"
-          className="bg-[#fff8e6] border border-[#e8c873] text-[#7a5200] px-3 py-2 rounded-[2px] text-xs flex flex-wrap items-center gap-2"
+          className="bg-[#fff8e6] border border-[#e8c873] text-[#7a5200] px-3 py-2 rounded-md text-xs flex flex-wrap items-center gap-2"
         >
           <span>
             Temporary password for <strong>{tempPasswordNotice.name}</strong>:{' '}
-            <code className="font-mono font-semibold select-all bg-white border border-[#e8c873] px-1.5 py-0.5 rounded-[2px]">
+            <code className="font-mono font-semibold select-all bg-white border border-[#e8c873] px-1.5 py-0.5 rounded-md">
               {tempPasswordNotice.password}
             </code>{' '}
             Share it securely. It is shown only once.
@@ -370,7 +370,7 @@ export function UserManagerModule({
           <button
             type="button"
             onClick={() => setTempPasswordNotice(null)}
-            className="ml-auto px-2 py-0.5 bg-white border border-[#e8c873] rounded-[2px] font-semibold cursor-pointer"
+            className="ml-auto px-2 py-0.5 bg-white border border-[#e8c873] rounded-md font-semibold cursor-pointer"
           >
             Dismiss
           </button>
@@ -378,14 +378,14 @@ export function UserManagerModule({
       )}
 
       {toast && (
-        <div className="bg-[#e6f4ea] border border-[#a8dab5] text-[#137333] px-3 py-1.5 rounded-[2px] text-xs font-medium flex items-center gap-2">
+        <div className="bg-success-soft border border-success-line text-success px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-2">
           <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
           {toast}
         </div>
       )}
 
       {/* SunSystems User Manager Navigation Tabs */}
-      <div className="bg-white border border-[#cfd5dc] rounded-[2px] p-2 flex flex-wrap items-center justify-between gap-2">
+      <div className="bg-white border border-line rounded-md p-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
           {[
             { key: 'users', label: `Users (${accounts.length})`, icon: Users },
@@ -400,10 +400,10 @@ export function UserManagerModule({
                 key={t.key}
                 type="button"
                 onClick={() => setActiveTab(t.key as typeof activeTab)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-[2px] cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md cursor-pointer ${
                   active
-                    ? 'bg-[#0072ed] text-white'
-                    : 'bg-[#f4f6f8] text-[#1f2328] hover:bg-[#e5e8ec] border border-[#cfd5dc]'
+                    ? 'bg-brand text-white'
+                    : 'bg-surface-sunken text-ink hover:bg-line-soft border border-line'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -420,23 +420,23 @@ export function UserManagerModule({
       {activeTab === 'users' && (
         <>
           {showCreateUser && (
-          <form onSubmit={handleCreateUser} className="bg-white border border-[#cfd5dc] rounded-[2px]">
-            <div className="px-3 py-2 bg-[#f4f6f8] border-b border-[#cfd5dc] flex items-center justify-between gap-2">
-              <span className="text-xs font-bold uppercase tracking-wide text-[#1f2328] flex items-center gap-1.5">
-                <UserPlus className="w-3.5 h-3.5 text-[#0072ed]" />
+          <form onSubmit={handleCreateUser} className="bg-white border border-line rounded-md">
+            <div className="px-3 py-2 bg-surface-sunken border-b border-line flex items-center justify-between gap-2">
+              <span className="text-xs font-bold uppercase tracking-wide text-ink flex items-center gap-1.5">
+                <UserPlus className="w-3.5 h-3.5 text-brand" />
                 Create User &amp; Assign Group / Access
               </span>
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => setShowCreateUser(false)}
-                  className="px-2.5 py-1 bg-white hover:bg-[#eef0f3] border border-[#b9c0c8] text-xs font-semibold rounded-[2px] cursor-pointer"
+                  className="px-2.5 py-1 bg-white hover:bg-line-soft border border-line text-xs font-semibold rounded-md cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-1 px-3 py-1 bg-[#0072ed] hover:bg-[#005ec4] text-white text-xs font-semibold rounded-[2px] cursor-pointer"
+                  className="inline-flex items-center gap-1 px-3 py-1 bg-brand hover:bg-brand-strong text-white text-xs font-semibold rounded-md cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" /> Add User
                 </button>
@@ -446,30 +446,30 @@ export function UserManagerModule({
             <div className="p-3 space-y-2.5 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">
-                    Full Name <span className="text-[#d5002b]">*</span>
+                  <label className="block text-2xs font-semibold text-ink-muted mb-0.5">
+                    Full Name <span className="text-danger">*</span>
                   </label>
                   <input
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="e.g. Engr. Anna Cruz"
-                    className="w-full h-7 px-2 border border-[#b9c0c8] rounded-[2px] bg-white"
+                    className="w-full h-7 px-2 border border-line rounded-md bg-white"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">
-                    Email / Login ID <span className="text-[#d5002b]">*</span>
+                  <label className="block text-2xs font-semibold text-ink-muted mb-0.5">
+                    Email / Login ID <span className="text-danger">*</span>
                   </label>
                   <input
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     placeholder="anna@triforcegs.com.ph"
-                    className="w-full h-7 px-2 border border-[#b9c0c8] rounded-[2px] bg-white"
+                    className="w-full h-7 px-2 border border-line rounded-md bg-white"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">
-                    Password <span className="text-[#d5002b]">*</span>
+                  <label className="block text-2xs font-semibold text-ink-muted mb-0.5">
+                    Password <span className="text-danger">*</span>
                   </label>
                   <input
                     type="password"
@@ -477,24 +477,24 @@ export function UserManagerModule({
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`}
-                    className="w-full h-7 px-2 border border-[#b9c0c8] rounded-[2px] bg-white font-mono"
+                    className="w-full h-7 px-2 border border-line rounded-md bg-white font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">Department</label>
+                  <label className="block text-2xs font-semibold text-ink-muted mb-0.5">Department</label>
                   <input
                     value={department}
                     onChange={(e) => setDepartment(e.target.value)}
                     placeholder="Site Engineering"
-                    className="w-full h-7 px-2 border border-[#b9c0c8] rounded-[2px] bg-white"
+                    className="w-full h-7 px-2 border border-line rounded-md bg-white"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">System Role</label>
+                  <label className="block text-2xs font-semibold text-ink-muted mb-0.5">System Role</label>
                   <select
                     value={role}
                     onChange={(e) => handleRoleSelectForNewUser(e.target.value as UserRole)}
-                    className="w-full h-7 px-2 border border-[#b9c0c8] rounded-[2px] bg-white font-semibold"
+                    className="w-full h-7 px-2 border border-line rounded-md bg-white font-semibold"
                   >
                     {ALL_ROLES.map((r) => (
                       <option key={r} value={r}>
@@ -504,11 +504,11 @@ export function UserManagerModule({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">User Group</label>
+                  <label className="block text-2xs font-semibold text-ink-muted mb-0.5">User Group</label>
                   <select
                     value={groupId}
                     onChange={(e) => handleGroupSelectForNewUser(e.target.value)}
-                    className="w-full h-7 px-2 border border-[#b9c0c8] rounded-[2px] bg-white font-semibold"
+                    className="w-full h-7 px-2 border border-line rounded-md bg-white font-semibold"
                   >
                     {groups.map((g) => (
                       <option key={g.id} value={g.id}>
@@ -519,8 +519,8 @@ export function UserManagerModule({
                 </div>
               </div>
 
-              <div className="bg-[#fafbfd] border border-[#d5dbe2] rounded-[2px] p-2.5">
-                <div className="text-[11px] font-semibold text-[#495057] mb-1.5">
+              <div className="bg-surface-subtle border border-line rounded-md p-2.5">
+                <div className="text-2xs font-semibold text-ink-muted mb-1.5">
                   Module Access (inherited from selected Group, customizable below):
                 </div>
                 <div className="flex flex-wrap gap-1.5">
@@ -529,10 +529,10 @@ export function UserManagerModule({
                     return (
                       <label
                         key={m.key}
-                        className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-[2px] border text-[11px] cursor-pointer ${
+                        className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-md border text-2xs cursor-pointer ${
                           checked
-                            ? 'bg-[#e7f1ff] border-[#b6d4fe] text-[#004a99] font-semibold'
-                            : 'bg-white border-[#cfd5dc] text-[#5c646d]'
+                            ? 'bg-brand-soft border-brand-line text-brand-strong font-semibold'
+                            : 'bg-white border-line text-ink-muted'
                         }`}
                       >
                         <input
@@ -543,7 +543,7 @@ export function UserManagerModule({
                               prev.includes(m.key) ? prev.filter((x) => x !== m.key) : [...prev, m.key]
                             )
                           }
-                          className="accent-[#0072ed]"
+                          className="accent-brand"
                         />
                         <span className="font-mono">{m.code}</span>
                         <span>{m.label}</span>
@@ -556,80 +556,80 @@ export function UserManagerModule({
           </form>
           )}
 
-          <div className="bg-white border border-[#cfd5dc] rounded-[2px]">
-            <div className="px-3 py-2 bg-[#f4f6f8] border-b border-[#cfd5dc] flex items-center justify-between gap-2">
-              <span className="text-xs font-bold uppercase tracking-wide text-[#1f2328]">
+          <div className="bg-white border border-line rounded-md">
+            <div className="px-3 py-2 bg-surface-sunken border-b border-line flex items-center justify-between gap-2">
+              <span className="text-sm font-semibold text-ink">
                 User Directory ({accounts.length} Accounts)
               </span>
               {!showCreateUser && (
                 <button
                   type="button"
                   onClick={() => setShowCreateUser(true)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#0072ed] hover:bg-[#005ec4] text-white text-xs font-semibold rounded-[2px] cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-brand hover:bg-brand-strong text-white text-xs font-semibold rounded-md cursor-pointer"
                 >
                   <UserPlus className="w-3.5 h-3.5" /> + New User
                 </button>
               )}
             </div>
             <div className="overflow-x-auto">
-              <table
+              <table data-sticky-actions
                 className="text-left border-collapse text-xs min-w-full"
                 style={{ tableLayout: 'fixed', width: usrCols.totalWidth(USR_COL_KEYS) }}
               >
                 <colgroup>{usrCols.colEls(USR_COL_KEYS)}</colgroup>
                 <thead>
-                  <tr className="bg-[#eef2f6] border-b border-[#cfd5dc] text-[#2d3339]">
-                    <th className="relative px-3 py-2 font-semibold border-r border-[#d5dbe2]">
+                  <tr className="bg-surface-sunken border-b border-line text-ink">
+                    <th className="relative px-3 py-2 font-semibold border-r border-line">
                       <div className="truncate">User</div>
                       <ColumnResizer onMouseDown={usrCols.startResize('user')} />
                     </th>
-                    <th className="relative px-3 py-2 font-semibold border-r border-[#d5dbe2]">
+                    <th className="relative px-3 py-2 font-semibold border-r border-line">
                       <div className="truncate">Group &amp; Role</div>
                       <ColumnResizer onMouseDown={usrCols.startResize('role')} />
                     </th>
-                    <th className="relative px-3 py-2 font-semibold border-r border-[#d5dbe2]">
+                    <th className="relative px-3 py-2 font-semibold border-r border-line">
                       <div className="truncate">Allowed Modules</div>
                       <ColumnResizer onMouseDown={usrCols.startResize('mods')} />
                     </th>
                     <th className="px-3 py-2 font-semibold text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#d5dbe2]">
+                <tbody className="divide-y divide-line">
                   {accounts.map((acc, idx) => {
                     const effectiveMods = getEffectiveModules(acc);
                     const effGroupId = getEffectiveGroupId(acc);
                     const isProtected = acc.id === 'usr-admin' || acc.id === currentUserId;
                     const isSuspended = acc.status === 'Suspended';
                     return (
-                      <tr key={acc.id} className={isSuspended ? 'bg-[#fdf2f2]' : idx % 2 === 1 ? 'bg-[#fafbfd]' : 'bg-white'}>
-                        <td className="px-2.5 py-2 border-r border-[#e5e8ec] align-top">
-                          <div className="font-semibold text-[#1f2328] flex items-center gap-1.5">
+                      <tr key={acc.id} className={isSuspended ? 'bg-[#fdf2f2]' : idx % 2 === 1 ? 'bg-surface-subtle' : 'bg-white'}>
+                        <td className="px-2.5 py-2 border-r border-line-soft align-top">
+                          <div className="font-semibold text-ink flex items-center gap-1.5">
                             <span>{acc.fullName}</span>
                             {isSuspended && (
-                              <span className="text-[9.5px] px-1.5 py-0.2 bg-[#fce8e6] text-[#c5221f] border border-[#f5c2c0] rounded-[2px] font-bold uppercase">
+                              <span className="text-2xs px-1.5 py-0.2 bg-danger-soft text-danger border border-danger-line rounded-md font-bold uppercase">
                                 Suspended
                               </span>
                             )}
                           </div>
-                          <div className="text-[11px] font-mono text-[#005ec4]">{acc.username}</div>
-                          <div className="text-[10px] text-[#5c646d]">{acc.department}</div>
+                          <div className="text-2xs font-mono text-brand-strong">{acc.username}</div>
+                          <div className="text-2xs text-ink-muted">{acc.department}</div>
                           <div className="mt-1 flex flex-wrap gap-0.5">
                             {(getUserSites(acc) ?? ['All sites']).map((site) => (
                               <span
                                 key={site}
-                                className="px-1 py-0.5 text-[9.5px] font-semibold bg-[#f4f6f8] border border-[#d5dbe2] rounded-[2px] text-[#495057]"
+                                className="px-1 py-0.5 text-2xs font-semibold bg-surface-sunken border border-line rounded-md text-ink-muted"
                               >
                                 {site}
                               </span>
                             ))}
                           </div>
                         </td>
-                        <td className="px-2.5 py-2 border-r border-[#e5e8ec] align-top space-y-1.5">
+                        <td className="px-2.5 py-2 border-r border-line-soft align-top space-y-1.5">
                           <select
                             value={effGroupId}
                             disabled={acc.id === 'usr-admin'}
                             onChange={(e) => assignUserGroup(acc.id, e.target.value)}
-                            className="w-full h-7 px-1.5 text-[11px] border border-[#b9c0c8] rounded-[2px] bg-white font-semibold disabled:bg-[#f1f3f5]"
+                            className="w-full h-7 px-1.5 text-2xs border border-line rounded-md bg-white font-semibold disabled:bg-surface-sunken"
                             title="User Group"
                           >
                             {groups.map((g) => (
@@ -649,7 +649,7 @@ export function UserManagerModule({
                                 `${acc.fullName} role set to ${nextRole}`
                               );
                             }}
-                            className="w-full h-7 px-1.5 text-[11px] border border-[#cfd5dc] rounded-[2px] bg-[#fafbfd] disabled:bg-[#f1f3f5]"
+                            className="w-full h-7 px-1.5 text-2xs border border-line rounded-md bg-surface-subtle disabled:bg-surface-sunken"
                             title="System Role"
                           >
                             {ALL_ROLES.map((r) => (
@@ -659,17 +659,17 @@ export function UserManagerModule({
                             ))}
                           </select>
                         </td>
-                        <td className="px-3 py-2 border-r border-[#e5e8ec] align-top">
+                        <td className="px-3 py-2 border-r border-line-soft align-top">
                           <div className="flex flex-wrap gap-1">
                             {MODULE_OPTIONS.map((m) => {
                               const checked = effectiveMods.includes(m.key);
                               return (
                                 <label
                                   key={m.key}
-                                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[2px] border text-[10px] cursor-pointer ${
+                                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-2xs cursor-pointer ${
                                     checked
-                                      ? 'bg-[#e7f1ff] border-[#b6d4fe] text-[#004a99] font-semibold'
-                                      : 'bg-white border-[#d5dbe2] text-[#6b7280]'
+                                      ? 'bg-brand-soft border-brand-line text-brand-strong font-semibold'
+                                      : 'bg-white border-line text-ink-muted'
                                   }`}
                                   title={m.label}
                                 >
@@ -677,7 +677,7 @@ export function UserManagerModule({
                                     type="checkbox"
                                     checked={checked}
                                     onChange={() => toggleUserModule(acc.id, m.key)}
-                                    className="accent-[#0072ed]"
+                                    className="accent-brand"
                                   />
                                   <span className="font-mono">{m.code}</span>
                                 </label>
@@ -685,11 +685,11 @@ export function UserManagerModule({
                             })}
                           </div>
                         </td>
-                        <td className="px-2.5 py-2 text-right align-top space-y-1 whitespace-nowrap">
+                        <td className="px-2.5 py-2 text-right align-top space-y-1 w-36">
                           <button
                             type="button"
                             onClick={() => assignUserGroup(acc.id, effGroupId)}
-                            className="w-full inline-flex items-center justify-center gap-1 px-2 py-0.5 bg-white hover:bg-[#eef0f3] border border-[#b9c0c8] rounded-[2px] text-[10.5px] font-semibold text-[#1f2328] cursor-pointer"
+                            className="w-full inline-flex items-center justify-center gap-1 px-2 py-0.5 bg-white hover:bg-line-soft border border-line rounded-md text-2xs font-semibold text-ink cursor-pointer"
                             title="Sync permissions with assigned Group"
                           >
                             <RotateCcw className="w-3 h-3" /> Sync Group
@@ -705,7 +705,7 @@ export function UserManagerModule({
                               );
                               setTempPasswordNotice({ name: acc.fullName, password: temp });
                             }}
-                            className="w-full inline-flex items-center justify-center gap-1 px-2 py-0.5 bg-white hover:bg-[#eef0f3] border border-[#b9c0c8] rounded-[2px] text-[10.5px] font-semibold text-[#1f2328] cursor-pointer"
+                            className="w-full inline-flex items-center justify-center gap-1 px-2 py-0.5 bg-white hover:bg-line-soft border border-line rounded-md text-2xs font-semibold text-ink cursor-pointer"
                             title="Generate a new temporary password"
                           >
                             <KeyRound className="w-3 h-3" /> Reset PW
@@ -718,7 +718,7 @@ export function UserManagerModule({
                                 onAddLog('System', acc.username, 'User Deleted', `Removed ${acc.fullName}`);
                                 notify(`Removed ${acc.fullName}.`);
                               }}
-                              className="w-full inline-flex items-center justify-center gap-1 px-2 py-0.5 bg-white hover:bg-[#fce8e6] border border-[#b9c0c8] rounded-[2px] text-[10.5px] font-semibold text-[#c5221f] cursor-pointer"
+                              className="w-full inline-flex items-center justify-center gap-1 px-2 py-0.5 bg-white hover:bg-danger-soft border border-line rounded-md text-2xs font-semibold text-danger cursor-pointer"
                             >
                               <Trash2 className="w-3 h-3" /> Remove
                             </button>
@@ -743,15 +743,15 @@ export function UserManagerModule({
       {/* ========================================================= */}
       {activeTab === 'groups' && (
         <>
-          <form onSubmit={handleCreateGroup} className="bg-white border border-[#cfd5dc] rounded-[2px]">
-            <div className="px-3 py-2 bg-[#f4f6f8] border-b border-[#cfd5dc] flex items-center justify-between gap-2">
-              <span className="text-xs font-bold uppercase tracking-wide text-[#1f2328] flex items-center gap-1.5">
-                <Layers className="w-3.5 h-3.5 text-[#0072ed]" />
+          <form onSubmit={handleCreateGroup} className="bg-white border border-line rounded-md">
+            <div className="px-3 py-2 bg-surface-sunken border-b border-line flex items-center justify-between gap-2">
+              <span className="text-xs font-bold uppercase tracking-wide text-ink flex items-center gap-1.5">
+                <Layers className="w-3.5 h-3.5 text-brand" />
                 Create Security User Group
               </span>
               <button
                 type="submit"
-                className="inline-flex items-center gap-1 px-3 py-1 bg-[#0072ed] hover:bg-[#005ec4] text-white text-xs font-semibold rounded-[2px] cursor-pointer"
+                className="inline-flex items-center gap-1 px-3 py-1 bg-brand hover:bg-brand-strong text-white text-xs font-semibold rounded-md cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" /> Add Group
               </button>
@@ -759,51 +759,51 @@ export function UserManagerModule({
             <div className="p-3 space-y-2.5 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">
-                    Group Code <span className="text-[#d5002b]">*</span>
+                  <label className="block text-2xs font-semibold text-ink-muted mb-0.5">
+                    Group Code <span className="text-danger">*</span>
                   </label>
                   <input
                     value={grpCode}
                     onChange={(e) => setGrpCode(e.target.value)}
                     placeholder="e.g. GRP-AUDIT"
-                    className="w-full h-7 px-2 border border-[#b9c0c8] rounded-[2px] bg-white font-mono uppercase"
+                    className="w-full h-7 px-2 border border-line rounded-md bg-white font-mono uppercase"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">
-                    Group Name <span className="text-[#d5002b]">*</span>
+                  <label className="block text-2xs font-semibold text-ink-muted mb-0.5">
+                    Group Name <span className="text-danger">*</span>
                   </label>
                   <input
                     value={grpName}
                     onChange={(e) => setGrpName(e.target.value)}
                     placeholder="e.g. Project Auditors"
-                    className="w-full h-7 px-2 border border-[#b9c0c8] rounded-[2px] bg-white"
+                    className="w-full h-7 px-2 border border-line rounded-md bg-white"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#495057] mb-0.5">Description</label>
+                  <label className="block text-2xs font-semibold text-ink-muted mb-0.5">Description</label>
                   <input
                     value={grpDesc}
                     onChange={(e) => setGrpDesc(e.target.value)}
                     placeholder="View tracking, logs & summary reports"
-                    className="w-full h-7 px-2 border border-[#b9c0c8] rounded-[2px] bg-white"
+                    className="w-full h-7 px-2 border border-line rounded-md bg-white"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
-                <div className="bg-[#fafbfd] border border-[#d5dbe2] rounded-[2px] p-2.5">
-                  <div className="text-[11px] font-semibold text-[#495057] mb-1.5">Group Modules:</div>
+                <div className="bg-surface-subtle border border-line rounded-md p-2.5">
+                  <div className="text-2xs font-semibold text-ink-muted mb-1.5">Group Modules:</div>
                   <div className="flex flex-wrap gap-1.5">
                     {MODULE_OPTIONS.map((m) => {
                       const checked = grpMods.includes(m.key);
                       return (
                         <label
                           key={m.key}
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[2px] border text-[11px] cursor-pointer ${
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-2xs cursor-pointer ${
                             checked
-                              ? 'bg-[#e7f1ff] border-[#b6d4fe] text-[#004a99] font-semibold'
-                              : 'bg-white border-[#cfd5dc] text-[#5c646d]'
+                              ? 'bg-brand-soft border-brand-line text-brand-strong font-semibold'
+                              : 'bg-white border-line text-ink-muted'
                           }`}
                         >
                           <input
@@ -814,7 +814,7 @@ export function UserManagerModule({
                                 prev.includes(m.key) ? prev.filter((x) => x !== m.key) : [...prev, m.key]
                               )
                             }
-                            className="accent-[#0072ed]"
+                            className="accent-brand"
                           />
                           <span className="font-mono">{m.code}</span>
                         </label>
@@ -822,8 +822,8 @@ export function UserManagerModule({
                     })}
                   </div>
                 </div>
-                <div className="bg-[#fafbfd] border border-[#d5dbe2] rounded-[2px] p-2.5">
-                  <div className="text-[11px] font-semibold text-[#495057] mb-1.5">Action Permissions:</div>
+                <div className="bg-surface-subtle border border-line rounded-md p-2.5">
+                  <div className="text-2xs font-semibold text-ink-muted mb-1.5">Action Permissions:</div>
                   <div className="flex flex-wrap gap-2">
                     {(
                       [
@@ -834,12 +834,12 @@ export function UserManagerModule({
                         ['canExportReports', 'Export Reports'],
                       ] as const
                     ).map(([key, label]) => (
-                      <label key={key} className="inline-flex items-center gap-1.5 text-[11px] cursor-pointer">
+                      <label key={key} className="inline-flex items-center gap-1.5 text-2xs cursor-pointer">
                         <input
                           type="checkbox"
                           checked={grpPerms[key]}
                           onChange={() => setGrpPerms((p) => ({ ...p, [key]: !p[key] }))}
-                          className="accent-[#0072ed]"
+                          className="accent-brand"
                         />
                         <span>{label}</span>
                       </label>
@@ -850,11 +850,11 @@ export function UserManagerModule({
             </div>
           </form>
 
-          <div className="bg-white border border-[#cfd5dc] rounded-[2px]">
-            <div className="px-3 py-2 bg-[#f4f6f8] border-b border-[#cfd5dc] text-xs font-bold uppercase tracking-wide text-[#1f2328]">
+          <div className="bg-white border border-line rounded-md">
+            <div className="px-3 py-2 bg-surface-sunken border-b border-line text-sm font-semibold text-ink">
               Configured Security Groups ({groups.length})
             </div>
-            <div className="divide-y divide-[#d5dbe2]">
+            <div className="divide-y divide-line">
               {groups.map((grp) => {
                 const memberCount = accounts.filter((a) => getEffectiveGroupId(a) === grp.id).length;
                 const isDefaultGroup = DEFAULT_USER_GROUPS.some((d) => d.id === grp.id);
@@ -862,18 +862,18 @@ export function UserManagerModule({
                   <div key={grp.id} className="p-3 space-y-2 text-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <span className="font-mono font-bold text-[#005ec4] mr-2">{grp.code}</span>
-                        <span className="font-bold text-[#1f2328]">{grp.name}</span>
-                        <span className="ml-2 text-[11px] bg-[#eef2f6] px-1.5 py-0.5 rounded-[2px] text-[#495057]">
+                        <span className="font-mono font-bold text-brand-strong mr-2">{grp.code}</span>
+                        <span className="font-bold text-ink">{grp.name}</span>
+                        <span className="ml-2 text-2xs bg-surface-sunken px-1.5 py-0.5 rounded-md text-ink-muted">
                           {memberCount} member(s)
                         </span>
-                        <p className="text-[11px] text-[#5c646d] mt-0.5">{grp.description}</p>
+                        <p className="text-2xs text-ink-muted mt-0.5">{grp.description}</p>
                       </div>
                       <div className="flex items-center gap-1.5">
                         <button
                           type="button"
                           onClick={() => applyGroupToMembers(grp)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#e7f1ff] hover:bg-[#d0e6ff] text-[#004a99] border border-[#b3d1ff] rounded-[2px] text-[11px] font-semibold cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 bg-brand-soft hover:bg-[#d0e6ff] text-brand-strong border border-brand-line rounded-md text-2xs font-semibold cursor-pointer"
                         >
                           <RotateCcw className="w-3 h-3" /> Apply to Members
                         </button>
@@ -884,7 +884,7 @@ export function UserManagerModule({
                               setGroups((prev) => prev.filter((g) => g.id !== grp.id));
                               notify(`Deleted group ${grp.code}.`);
                             }}
-                            className="inline-flex items-center gap-1 px-2 py-1 bg-white hover:bg-[#fce8e6] text-[#c5221f] border border-[#b9c0c8] rounded-[2px] text-[11px] font-semibold cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2 py-1 bg-white hover:bg-danger-soft text-danger border border-line rounded-md text-2xs font-semibold cursor-pointer"
                           >
                             <Trash2 className="w-3 h-3" /> Delete
                           </button>
@@ -893,23 +893,23 @@ export function UserManagerModule({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[10.5px] font-semibold text-[#495057] mr-1">Modules:</span>
+                      <span className="text-2xs font-semibold text-ink-muted mr-1">Modules:</span>
                       {MODULE_OPTIONS.map((m) => {
                         const checked = grp.allowedModules.includes(m.key);
                         return (
                           <label
                             key={m.key}
-                            className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[2px] border text-[10.5px] cursor-pointer ${
+                            className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-2xs cursor-pointer ${
                               checked
-                                ? 'bg-[#e7f1ff] border-[#b6d4fe] text-[#004a99] font-semibold'
-                                : 'bg-white border-[#d5dbe2] text-[#6b7280]'
+                                ? 'bg-brand-soft border-brand-line text-brand-strong font-semibold'
+                                : 'bg-white border-line text-ink-muted'
                             }`}
                           >
                             <input
                               type="checkbox"
                               checked={checked}
                               onChange={() => toggleGroupModule(grp.id, m.key)}
-                              className="accent-[#0072ed]"
+                              className="accent-brand"
                             />
                             <span className="font-mono">{m.code}</span>
                           </label>
@@ -918,7 +918,7 @@ export function UserManagerModule({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-3 pt-1">
-                      <span className="text-[10.5px] font-semibold text-[#495057]">Permissions:</span>
+                      <span className="text-2xs font-semibold text-ink-muted">Permissions:</span>
                       {(
                         [
                           ['canCreate', 'Create'],
@@ -928,12 +928,12 @@ export function UserManagerModule({
                           ['canExportReports', 'Export Reports'],
                         ] as const
                       ).map(([k, label]) => (
-                        <label key={k} className="inline-flex items-center gap-1 text-[11px] cursor-pointer">
+                        <label key={k} className="inline-flex items-center gap-1 text-2xs cursor-pointer">
                           <input
                             type="checkbox"
                             checked={grp.permissions[k]}
                             onChange={() => toggleGroupPermission(grp.id, k)}
-                            className="accent-[#0072ed]"
+                            className="accent-brand"
                           />
                           <span>{label}</span>
                         </label>
@@ -951,41 +951,41 @@ export function UserManagerModule({
       {/* TAB 3: SECURITY ACCESS MATRIX                             */}
       {/* ========================================================= */}
       {activeTab === 'matrix' && (
-        <div className="bg-white border border-[#cfd5dc] rounded-[2px]">
-          <div className="px-3 py-2 bg-[#f4f6f8] border-b border-[#cfd5dc] text-xs font-bold uppercase tracking-wide text-[#1f2328]">
+        <div className="bg-white border border-line rounded-md">
+          <div className="px-3 py-2 bg-surface-sunken border-b border-line text-sm font-semibold text-ink">
             Effective User Security Matrix (User &times; Module)
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-[#eef2f6] border-b border-[#cfd5dc] text-[#2d3339]">
-                  <th className="px-3 py-2 font-semibold border-r border-[#d5dbe2]">User</th>
-                  <th className="px-3 py-2 font-semibold border-r border-[#d5dbe2]">Group</th>
+                <tr className="bg-surface-sunken border-b border-line text-ink">
+                  <th className="px-3 py-2 font-semibold border-r border-line">User</th>
+                  <th className="px-3 py-2 font-semibold border-r border-line">Group</th>
                   {MODULE_OPTIONS.map((m) => (
-                    <th key={m.key} className="px-2 py-1.5 font-mono text-[10.5px] text-center border-r border-[#d5dbe2]">
+                    <th key={m.key} className="px-2 py-1.5 font-mono text-2xs text-center border-r border-line">
                       {m.code}
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#d5dbe2]">
+              <tbody className="divide-y divide-line">
                 {accounts.map((acc, idx) => {
                   const effMods = getEffectiveModules(acc);
                   const grp = groups.find((g) => g.id === getEffectiveGroupId(acc));
                   return (
-                    <tr key={acc.id} className={idx % 2 === 1 ? 'bg-[#fafbfd]' : 'bg-white'}>
-                      <td className="px-2.5 py-1.5 border-r border-[#e5e8ec] font-semibold">
+                    <tr key={acc.id} className={idx % 2 === 1 ? 'bg-surface-subtle' : 'bg-white'}>
+                      <td className="px-2.5 py-1.5 border-r border-line-soft font-semibold">
                         {acc.fullName}
                       </td>
-                      <td className="px-3 py-2 border-r border-[#e5e8ec] font-mono text-[11px] text-[#005ec4]">
+                      <td className="px-3 py-2 border-r border-line-soft font-mono text-2xs text-brand-strong">
                         {grp?.code || '—'}
                       </td>
                       {MODULE_OPTIONS.map((m) => (
-                        <td key={m.key} className="px-2 py-1.5 text-center border-r border-[#e5e8ec]">
+                        <td key={m.key} className="px-2 py-1.5 text-center border-r border-line-soft">
                           {effMods.includes(m.key) ? (
-                            <span className="text-[#137333] font-bold">&#10003;</span>
+                            <span className="text-success font-bold">&#10003;</span>
                           ) : (
-                            <span className="text-[#cbd5e1]">—</span>
+                            <span className="text-line">—</span>
                           )}
                         </td>
                       ))}

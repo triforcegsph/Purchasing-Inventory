@@ -118,18 +118,18 @@ export function LoginPage({ accounts = SYSTEM_ACCOUNTS, onLogin }: LoginPageProp
   };
 
   return (
-    <div className="min-h-screen bg-[#f5f7fb] flex flex-col justify-between text-[#1e293b]">
+    <div className="min-h-screen bg-[#f5f7fb] flex flex-col justify-between text-ink">
       {/* Clean White Top Navbar + Indigo Accent */}
-      <header className="bg-white text-[#1e293b] h-13 px-5 flex items-center justify-between border-b-2 border-[#2c3e96] shadow-xs">
+      <header className="bg-white text-ink h-13 px-5 flex items-center justify-between border-b-2 border-brand shadow-xs">
         <div className="flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded-md bg-[#2c3e96] text-white flex items-center justify-center">
+          <div className="w-7 h-7 rounded-md bg-brand text-white flex items-center justify-center">
             <Building2 className="w-4 h-4" />
           </div>
-          <span className="text-xs font-bold uppercase tracking-wider text-[#1e293b]">
+          <span className="text-xs font-bold uppercase tracking-wider text-ink">
             Purchasing &amp; Inventory System
           </span>
         </div>
-        <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#eff6ff] text-[#2c3e96] border border-[#bfdbfe]">
+        <span className="text-2xs font-semibold px-2.5 py-1 rounded-full bg-[#eff6ff] text-brand border border-[#bfdbfe]">
           Enterprise Access Portal
         </span>
       </header>
@@ -138,19 +138,19 @@ export function LoginPage({ accounts = SYSTEM_ACCOUNTS, onLogin }: LoginPageProp
       <main className="flex-1 flex items-center justify-center p-4">
         <div className="w-full max-w-md bg-white border border-[#dce2ec] rounded-xl shadow-lg p-6 space-y-5">
           <div>
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[#005ec4] mb-1">
+            <div className="text-2xs font-bold uppercase tracking-wider text-brand-strong mb-1">
               Purchasing &amp; Inventory System
             </div>
-            <h1 className="text-lg font-bold text-[#1f2328]">
+            <h1 className="text-lg font-bold text-ink">
               System Sign In
             </h1>
-            <p className="text-xs text-[#5c646d] mt-1">
+            <p className="text-xs text-ink-muted mt-1">
               Sign in with your assigned account to access Purchasing, Warehouse, and End-to-End Tracking.
             </p>
           </div>
 
           {error && (
-            <div className="bg-[#fce8e6] border border-[#f6aea9] text-[#c5221f] px-3 py-2 rounded-[2px] text-xs font-medium flex items-start gap-2">
+            <div className="bg-danger-soft border border-danger-line text-danger px-3 py-2 rounded-md text-xs font-medium flex items-start gap-2">
               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>
@@ -158,57 +158,57 @@ export function LoginPage({ accounts = SYSTEM_ACCOUNTS, onLogin }: LoginPageProp
 
           <form onSubmit={handleSubmit} className="space-y-3.5">
             <div>
-              <label className="block text-[11px] font-semibold text-[#495057] mb-1">
+              <label className="block text-2xs font-semibold text-ink-muted mb-1">
                 Account Email
               </label>
               <div className="relative">
-                <User className="w-3.5 h-3.5 text-[#6b7280] absolute left-2.5 top-1/2 -translate-y-1/2" />
+                <User className="w-3.5 h-3.5 text-ink-muted absolute left-2.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   placeholder="Enter your email address"
                   autoComplete="username"
-                  className="w-full h-8 pl-8 pr-2.5 text-xs border border-[#b9c0c8] rounded-[2px] bg-white focus:outline-none focus:border-[#0072ed]"
+                  className="w-full h-8 pl-8 pr-2.5 text-xs border border-line rounded-md bg-white focus:outline-none focus:border-brand"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-[#495057] mb-1">
+              <label className="block text-2xs font-semibold text-ink-muted mb-1">
                 Password
               </label>
               <div className="relative">
-                <Lock className="w-3.5 h-3.5 text-[#6b7280] absolute left-2.5 top-1/2 -translate-y-1/2" />
+                <Lock className="w-3.5 h-3.5 text-ink-muted absolute left-2.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter your password"
                   autoComplete="current-password"
-                  className="w-full h-8 pl-8 pr-2.5 text-xs border border-[#b9c0c8] rounded-[2px] bg-white focus:outline-none focus:border-[#0072ed]"
+                  className="w-full h-8 pl-8 pr-2.5 text-xs border border-line rounded-md bg-white focus:outline-none focus:border-brand"
                 />
               </div>
             </div>
 
             <button
               type="submit"
-              className="w-full h-8 bg-[#0072ed] hover:bg-[#005ec4] text-white text-xs font-semibold rounded-[2px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              className="w-full h-8 bg-brand hover:bg-brand-strong text-white text-xs font-semibold rounded-md inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <LogIn className="w-3.5 h-3.5" />
               Sign In
             </button>
           </form>
 
-          <div className="pt-3 border-t border-[#e5e8ec] text-[11px] text-[#5c646d] flex items-center gap-1.5">
-            <ShieldCheck className="w-3.5 h-3.5 text-[#137333] shrink-0" />
+          <div className="pt-3 border-t border-line-soft text-2xs text-ink-muted flex items-center gap-1.5">
+            <ShieldCheck className="w-3.5 h-3.5 text-success shrink-0" />
             <span>Role-based segregation of duties enforced.</span>
           </div>
         </div>
       </main>
 
       {/* Footer */}
-      <footer className="bg-[#dfe3e8] border-t border-[#cfd5dc] px-4 py-1.5 text-[11px] text-slate-600 flex items-center justify-between">
+      <footer className="bg-[#dfe3e8] border-t border-line px-4 py-1.5 text-2xs text-slate-600 flex items-center justify-between">
         <span>Purchasing &amp; Inventory System</span>
         <span className="font-mono">RBAC Enabled</span>
       </footer>
