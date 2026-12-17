@@ -173,6 +173,7 @@ export const INITIAL_PQTOS: PqtoRecord[] = [
     projectTitle: 'Chilled Water & Fire Protection Piping — Tower B',
     status: 'Linked to PR',
     createdAt: '2026-11-15 09:30',
+    createdBy: 'Engr. John Doe',
     items: [
       {
         boqItemId: 'boq-2',
@@ -646,6 +647,7 @@ export const CIVIL_PQTOS: PqtoRecord[] = [
     projectTitle: 'Site Infrastructure, Drainage & Retaining Wall',
     status: 'Posted',
     createdAt: '2026-11-16 08:45',
+    createdBy: 'System Admin',
     items: [
       {
         boqItemId: 'civ-boq-2',

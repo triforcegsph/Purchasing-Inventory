@@ -590,6 +590,7 @@ export function App() {
         projectTitle: name,
         jobNo,
         createdAt: new Date().toISOString().slice(0, 10),
+        createdBy: currentFullName,
         status: 'Draft',
         items: initialBoq
           .filter(isTransactionalBoqItem)
@@ -696,6 +697,14 @@ export function App() {
   const visibleWithdrawals = isRequestor
     ? withdrawals.filter((w) => w.requestedBy.trim().toLowerCase() === normalizedUser)
     : withdrawals;
+  const visiblePqtos = isRequestor
+    ? pqtos.filter((pq) => {
+        if (pq.createdBy) {
+          return pq.createdBy.trim().toLowerCase() === normalizedUser;
+        }
+        return visiblePrs.some((pr) => pr.pqtoNo === pq.pqtoNo);
+      })
+    : pqtos;
   const pendingPrCount = prs.filter(
     (p) => p.applicant.trim().toLowerCase() === normalizedUser && p.status === 'Pending Approval'
   ).length;
@@ -800,6 +809,7 @@ export function App() {
       projectTitle: 'Posted from BOQ Workspace',
       status: 'Posted',
       createdAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
+      createdBy: currentFullName,
       items: transactionalItems.map((it) => ({
         boqItemId: it.id,
         itemCode: it.itemCode,
@@ -1833,7 +1843,7 @@ export function App() {
                   onAddLog={addLog}
                   activeRole={activeRole}
                   itemMaster={itemMaster}
-                  pqtos={pqtos}
+                  pqtos={visiblePqtos}
                   prs={visiblePrs}
                   boqDocs={boqDocs}
                   activeBoqId={activeBoqDoc.id}
@@ -1846,7 +1856,7 @@ export function App() {
 
               {activeModule === 'pqto' && (
                 <PqtoModule
-                  pqtos={pqtos}
+                  pqtos={visiblePqtos}
                   setPqtos={setPqtos}
                   prs={visiblePrs}
                   setPrs={setPrs}
@@ -1912,7 +1922,7 @@ export function App() {
 
               {activeModule === 'pr' && (
                 <PrModule
-                  pqtos={pqtos}
+                  pqtos={visiblePqtos}
                   prs={visiblePrs}
                   existingDocNos={prs.map((p) => p.prNo)}
                   setPrs={setPrs}
@@ -2121,7 +2131,7 @@ export function App() {
                   accounts={accounts}
                   groups={groups}
                   boqItems={boqItems}
-                  pqtos={pqtos}
+                  pqtos={visiblePqtos}
                   prs={visiblePrs}
                   pos={visiblePos}
                   receivings={receivings}
@@ -2323,7 +2333,7 @@ export function App() {
             existingRefDocNos={prs.map((p) => p.refDocNo.trim().toLowerCase()).filter(Boolean)}
             existingDocNos={[...prs.map((p) => p.prNo), ...withdrawals.map((w) => w.wdNo), ...transfers.map((t) => t.transferNo)]}
             businessUnit={businessUnit}
-            pqtos={pqtos}
+            pqtos={visiblePqtos}
             stock={stock}
             config={config}
             onSubmitPr={(newPr) => {

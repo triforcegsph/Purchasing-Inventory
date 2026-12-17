@@ -125,6 +125,7 @@ export interface PqtoRecord {
   projectTitle: string;
   status: 'Draft' | 'Posted' | 'Linked to PR';
   createdAt: string;
+  createdBy?: string;
   items: {
     boqItemId: string;
     itemCode: string;
