@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
   Bell,
@@ -82,31 +82,33 @@ import {
   INITIAL_WAREHOUSES,
   INITIAL_WITHDRAWALS,
 } from './data/seedData';
-import { BoqModule } from './components/BoqModule';
-import { PqtoModule } from './components/PqtoModule';
-import { PrModule } from './components/PrModule';
-import { PoModule } from './components/PoModule';
-import { ReceivingModule } from './components/ReceivingModule';
-import { WithdrawalModule } from './components/WithdrawalModule';
-import { TransfersAndSettingsModule } from './components/TransfersAndSettingsModule';
-import { LogsModule } from './components/LogsModule';
-import { NewRequestModal } from './components/NewRequestModal';
-import { MyRequestsModal } from './components/MyRequestsModal';
+const BoqModule = lazy(() => import('./components/BoqModule').then((m) => ({ default: m.BoqModule })));
+const PqtoModule = lazy(() => import('./components/PqtoModule').then((m) => ({ default: m.PqtoModule })));
+const PrModule = lazy(() => import('./components/PrModule').then((m) => ({ default: m.PrModule })));
+const PoModule = lazy(() => import('./components/PoModule').then((m) => ({ default: m.PoModule })));
+const ReceivingModule = lazy(() => import('./components/ReceivingModule').then((m) => ({ default: m.ReceivingModule })));
+const WithdrawalModule = lazy(() => import('./components/WithdrawalModule').then((m) => ({ default: m.WithdrawalModule })));
+const TransfersAndSettingsModule = lazy(() =>
+  import('./components/TransfersAndSettingsModule').then((m) => ({ default: m.TransfersAndSettingsModule }))
+);
+const LogsModule = lazy(() => import('./components/LogsModule').then((m) => ({ default: m.LogsModule })));
+const NewRequestModal = lazy(() => import('./components/NewRequestModal').then((m) => ({ default: m.NewRequestModal })));
+const MyRequestsModal = lazy(() => import('./components/MyRequestsModal').then((m) => ({ default: m.MyRequestsModal })));
 import { LoginPage, SYSTEM_ACCOUNTS } from './components/LoginPage';
-import { TrackingModule } from './components/TrackingModule';
+const TrackingModule = lazy(() => import('./components/TrackingModule').then((m) => ({ default: m.TrackingModule })));
 import { fetchServerState, resetServerState, saveServerStateKey } from './utils/apiSync';
 import { DEFAULT_USER_GROUPS, UserManagerModule } from './components/UserManagerModule';
 import { DEFAULT_PROCESS_PHASES, ProcessDesignerModule } from './components/ProcessDesignerModule';
-import { QuickTrackProvider } from './components/QuickTrackContext';
-import { VendorsRfqModule } from './components/VendorsRfqModule';
-import { InvoicesModule } from './components/InvoicesModule';
-import { DashboardModule } from './components/DashboardModule';
-import { CommandPalette } from './components/CommandPalette';
+import { QuickTrackProvider, useQuickTrack } from './components/QuickTrackContext';
+const VendorsRfqModule = lazy(() => import('./components/VendorsRfqModule').then((m) => ({ default: m.VendorsRfqModule })));
+const InvoicesModule = lazy(() => import('./components/InvoicesModule').then((m) => ({ default: m.InvoicesModule })));
+const DashboardModule = lazy(() => import('./components/DashboardModule').then((m) => ({ default: m.DashboardModule })));
+const CommandPalette = lazy(() => import('./components/CommandPalette').then((m) => ({ default: m.CommandPalette })));
 import { computeBoqSections, isTransactionalBoqItem } from './utils/boq';
-import { ItemMasterModule } from './components/ItemMasterModule';
+const ItemMasterModule = lazy(() => import('./components/ItemMasterModule').then((m) => ({ default: m.ItemMasterModule })));
 import { buildInitialItemMaster } from './utils/itemMaster';
 import { canAccessSite, getUserSites } from './utils/sites';
-import { MasterDataModule } from './components/MasterDataModule';
+const MasterDataModule = lazy(() => import('./components/MasterDataModule').then((m) => ({ default: m.MasterDataModule })));
 import { sendSmtpEmail } from './utils/smtpClient';
 import { nextDocNo } from './utils/docNumbers';
 import { BrandLogo } from './components/SharedUI';
@@ -304,6 +306,7 @@ export function App() {
     title: 'Master Project BOQ',
     status: 'Draft',
     createdAt: '2026-11-16 08:00',
+    createdBy: 'Engr. John Doe',
     items: INITIAL_BOQ_ITEMS,
   };
   const [boqDocs, setBoqDocs] = useCachedState<BoqDocument[]>('boqDocs', [INITIAL_BOQ_DOC]);
@@ -705,6 +708,13 @@ export function App() {
         return visiblePrs.some((pr) => pr.pqtoNo === pq.pqtoNo);
       })
     : pqtos;
+  const visibleBoqDocs = isRequestor
+    ? boqDocs.filter((d) =>
+        d.createdBy ? d.createdBy.trim().toLowerCase() === normalizedUser : false
+      )
+    : boqDocs;
+  const activeVisibleBoqDoc =
+    visibleBoqDocs.find((d) => d.id === activeBoqId) || visibleBoqDocs[0] || null;
   const pendingPrCount = prs.filter(
     (p) => p.applicant.trim().toLowerCase() === normalizedUser && p.status === 'Pending Approval'
   ).length;
@@ -774,7 +784,11 @@ export function App() {
   };
 
   const startNewRequestFromBoq = () => {
-    if (activeBoqDoc.items.length > 0 || activeBoqDoc.status === 'Posted') {
+    if (
+      !activeVisibleBoqDoc ||
+      activeVisibleBoqDoc.items.length > 0 ||
+      activeVisibleBoqDoc.status === 'Posted'
+    ) {
       const nextNum = boqDocs.length + 1;
       const newDoc: BoqDocument = {
         id: `boq-doc-${Date.now()}`,
@@ -782,6 +796,7 @@ export function App() {
         title: `New Request (${currentFullName})`,
         status: 'Draft',
         createdAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
+        createdBy: currentFullName,
         items: [],
       };
       setBoqDocs((prev) => [newDoc, ...prev]);
@@ -792,19 +807,21 @@ export function App() {
   };
 
   const handleSaveBoqDraft = () => {
-    setBoqStatus('Draft');
-    addLog('BOQ', 'BOQ-2026-001', 'Saved as Draft', `${boqItems.length} rows saved in BOQ draft.`);
+    const target = activeVisibleBoqDoc || activeBoqDoc;
+    setBoqDocs((prev) => prev.map((d) => (d.id === target.id ? { ...d, status: 'Draft' } : d)));
+    addLog('BOQ', target.boqNo, 'Saved as Draft', `${target.items.length} rows saved in BOQ draft.`);
   };
 
   const handlePostBoqToPqto = () => {
-    setBoqStatus('Posted');
-    const transactionalItems = boqItems.filter(isTransactionalBoqItem);
-    const sectionOf = computeBoqSections(boqItems);
+    const target = activeVisibleBoqDoc || activeBoqDoc;
+    setBoqDocs((prev) => prev.map((d) => (d.id === target.id ? { ...d, status: 'Posted' } : d)));
+    const transactionalItems = target.items.filter(isTransactionalBoqItem);
+    const sectionOf = computeBoqSections(target.items);
     const newPqtoNo = `PQTO-2026-00${pqtos.length + 1}`;
     const newPqto: PqtoRecord = {
       id: `pqto-${Date.now()}`,
       pqtoNo: newPqtoNo,
-      boqNo: activeBoqDoc.boqNo,
+      boqNo: target.boqNo,
       jobNo: 'JOB-2026-884',
       projectTitle: 'Posted from BOQ Workspace',
       status: 'Posted',
@@ -1301,60 +1318,19 @@ export function App() {
                       </button>
                     </div>
                   </div>
-                  <div className="max-h-64 overflow-y-auto divide-y divide-line/60">
-                    {visibleNotifications.length === 0 ? (
-                      <div className="p-4 text-xs text-center text-ink-muted">
-                        No notifications for your account.
-                      </div>
-                    ) : (
-                      visibleNotifications.map((n) => {
-                        const text = `${n.title} ${n.message}`;
-                        let target: ModuleKey | null = null;
-                        if (/\bPR-[A-Z0-9-]+\b/i.test(text) || /requisition/i.test(text)) target = 'pr';
-                        else if (/\bPO-[A-Z0-9-]+\b/i.test(text) || /purchase order/i.test(text)) target = 'po';
-                        else if (/\b(?:GRN|RCV)-[A-Z0-9-]+\b/i.test(text) || /receiving|delivery/i.test(text)) target = 'receiving';
-                        else if (/\bWD-[A-Z0-9-]+\b/i.test(text) || /withdrawal/i.test(text)) target = 'withdrawal';
-                        else if (/\bPQTO-[A-Z0-9-]+\b/i.test(text)) target = 'pqto';
-                        else if (/\bBOQ-[A-Z0-9-]+\b/i.test(text)) target = 'boq';
-                        else if (/stock|inventory|reorder/i.test(text)) target = 'items';
-                        const resolvedTarget =
-                          target && allowedModules.includes(target)
-                            ? target
-                            : allowedModules.includes('tracking')
-                              ? 'tracking'
-                              : allowedModules.includes('dashboard')
-                                ? 'dashboard'
-                                : null;
-                        return (
-                          <button
-                            key={n.id}
-                            type="button"
-                            onClick={() => {
-                              setNotifications((prev) =>
-                                prev.map((item) => (item.id === n.id ? { ...item, read: true } : item)),
-                              );
-                              setShowNotifs(false);
-                              if (resolvedTarget) {
-                                setActiveModule(resolvedTarget);
-                              }
-                            }}
-                            className={`w-full text-left p-3 text-xs hover:bg-surface-sunken transition-colors cursor-pointer ${
-                              !n.read ? 'bg-brand-soft/35' : ''
-                            }`}
-                          >
-                            <div className="flex justify-between items-center gap-2 mb-0.5">
-                              <span className="font-semibold text-ink inline-flex items-center gap-1.5">
-                                {!n.read && <span className="w-1.5 h-1.5 rounded-full bg-brand shrink-0" />}
-                                {n.title}
-                              </span>
-                              <span className="text-2xs text-ink-muted shrink-0">{n.timestamp}</span>
-                            </div>
-                            <p className="text-ink-muted">{n.message}</p>
-                          </button>
-                        );
-                      })
-                    )}
-                  </div>
+                  <NotificationList
+                    items={visibleNotifications}
+                    allowedModules={allowedModules}
+                    onSelect={(notifId, resolvedTarget) => {
+                      setNotifications((prev) =>
+                        prev.map((item) => (item.id === notifId ? { ...item, read: true } : item)),
+                      );
+                      setShowNotifs(false);
+                      if (resolvedTarget) {
+                        setActiveModule(resolvedTarget);
+                      }
+                    }}
+                  />
                 </div>
               )}
             </div>
@@ -1762,6 +1738,7 @@ export function App() {
 
             {/* Active Form Canvas */}
             <main className="flex-1 px-3 sm:px-6 lg:px-8 pt-5 sm:pt-6 pb-24 md:pb-8 overflow-x-hidden">
+              <Suspense fallback={<div className="p-8 text-center text-xs text-ink-muted">Loading module...</div>}>
               {activeModule === 'dashboard' && (
                 <DashboardModule
                   activeRole={activeRole}
@@ -1835,9 +1812,33 @@ export function App() {
 
               {activeModule === 'boq' && (
                 <BoqModule
-                  items={boqItems}
-                  setItems={setBoqItems}
-                  boqStatus={boqStatus}
+                  items={activeVisibleBoqDoc ? activeVisibleBoqDoc.items : []}
+                  setItems={(updater) => {
+                    if (!activeVisibleBoqDoc) {
+                      const nextNum = boqDocs.length + 1;
+                      const seedItems = typeof updater === 'function' ? updater([]) : updater;
+                      const newDoc: BoqDocument = {
+                        id: `boq-doc-${Date.now()}`,
+                        boqNo: `BOQ-2026-${String(nextNum).padStart(3, '0')}`,
+                        title: `New Request (${currentFullName})`,
+                        status: 'Draft',
+                        createdAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
+                        createdBy: currentFullName,
+                        items: seedItems,
+                      };
+                      setBoqDocs((prev) => [newDoc, ...prev]);
+                      setActiveBoqId(newDoc.id);
+                      return;
+                    }
+                    setBoqDocs((prev) =>
+                      prev.map((d) => {
+                        if (d.id !== activeVisibleBoqDoc.id) return d;
+                        const nextItems = typeof updater === 'function' ? updater(d.items) : updater;
+                        return { ...d, items: nextItems };
+                      })
+                    );
+                  }}
+                  boqStatus={activeVisibleBoqDoc ? activeVisibleBoqDoc.status : 'Draft'}
                   onSaveDraft={handleSaveBoqDraft}
                   onPostToPqto={handlePostBoqToPqto}
                   onAddLog={addLog}
@@ -1845,9 +1846,9 @@ export function App() {
                   itemMaster={itemMaster}
                   pqtos={visiblePqtos}
                   prs={visiblePrs}
-                  boqDocs={boqDocs}
-                  activeBoqId={activeBoqDoc.id}
-                  activeBoqNo={activeBoqDoc.boqNo}
+                  boqDocs={visibleBoqDocs}
+                  activeBoqId={activeVisibleBoqDoc?.id || ''}
+                  activeBoqNo={activeVisibleBoqDoc?.boqNo || 'No BOQ yet'}
                   onSelectBoqDoc={setActiveBoqId}
                   startedFromNewRequest={boqRequestPrompt}
                   onDismissNewRequestPrompt={() => setBoqRequestPrompt(false)}
@@ -1863,6 +1864,7 @@ export function App() {
                   itemMaster={itemMaster}
                   blockExceedPqto={config.blockExceedPqto}
                   onAddLog={addLog}
+                  onNavigateToBoq={allowedModules.includes('boq') ? () => setActiveModule('boq') : undefined}
                   onNavigateToPr={(pqtoNo) => {
                     if (!allowedModules.includes('pr')) return;
                     setSelectedPqtoForPr(pqtoNo);
@@ -2183,6 +2185,7 @@ export function App() {
                   onAddLog={addLog}
                 />
               )}
+              </Suspense>
             </main>
 
             {/* Footer Status Bar (Desktop/Tablet) */}
@@ -2316,7 +2319,8 @@ export function App() {
         )}
 
         {showNewRequestModal && (
-          <NewRequestModal
+          <Suspense fallback={null}>
+            <NewRequestModal
             key={currentUser?.id || activeRole}
             activeRole={activeRole}
             initialType="ISS"
@@ -2370,10 +2374,12 @@ export function App() {
             }}
             onClose={() => setShowNewRequestModal(false)}
           />
+          </Suspense>
         )}
 
         {showMyRequestsModal && (
-          <MyRequestsModal
+          <Suspense fallback={null}>
+            <MyRequestsModal
             activeRole={activeRole}
             prs={visiblePrs}
             pos={visiblePos}
@@ -2386,6 +2392,7 @@ export function App() {
             onOpenNewRequest={() => setShowNewRequestChooser(true)}
             onClose={() => setShowMyRequestsModal(false)}
           />
+          </Suspense>
         )}
 
         {showNewProjectModal && (
@@ -2481,34 +2488,102 @@ export function App() {
             </div>
           </div>
         )}
-        <CommandPalette
-          isOpen={showCommandPalette}
-          onClose={() => setShowCommandPalette(false)}
-          navItems={visibleNavItems}
-          favorites={favoriteModules}
-          recentDocs={recentDocs}
-          prs={visiblePrs}
-          pos={visiblePos}
-          receivings={receivings}
-          withdrawals={visibleWithdrawals}
-          stock={stock}
-          onNavigate={(mod) => {
-            if (allowedModules.includes(mod)) setActiveModule(mod);
-          }}
-          onOpenNewRequest={() => {
-            setBoqRequestPrompt(true);
-            setActiveModule('boq');
-          }}
-          onTrackDoc={(docNo) => {
-            recordRecentDoc(docNo);
-            if (allowedModules.includes('tracking')) {
-              setTrackingQuery(docNo);
-              setActiveModule('tracking');
-            }
-          }}
-        />
+        <Suspense fallback={null}>
+          <CommandPalette
+            isOpen={showCommandPalette}
+            onClose={() => setShowCommandPalette(false)}
+            navItems={visibleNavItems}
+            favorites={favoriteModules}
+            recentDocs={recentDocs}
+            prs={visiblePrs}
+            pos={visiblePos}
+            receivings={receivings}
+            withdrawals={visibleWithdrawals}
+            stock={stock}
+            onNavigate={(mod) => {
+              if (allowedModules.includes(mod)) setActiveModule(mod);
+            }}
+            onOpenNewRequest={() => {
+              setBoqRequestPrompt(true);
+              setActiveModule('boq');
+            }}
+            onTrackDoc={(docNo) => {
+              recordRecentDoc(docNo);
+              if (allowedModules.includes('tracking')) {
+                setTrackingQuery(docNo);
+                setActiveModule('tracking');
+              }
+            }}
+          />
+        </Suspense>
       </div>
     </QuickTrackProvider>
+  );
+}
+
+function NotificationList({
+  items,
+  allowedModules,
+  onSelect,
+}: {
+  items: NotificationItem[];
+  allowedModules: ModuleKey[];
+  onSelect: (id: string, target: ModuleKey | null) => void;
+}) {
+  const { openTxn } = useQuickTrack();
+  return (
+    <div className="max-h-64 overflow-y-auto divide-y divide-line/60">
+      {items.length === 0 ? (
+        <div className="p-4 text-xs text-center text-ink-muted">
+          No notifications for your account.
+        </div>
+      ) : (
+        items.map((n) => {
+          const text = `${n.title} ${n.message}`;
+          const docMatch = text.match(/\b((?:PR|PO|GRN|RCV|WD|PQTO|BOQ)-[A-Z0-9-]+)\b/i);
+          let target: ModuleKey | null = null;
+          if (/\bPR-[A-Z0-9-]+\b/i.test(text) || /requisition/i.test(text)) target = 'pr';
+          else if (/\bPO-[A-Z0-9-]+\b/i.test(text) || /purchase order/i.test(text)) target = 'po';
+          else if (/\b(?:GRN|RCV)-[A-Z0-9-]+\b/i.test(text) || /receiving|delivery/i.test(text)) target = 'receiving';
+          else if (/\bWD-[A-Z0-9-]+\b/i.test(text) || /withdrawal/i.test(text)) target = 'withdrawal';
+          else if (/\bPQTO-[A-Z0-9-]+\b/i.test(text)) target = 'pqto';
+          else if (/\bBOQ-[A-Z0-9-]+\b/i.test(text)) target = 'boq';
+          else if (/stock|inventory|reorder/i.test(text)) target = 'items';
+          const resolvedTarget =
+            target && allowedModules.includes(target)
+              ? target
+              : allowedModules.includes('tracking')
+                ? 'tracking'
+                : allowedModules.includes('dashboard')
+                  ? 'dashboard'
+                  : null;
+          return (
+            <button
+              key={n.id}
+              type="button"
+              onClick={() => {
+                onSelect(n.id, resolvedTarget);
+                if (docMatch?.[1]) {
+                  openTxn(docMatch[1].toUpperCase());
+                }
+              }}
+              className={`w-full text-left p-3 text-xs hover:bg-surface-sunken transition-colors cursor-pointer ${
+                !n.read ? 'bg-brand-soft/35' : ''
+              }`}
+            >
+              <div className="flex justify-between items-center gap-2 mb-0.5">
+                <span className="font-semibold text-ink inline-flex items-center gap-1.5">
+                  {!n.read && <span className="w-1.5 h-1.5 rounded-full bg-brand shrink-0" />}
+                  {n.title}
+                </span>
+                <span className="text-2xs text-ink-muted shrink-0">{n.timestamp}</span>
+              </div>
+              <p className="text-ink-muted">{n.message}</p>
+            </button>
+          );
+        })
+      )}
+    </div>
   );
 }
 

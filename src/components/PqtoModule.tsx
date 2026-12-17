@@ -41,6 +41,7 @@ interface PqtoModuleProps {
   onNavigateToPr: (pqtoNo: string) => void;
   onCreatePrFromPqto?: (pqto: PqtoRecord, selectedItems: PqtoRecord['items']) => void;
   onAddLog?: (module: string, docNo: string, action: string, comments: string) => void;
+  onNavigateToBoq?: () => void;
 }
 
 const PQTO_COL_DEFAULTS: Record<string, number> = {
@@ -67,6 +68,7 @@ export function PqtoModule({
   onNavigateToPr,
   onCreatePrFromPqto,
   onAddLog,
+  onNavigateToBoq,
 }: PqtoModuleProps) {
   const [selectedPqtoId, setSelectedPqtoId] = useState<string>(pqtos[0]?.id || '');
   const [searchQuery, setSearchQuery] = useState('');
@@ -609,6 +611,23 @@ export function PqtoModule({
         )}
 
         {/* Data Grid */}
+        {!activePqto ? (
+          <div className="p-10 text-center space-y-2.5 bg-white">
+            <div className="text-sm font-semibold text-ink">No PQTOs created by your account yet</div>
+            <p className="text-xs text-ink-muted max-w-md mx-auto">
+              Create or post a Bill of Quantities (BOQ) to Material Take-Off (PQTO) first, then your take-off lines will appear here.
+            </p>
+            {onNavigateToBoq && (
+              <button
+                type="button"
+                onClick={onNavigateToBoq}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand hover:bg-brand-strong text-white rounded-lg text-xs font-semibold cursor-pointer"
+              >
+                Go to Bill of Quantities (BOQ)
+              </button>
+            )}
+          </div>
+        ) : (
         <div className="overflow-x-auto">
           <table
             className="text-left border-collapse text-xs min-w-full"
@@ -710,6 +729,7 @@ export function PqtoModule({
             </tbody>
           </table>
         </div>
+        )}
       </div>
 
       {editingPr && activePqto && (

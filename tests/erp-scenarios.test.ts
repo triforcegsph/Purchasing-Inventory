@@ -461,7 +461,6 @@ describe('4. PQTO Module — Project Quantity Take-Off', () => {
   });
 
   test('PQTO items link back to BOQ items', () => {
-    const boqIds = new Set(INITIAL_BOQ_ITEMS.map((b) => b.id));
     for (const pqto of INITIAL_PQTOS) {
       for (const item of pqto.items) {
         // boqItemId should reference a known BOQ item id OR be a valid string

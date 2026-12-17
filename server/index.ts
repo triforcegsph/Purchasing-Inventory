@@ -344,7 +344,7 @@ app.post('/api/auth/login', async (req, res) => {
       user: authUser,
       permissions: getPermissionsForRole(authUser.role, authUser.maxPendingRequests),
     });
-  } catch (err) {
+  } catch {
     return res.status(500).json({ error: 'Authentication service error.' });
   }
 });

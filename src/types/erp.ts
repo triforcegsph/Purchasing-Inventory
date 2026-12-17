@@ -114,6 +114,7 @@ export interface BoqDocument {
   title: string;
   status: 'Draft' | 'Posted';
   createdAt: string;
+  createdBy?: string;
   items: BoqItem[];
 }
 

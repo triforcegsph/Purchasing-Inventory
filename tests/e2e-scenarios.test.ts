@@ -10,13 +10,7 @@ import { createHash } from 'node:crypto';
 import {
   INITIAL_BOQ_ITEMS,
   INITIAL_PQTOS,
-  INITIAL_PRS,
-  INITIAL_POS,
   INITIAL_STOCK,
-  INITIAL_RECEIVINGS,
-  INITIAL_WITHDRAWALS,
-  INITIAL_REQUIRED_CONFIG,
-  INITIAL_LOGS,
 } from '../src/data/seedData';
 import { SYSTEM_ACCOUNTS } from '../src/components/LoginPage';
 import type {

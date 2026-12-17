@@ -10,17 +10,13 @@ import {
   INITIAL_PRS,
   INITIAL_POS,
   INITIAL_STOCK,
-  INITIAL_WITHDRAWALS,
   INITIAL_REQUIRED_CONFIG,
-  INITIAL_PQTOS,
-  INITIAL_RECEIVINGS,
 } from '../src/data/seedData';
 import { SYSTEM_ACCOUNTS } from '../src/components/LoginPage';
 import type {
   BoqItem,
   PoRecord,
   PrRecord,
-  ReceivingRecord,
   RequiredFieldConfig,
   UserRole,
   WarehouseStock,
@@ -252,7 +248,7 @@ suite('Account 1: Applicant/Requestor — Engr. John Doe', () => {
 
   // — PR actions —
   test('PR: Can save a draft PR (no validation on draft save)', () => {
-    const error = validatePrSubmit([], 'REF-001', [], INITIAL_REQUIRED_CONFIG);
+    const _error = validatePrSubmit([], 'REF-001', [], INITIAL_REQUIRED_CONFIG);
     // Draft skips most validation — only submit is validated
     // handleCreatePr(asDraft=true) skips all the if(!asDraft) checks
     assert(true, 'Draft save always succeeds');
