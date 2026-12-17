@@ -60,7 +60,7 @@ export const DEFAULT_USER_GROUPS: UserGroup[] = [
     code: 'GRP-REQ',
     name: 'Site Requestors',
     description: 'Submit PRs and Withdrawals, view own requests & tracking (max 3 pending).',
-    allowedModules: ['pr', 'withdrawal', 'tracking'],
+    allowedModules: ['dashboard', 'pr', 'withdrawal', 'tracking'],
     permissions: { canCreate: true, canApprove: false, canReject: false, canManageStock: false, canExportReports: true },
   },
   {
@@ -68,7 +68,7 @@ export const DEFAULT_USER_GROUPS: UserGroup[] = [
     code: 'GRP-REQ-APR',
     name: 'Requisition Approvers',
     description: 'Review and approve Purchase Requisitions before PO generation.',
-    allowedModules: ['boq', 'pqto', 'pr', 'po', 'tracking', 'logs'],
+    allowedModules: ['dashboard', 'boq', 'pqto', 'pr', 'po', 'tracking', 'logs'],
     permissions: { canCreate: true, canApprove: true, canReject: true, canManageStock: false, canExportReports: true },
   },
   {
@@ -76,7 +76,7 @@ export const DEFAULT_USER_GROUPS: UserGroup[] = [
     code: 'GRP-PO-APR',
     name: 'Executive PO Approvers',
     description: 'Authorize or reject Purchase Orders prior to vendor dispatch.',
-    allowedModules: ['boq', 'pqto', 'pr', 'po', 'tracking', 'logs'],
+    allowedModules: ['dashboard', 'boq', 'pqto', 'pr', 'po', 'tracking', 'logs'],
     permissions: { canCreate: false, canApprove: true, canReject: true, canManageStock: false, canExportReports: true },
   },
   {
@@ -84,7 +84,7 @@ export const DEFAULT_USER_GROUPS: UserGroup[] = [
     code: 'GRP-PUR',
     name: 'Purchasing & Procurement',
     description: 'Manage BOQ/PQTO, generate POs from approved PRs, and add inventory items.',
-    allowedModules: ['boq', 'pqto', 'pr', 'po', 'items', 'transfers', 'masterdata', 'tracking', 'logs'],
+    allowedModules: ['dashboard', 'boq', 'pqto', 'pr', 'po', 'items', 'transfers', 'masterdata', 'tracking', 'logs'],
     permissions: { canCreate: true, canApprove: false, canReject: false, canManageStock: true, canExportReports: true },
   },
   {
@@ -92,7 +92,7 @@ export const DEFAULT_USER_GROUPS: UserGroup[] = [
     code: 'GRP-WH',
     name: 'Warehouse Operations',
     description: 'Process DR Receiving, Material Withdrawals, Stock Transfers & Inventory.',
-    allowedModules: ['items', 'receiving', 'withdrawal', 'transfers', 'masterdata', 'po', 'tracking', 'logs'],
+    allowedModules: ['dashboard', 'items', 'receiving', 'withdrawal', 'transfers', 'masterdata', 'po', 'tracking', 'logs'],
     permissions: { canCreate: true, canApprove: false, canReject: false, canManageStock: true, canExportReports: true },
   },
   {
@@ -100,7 +100,7 @@ export const DEFAULT_USER_GROUPS: UserGroup[] = [
     code: 'GRP-ADM',
     name: 'System Administrators',
     description: 'Full access to all modules, SMTP & Validation Rules, and User Manager.',
-    allowedModules: ['boq', 'pqto', 'pr', 'po', 'items', 'receiving', 'withdrawal', 'transfers', 'masterdata', 'tracking', 'logs', 'users'],
+    allowedModules: ['dashboard', 'boq', 'pqto', 'pr', 'po', 'items', 'receiving', 'withdrawal', 'transfers', 'masterdata', 'tracking', 'logs', 'users'],
     permissions: { canCreate: true, canApprove: true, canReject: true, canManageStock: true, canExportReports: true },
   },
 ];

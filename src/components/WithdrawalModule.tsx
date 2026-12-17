@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import {
   CheckCircle2,
+  Eye,
   FileBarChart2,
   PackageMinus,
+  Paperclip,
   Printer,
   Search,
   X,
@@ -14,7 +16,7 @@ import type {
   WarehouseStock,
   WithdrawalRecord,
 } from '../types/erp';
-import { AttachmentUploader, FloatingToast, StatusBadge, SummaryReportModal } from './SharedUI';
+import { AttachmentCellButton, AttachmentUploader, AttachmentViewerModal, DetailDrawer, FloatingToast, RowActionMenu, StatusBadge, SummaryReportModal } from './SharedUI';
 import { ItemLink, TxnLink } from './QuickTrackContext';
 import { WithdrawalPrintModal } from './WithdrawalPrintModal';
 import { ColumnResizer } from './ResizableColumns';
@@ -82,6 +84,9 @@ export function WithdrawalModule({
   const [lastPostedWd, setLastPostedWd] = useState<WithdrawalRecord | null>(null);
   const [showSummary, setShowSummary] = useState(false);
   const [printingWd, setPrintingWd] = useState<WithdrawalRecord | null>(null);
+  const [detailWdId, setDetailWdId] = useState<string | null>(null);
+  const [viewingAttachments, setViewingAttachments] = useState<{ docNo: string; attachments: FileAttachment[] } | null>(null);
+  const detailWd = detailWdId ? withdrawals.find((w) => w.id === detailWdId) || null : null;
 
   const systems = Array.from(new Set(stock.map((s) => s.systemTag)));
 
@@ -446,43 +451,68 @@ export function WithdrawalModule({
                   <td className="px-2.5 py-1.5 border-r border-line-soft">
                     <StatusBadge status={w.status} />
                   </td>
-                  <td className="px-2.5 py-1.5 text-right whitespace-nowrap space-x-1">
-                    {w.status === 'Pending Approval' &&
-                      (activeRole === 'Warehouse Manager' ||
-                        activeRole === 'REQ Approver' ||
-                        activeRole === 'Admin') && (
-                        <>
-                          {onApproveWithdrawal && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                onApproveWithdrawal(w.id);
-                                setPrintingWd({ ...w, status: 'With Stock' });
-                              }}
-                              className="px-2 py-0.5 bg-success hover:bg-success text-white rounded-md text-2xs font-semibold cursor-pointer"
-                            >
-                              Approve &amp; Issue
-                            </button>
-                          )}
-                          {onRejectWithdrawal && (
-                            <button
-                              type="button"
-                              onClick={() => onRejectWithdrawal(w.id)}
-                              className="px-2 py-0.5 bg-danger hover:bg-[#b00023] text-white rounded-md text-2xs font-semibold cursor-pointer"
-                            >
-                              Reject
-                            </button>
-                          )}
-                        </>
-                      )}
-                    <button
-                      type="button"
-                      onClick={() => setPrintingWd(w)}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 bg-white hover:bg-line-soft text-ink border border-line rounded-md text-2xs font-semibold cursor-pointer"
-                      title="Print Material Issuance Slip for Receiver Signature"
-                    >
-                      <Printer className="w-3 h-3 text-brand" /> Print slip
-                    </button>
+                  <td className="px-2.5 py-1.5 text-right whitespace-nowrap">
+                    <div className="inline-flex items-center justify-end gap-1">
+                      {w.status === 'Pending Approval' &&
+                        (activeRole === 'Warehouse Manager' ||
+                          activeRole === 'REQ Approver' ||
+                          activeRole === 'Admin') && (
+                          <>
+                            {onApproveWithdrawal && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  onApproveWithdrawal(w.id);
+                                  setPrintingWd({ ...w, status: 'With Stock' });
+                                }}
+                                className="px-2 py-0.5 bg-success hover:bg-success text-white rounded-md text-2xs font-semibold cursor-pointer"
+                              >
+                                Approve &amp; Issue
+                              </button>
+                            )}
+                            {onRejectWithdrawal && (
+                              <button
+                                type="button"
+                                onClick={() => onRejectWithdrawal(w.id)}
+                                className="px-2 py-0.5 bg-danger hover:bg-[#b00023] text-white rounded-md text-2xs font-semibold cursor-pointer"
+                              >
+                                Reject
+                              </button>
+                            )}
+                          </>
+                        )}
+                      <button
+                        type="button"
+                        onClick={() => setDetailWdId(w.id)}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 bg-white hover:bg-surface-sunken text-ink border border-line rounded-md text-2xs font-semibold cursor-pointer"
+                        title="Inspect withdrawal slip details"
+                      >
+                        <Eye className="w-3 h-3 text-brand" /> Details
+                      </button>
+                      <RowActionMenu
+                        actions={[
+                          {
+                            label: 'View details',
+                            icon: <Eye className="w-3.5 h-3.5" />,
+                            onClick: () => setDetailWdId(w.id),
+                          },
+                          {
+                            label: 'Print slip',
+                            icon: <Printer className="w-3.5 h-3.5" />,
+                            onClick: () => setPrintingWd(w),
+                          },
+                          {
+                            label: `View attachments (${w.attachments?.length || 0})`,
+                            icon: <Paperclip className="w-3.5 h-3.5" />,
+                            onClick: () =>
+                              setViewingAttachments({
+                                docNo: w.wdNo,
+                                attachments: w.attachments || [],
+                              }),
+                          },
+                        ]}
+                      />
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -490,6 +520,137 @@ export function WithdrawalModule({
           </table>
         </div>
       </div>
+
+      {detailWd && (
+        <DetailDrawer
+          title={detailWd.wdNo}
+          subtitle={`${detailWd.systemTag} · ${detailWd.jobNo} · Requested by ${detailWd.requestedBy}`}
+          badge={<StatusBadge status={detailWd.status} />}
+          onClose={() => setDetailWdId(null)}
+          headerActions={
+            <div className="flex items-center gap-1.5">
+              {detailWd.status === 'Pending Approval' &&
+                (activeRole === 'Warehouse Manager' ||
+                  activeRole === 'REQ Approver' ||
+                  activeRole === 'Admin') && (
+                  <>
+                    {onApproveWithdrawal && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onApproveWithdrawal(detailWd.id);
+                          setDetailWdId(null);
+                          setPrintingWd({ ...detailWd, status: 'With Stock' });
+                        }}
+                        className="px-2.5 py-1 bg-success text-white rounded-md text-xs font-medium cursor-pointer"
+                      >
+                        Approve &amp; Issue
+                      </button>
+                    )}
+                    {onRejectWithdrawal && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onRejectWithdrawal(detailWd.id);
+                          setDetailWdId(null);
+                        }}
+                        className="px-2.5 py-1 bg-danger text-white rounded-md text-xs font-medium cursor-pointer"
+                      >
+                        Reject
+                      </button>
+                    )}
+                  </>
+                )}
+              <button
+                type="button"
+                onClick={() => setPrintingWd(detailWd)}
+                className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-surface-sunken text-ink border border-line rounded-md text-xs font-medium cursor-pointer"
+              >
+                <Printer className="w-3.5 h-3.5 text-brand" /> Print slip
+              </button>
+            </div>
+          }
+        >
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3 bg-surface-subtle border border-line rounded-lg text-xs">
+              <div>
+                <div className="text-2xs text-ink-muted uppercase font-semibold">Job No.</div>
+                <div className="font-mono font-semibold text-ink mt-0.5">{detailWd.jobNo}</div>
+              </div>
+              <div>
+                <div className="text-2xs text-ink-muted uppercase font-semibold">System</div>
+                <div className="font-medium text-ink mt-0.5">{detailWd.systemTag}</div>
+              </div>
+              <div>
+                <div className="text-2xs text-ink-muted uppercase font-semibold">Requested By</div>
+                <div className="font-medium text-ink mt-0.5">{detailWd.requestedBy}</div>
+              </div>
+              <div>
+                <div className="text-2xs text-ink-muted uppercase font-semibold">Performed At</div>
+                <div className="font-mono text-ink mt-0.5">{detailWd.performedAt}</div>
+              </div>
+              <div>
+                <div className="text-2xs text-ink-muted uppercase font-semibold">Attachments</div>
+                <div className="mt-0.5">
+                  <AttachmentCellButton
+                    attachments={detailWd.attachments || []}
+                    onOpen={() =>
+                      setViewingAttachments({
+                        docNo: detailWd.wdNo,
+                        attachments: detailWd.attachments || [],
+                      })
+                    }
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <h4 className="text-xs font-semibold text-ink mb-2">
+                Withdrawn Items ({detailWd.items.length})
+              </h4>
+              <div className="border border-line rounded-lg overflow-hidden">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="bg-surface-sunken border-b border-line text-ink-muted text-2xs uppercase">
+                      <th className="px-2.5 py-2 font-semibold">Item Code</th>
+                      <th className="px-2.5 py-2 font-semibold">Description</th>
+                      <th className="px-2.5 py-2 font-semibold">Location</th>
+                      <th className="px-2.5 py-2 font-semibold text-center">UOM</th>
+                      <th className="px-2.5 py-2 font-semibold text-right">Avail at Req</th>
+                      <th className="px-2.5 py-2 font-semibold text-right">Requested Qty</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {detailWd.items.map((it, idx) => (
+                      <tr key={`${it.itemCode}-${idx}`} className="bg-white">
+                        <td className="px-2.5 py-2 font-mono font-semibold text-ink">{it.itemCode}</td>
+                        <td className="px-2.5 py-2 text-ink">{it.description}</td>
+                        <td className="px-2.5 py-2 text-ink-muted">{it.assignedLocation}</td>
+                        <td className="px-2.5 py-2 text-center text-ink-muted">{it.uom}</td>
+                        <td className="px-2.5 py-2 text-right font-mono tabular-nums text-ink-muted">
+                          {it.availableAtRequest}
+                        </td>
+                        <td className="px-2.5 py-2 text-right font-mono tabular-nums font-semibold text-brand-strong">
+                          {it.requestedQty}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </DetailDrawer>
+      )}
+
+      {viewingAttachments && (
+        <AttachmentViewerModal
+          docNo={viewingAttachments.docNo}
+          attachments={viewingAttachments.attachments}
+          onClose={() => setViewingAttachments(null)}
+        />
+      )}
 
       {showSummary && (
         <SummaryReportModal

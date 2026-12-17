@@ -659,10 +659,10 @@ export function App() {
       : liveGroup?.allowedModules?.length
         ? liveGroup.allowedModules
         : ROLE_MODULES[activeRole];
-  // Admins always get Item Master and System Settings, even with access lists saved before they existed.
+  // Admins always get Dashboard, Item Master and System Settings, even with access lists saved before they existed.
   const allowedModules: ModuleKey[] =
     activeRole === 'Admin'
-      ? [...baseAllowedModules, ...(['items', 'settings'] as ModuleKey[]).filter((m) => !baseAllowedModules.includes(m))]
+      ? [...baseAllowedModules, ...(['dashboard', 'items', 'settings'] as ModuleKey[]).filter((m) => !baseAllowedModules.includes(m))]
       : baseAllowedModules;
   const visibleNavGroups = NAV_GROUPS.map((g) => ({
     ...g,
@@ -1297,15 +1297,52 @@ export function App() {
                         No notifications for your account.
                       </div>
                     ) : (
-                      visibleNotifications.map((n) => (
-                        <div key={n.id} className="p-3 text-xs hover:bg-surface-sunken">
-                          <div className="flex justify-between items-center mb-0.5">
-                            <span className="font-semibold text-ink">{n.title}</span>
-                            <span className="text-2xs text-ink-muted">{n.timestamp}</span>
-                          </div>
-                          <p className="text-ink-muted">{n.message}</p>
-                        </div>
-                      ))
+                      visibleNotifications.map((n) => {
+                        const text = `${n.title} ${n.message}`;
+                        let target: ModuleKey | null = null;
+                        if (/\bPR-[A-Z0-9-]+\b/i.test(text) || /requisition/i.test(text)) target = 'pr';
+                        else if (/\bPO-[A-Z0-9-]+\b/i.test(text) || /purchase order/i.test(text)) target = 'po';
+                        else if (/\b(?:GRN|RCV)-[A-Z0-9-]+\b/i.test(text) || /receiving|delivery/i.test(text)) target = 'receiving';
+                        else if (/\bWD-[A-Z0-9-]+\b/i.test(text) || /withdrawal/i.test(text)) target = 'withdrawal';
+                        else if (/\bPQTO-[A-Z0-9-]+\b/i.test(text)) target = 'pqto';
+                        else if (/\bBOQ-[A-Z0-9-]+\b/i.test(text)) target = 'boq';
+                        else if (/stock|inventory|reorder/i.test(text)) target = 'items';
+                        const resolvedTarget =
+                          target && allowedModules.includes(target)
+                            ? target
+                            : allowedModules.includes('tracking')
+                              ? 'tracking'
+                              : allowedModules.includes('dashboard')
+                                ? 'dashboard'
+                                : null;
+                        return (
+                          <button
+                            key={n.id}
+                            type="button"
+                            onClick={() => {
+                              setNotifications((prev) =>
+                                prev.map((item) => (item.id === n.id ? { ...item, read: true } : item)),
+                              );
+                              setShowNotifs(false);
+                              if (resolvedTarget) {
+                                setActiveModule(resolvedTarget);
+                              }
+                            }}
+                            className={`w-full text-left p-3 text-xs hover:bg-surface-sunken transition-colors cursor-pointer ${
+                              !n.read ? 'bg-brand-soft/35' : ''
+                            }`}
+                          >
+                            <div className="flex justify-between items-center gap-2 mb-0.5">
+                              <span className="font-semibold text-ink inline-flex items-center gap-1.5">
+                                {!n.read && <span className="w-1.5 h-1.5 rounded-full bg-brand shrink-0" />}
+                                {n.title}
+                              </span>
+                              <span className="text-2xs text-ink-muted shrink-0">{n.timestamp}</span>
+                            </div>
+                            <p className="text-ink-muted">{n.message}</p>
+                          </button>
+                        );
+                      })
                     )}
                   </div>
                 </div>
@@ -1335,7 +1372,7 @@ export function App() {
         <div className="flex-1 flex relative">
           {/* Desktop Collapsible Left Navigation Rail — Architectural Navy */}
           <aside
-            className={`hidden lg:flex flex-col text-white border-r border-[#162a3d] shrink-0 transition-all duration-200 ${
+            className={`hidden lg:flex lg:sticky lg:top-14 lg:h-[calc(100vh-3.5rem)] flex-col text-white border-r border-[#162a3d] shrink-0 transition-all duration-200 ${
               sidebarOpen ? 'w-64' : 'w-16'
             }`}
             style={{
@@ -1383,6 +1420,25 @@ export function App() {
                 </div>
               </div>
             )}
+            {/* Always-visible Dashboard link above scrollable groups */}
+            {allowedModules.includes('dashboard') &&
+              (!navSearch.trim() || 'dashboard'.includes(navSearch.trim().toLowerCase())) && (
+                <div className="px-2 pt-2 pb-1 border-b border-white/10">
+                  <button
+                    type="button"
+                    onClick={() => setActiveModule('dashboard')}
+                    title="Dashboard"
+                    className={`w-full flex items-center ${sidebarOpen ? 'gap-2.5 px-2.5' : 'justify-center px-1.5'} py-2 text-sm text-left rounded-md cursor-pointer transition-colors ${
+                      activeModule === 'dashboard'
+                        ? 'bg-white/15 text-white font-semibold border-l-2 border-white'
+                        : 'text-slate-200/90 hover:bg-white/10 hover:text-white'
+                    }`}
+                  >
+                    <LayoutDashboard className={`w-4 h-4 shrink-0 ${activeModule === 'dashboard' ? 'text-white' : 'text-slate-300/80'}`} />
+                    {sidebarOpen && <span className="truncate">Dashboard</span>}
+                  </button>
+                </div>
+              )}
             <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-3.5">
               {/* Pinned Favorites */}
               {!navSearch.trim() && visibleNavItems.some((it) => favoriteModules.includes(it.key)) && (
@@ -1420,6 +1476,7 @@ export function App() {
               )}
 
               {visibleNavGroups
+                .filter((g) => g.group !== 'Workspace')
                 .map((group) => {
                   const q = navSearch.trim().toLowerCase();
                   const filteredItems = q

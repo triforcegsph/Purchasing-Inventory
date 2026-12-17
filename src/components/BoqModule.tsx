@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import type { UserRole } from '../types/erp';
 import {
+  ArrowUpDown,
   CheckCircle2,
   Columns,
   Copy,
@@ -12,6 +13,7 @@ import {
   Plus,
   Printer,
   Save,
+  SlidersHorizontal,
   Trash2,
   Upload,
 } from 'lucide-react';
@@ -769,54 +771,61 @@ export function BoqModule({
             </>
           )}
 
-          {canAddBoqItems && items.length > 0 && (
-            <button
-              type="button"
-              onClick={() => {
-                if (canEdit) {
-                  setItems([]);
-                  notify('Cleared BOQ items.');
-                } else {
-                  setItems((prev) => prev.filter((it) => !isOwnDraftRow(it.id)));
-                  notify('Cleared your added BOQ draft items.');
-                }
-              }}
-              className="inline-flex items-center gap-1 px-2 py-1.5 text-danger hover:bg-danger-soft rounded-md text-xs font-medium cursor-pointer"
-              title="Clear BOQ items to start fresh"
-            >
-              <Trash2 className="w-3.5 h-3.5" /> Clear BOQ
-            </button>
-          )}
-
           <div className="ml-auto flex flex-wrap items-center gap-1.5">
-            <div className="flex items-center border border-line rounded-md overflow-hidden text-2xs">
-              <button
-                onClick={() => setArrangementMode('boq-order')}
-                className={`px-2 py-1 font-medium cursor-pointer ${
-                  arrangementMode === 'boq-order' ? 'bg-brand text-white' : 'bg-white text-ink'
-                }`}
-              >
-                BOQ Order
-              </button>
-              <button
-                onClick={() => setArrangementMode('master-code')}
-                className={`px-2 py-1 font-medium border-l border-line cursor-pointer ${
-                  arrangementMode === 'master-code' ? 'bg-brand text-white' : 'bg-white text-ink'
-                }`}
-              >
-                Sort by Item Code
-              </button>
-            </div>
-
             <MenuButton
-              label="View"
-              icon={Columns}
+              label="Tools"
+              icon={SlidersHorizontal}
               align="right"
               actions={[
-                { label: `${showItemCode ? 'Hide' : 'Show'} item code`, onSelect: () => setShowItemCode((v) => !v), hint: 'Item codes are hidden by default for a new BOQ (mapped in PQTO)' },
-                { label: `${showCostCenter ? 'Hide' : 'Show'} cost center`, onSelect: () => setShowCostCenter((v) => !v) },
-                { label: `${showRemarks ? 'Hide' : 'Show'} remarks`, onSelect: () => setShowRemarks((v) => !v) },
-                { label: 'Reset column widths', icon: RotateCcw, onSelect: cols.resetWidths },
+                {
+                  label: arrangementMode === 'boq-order' ? '✓ Order: BOQ Order' : 'Order: BOQ Order',
+                  icon: ArrowUpDown,
+                  onSelect: () => setArrangementMode('boq-order'),
+                },
+                {
+                  label: arrangementMode === 'master-code' ? '✓ Order: Sort by Item Code' : 'Order: Sort by Item Code',
+                  icon: ArrowUpDown,
+                  onSelect: () => setArrangementMode('master-code'),
+                },
+                {
+                  label: `${showItemCode ? 'Hide' : 'Show'} item code`,
+                  icon: Columns,
+                  onSelect: () => setShowItemCode((v) => !v),
+                  hint: 'Item codes are hidden by default for a new BOQ (mapped in PQTO)',
+                },
+                {
+                  label: `${showCostCenter ? 'Hide' : 'Show'} cost center`,
+                  icon: Columns,
+                  onSelect: () => setShowCostCenter((v) => !v),
+                },
+                {
+                  label: `${showRemarks ? 'Hide' : 'Show'} remarks`,
+                  icon: Columns,
+                  onSelect: () => setShowRemarks((v) => !v),
+                },
+                {
+                  label: 'Reset column widths',
+                  icon: RotateCcw,
+                  onSelect: cols.resetWidths,
+                },
+                ...(canAddBoqItems && items.length > 0
+                  ? [
+                      {
+                        label: canEdit ? 'Clear BOQ' : 'Clear Added Draft Items',
+                        icon: Trash2,
+                        onSelect: () => {
+                          if (canEdit) {
+                            setItems([]);
+                            notify('Cleared BOQ items.');
+                          } else {
+                            setItems((prev) => prev.filter((it) => !isOwnDraftRow(it.id)));
+                            notify('Cleared your added BOQ draft items.');
+                          }
+                        },
+                        hint: 'Clear BOQ items to start fresh',
+                      },
+                    ]
+                  : []),
               ]}
             />
           </div>

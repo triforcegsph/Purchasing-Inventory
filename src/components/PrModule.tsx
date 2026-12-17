@@ -579,7 +579,9 @@ export function PrModule({
       return;
     }
     if (config.attachments && pr.attachments.length === 0) {
-      setErrorMsg(`Cannot submit ${pr.prNo}: At least 1 attachment is required.`);
+      setDetailPrId(pr.id);
+      setViewMode('detail');
+      setErrorMsg(`Attach at least 1 supporting file below before submitting ${pr.prNo}.`);
       return;
     }
     if (pr.items.length === 0) {
@@ -599,6 +601,7 @@ export function PrModule({
     );
     onAddLog('PR', pr.prNo, 'Submitted for Approval', `Submitted draft ${pr.prNo} (${pr.refDocNo}).`);
     setSuccessMsg(`${pr.prNo} submitted for Approval.`);
+    setViewMode('list');
     setTimeout(() => setSuccessMsg(null), 3500);
   };
 
@@ -659,7 +662,7 @@ export function PrModule({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {viewMode !== 'list' && (
+          {viewMode !== 'list' ? (
             <button
               type="button"
               onClick={() => {
@@ -670,67 +673,68 @@ export function PrModule({
             >
               <ArrowLeft className="w-3.5 h-3.5" /> Back to Requests
             </button>
-          )}
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setShowToolsMenu((v) => !v)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-surface-sunken text-ink border border-line rounded-md text-xs font-medium cursor-pointer"
-            >
-              <span>Excel &amp; Reports</span>
-              <ChevronDown className="w-3.5 h-3.5 text-ink-muted" />
-            </button>
-            {showToolsMenu && (
-              <div className="absolute right-0 mt-1.5 w-48 bg-white border border-line rounded-lg shadow-lg z-30 py-1 text-xs">
+          ) : (
+            <>
+              <div className="relative">
                 <button
                   type="button"
-                  onClick={() => {
-                    setShowToolsMenu(false);
-                    setShowSummary(true);
-                  }}
-                  className="w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-surface-sunken text-ink cursor-pointer"
+                  onClick={() => setShowToolsMenu((v) => !v)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-surface-sunken text-ink border border-line rounded-md text-xs font-medium cursor-pointer"
                 >
-                  <FileBarChart2 className="w-3.5 h-3.5 text-ink-subtle" />
-                  <span>Summary report</span>
+                  <span>Excel &amp; Reports</span>
+                  <ChevronDown className="w-3.5 h-3.5 text-ink-muted" />
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowToolsMenu(false);
-                    handleExtractPrExcel();
-                  }}
-                  className="w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-surface-sunken text-ink cursor-pointer"
-                >
-                  <Download className="w-3.5 h-3.5 text-success" />
-                  <span>Export to Excel</span>
-                </button>
-                <label className="w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-surface-sunken text-ink cursor-pointer">
-                  <Upload className="w-3.5 h-3.5 text-success" />
-                  <span>Import from Excel</span>
-                  <input
-                    type="file"
-                    accept=".csv,.xlsx,.xls"
-                    onChange={(e) => {
-                      setShowToolsMenu(false);
-                      handleActivityUpload(e);
-                    }}
-                    className="hidden"
-                  />
-                </label>
+                {showToolsMenu && (
+                  <div className="absolute right-0 mt-1.5 w-48 bg-white border border-line rounded-lg shadow-lg z-30 py-1 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowToolsMenu(false);
+                        setShowSummary(true);
+                      }}
+                      className="w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-surface-sunken text-ink cursor-pointer"
+                    >
+                      <FileBarChart2 className="w-3.5 h-3.5 text-ink-subtle" />
+                      <span>Summary report</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowToolsMenu(false);
+                        handleExtractPrExcel();
+                      }}
+                      className="w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-surface-sunken text-ink cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5 text-success" />
+                      <span>Export to Excel</span>
+                    </button>
+                    <label className="w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-surface-sunken text-ink cursor-pointer">
+                      <Upload className="w-3.5 h-3.5 text-success" />
+                      <span>Import from Excel</span>
+                      <input
+                        type="file"
+                        accept=".csv,.xlsx,.xls"
+                        onChange={(e) => {
+                          setShowToolsMenu(false);
+                          handleActivityUpload(e);
+                        }}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
-          {viewMode !== 'create' && (
-            <button
-              type="button"
-              onClick={() => {
-                setViewMode('create');
-                setErrorMsg(null);
-              }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-brand hover:bg-brand-strong text-white rounded-md text-xs font-semibold transition-colors cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" /> New purchase request
-            </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setViewMode('create');
+                  setErrorMsg(null);
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-brand hover:bg-brand-strong text-white rounded-md text-xs font-semibold transition-colors cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" /> New purchase request
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -1878,6 +1882,32 @@ export function PrModule({
                 </tbody>
               </table>
             </div>
+            {PR_EDITABLE_STATUSES.includes(detailPr.status) && (
+              <div className="p-4 border-t border-line/80 bg-surface-subtle/50">
+                <AttachmentUploader
+                  attachments={detailPr.attachments}
+                  required={config.attachments}
+                  onAdd={(file) => {
+                    setPrs((prev) =>
+                      prev.map((p) =>
+                        p.id === detailPr.id ? { ...p, attachments: [...p.attachments, file] } : p
+                      )
+                    );
+                    onAddLog('PR', detailPr.prNo, 'Attachment Added', `Added ${file.name} to ${detailPr.prNo}.`);
+                    setErrorMsg(null);
+                  }}
+                  onRemove={(id) => {
+                    setPrs((prev) =>
+                      prev.map((p) =>
+                        p.id === detailPr.id
+                          ? { ...p, attachments: p.attachments.filter((a) => a.id !== id) }
+                          : p
+                      )
+                    );
+                  }}
+                />
+              </div>
+            )}
           </div>
 
           {/* Related Purchase Orders + Approval Timeline */}

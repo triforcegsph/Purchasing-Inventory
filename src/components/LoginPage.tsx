@@ -82,7 +82,7 @@ export const SYSTEM_ACCOUNTS: UserAccount[] = [
     fullName: 'Admin 2',
     role: 'Admin',
     department: 'Workflow & Process Administration',
-    allowedModules: ['boq', 'pqto', 'pr', 'po', 'items', 'receiving', 'withdrawal', 'transfers', 'tracking', 'workflow', 'logs', 'users'],
+    allowedModules: ['dashboard', 'boq', 'pqto', 'pr', 'po', 'items', 'receiving', 'withdrawal', 'transfers', 'tracking', 'workflow', 'logs', 'users'],
   },
 ];
 

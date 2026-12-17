@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Clock,
   Download,
+  Eye,
   FileBarChart2,
   Route,
   Search,
@@ -24,6 +25,7 @@ import type {
 import {
   AttachmentCellButton,
   AttachmentViewerModal,
+  DetailDrawer,
   StatusBadge,
   SummaryReportModal,
 } from './SharedUI';
@@ -48,12 +50,14 @@ type StepState = 'done' | 'active' | 'rejected' | 'pending';
 interface PipelineStep {
   label: string;
   docNo: string;
+  subDocNo?: string;
+  fullDocNo?: string;
   detail: string;
   state: StepState;
 }
 
 export function TrackingModule({
-  activeRole,
+  activeRole: _activeRole,
   pqtos,
   prs,
   pos,
@@ -67,6 +71,7 @@ export function TrackingModule({
   const [stageFilter, setStageFilter] = useState<'ALL' | 'PR' | 'PO' | 'DELIVERY' | 'DONE'>('ALL');
   const [query, setQuery] = useState(initialQuery);
   const [showSummary, setShowSummary] = useState(false);
+  const [detailPrId, setDetailPrId] = useState<string | null>(null);
   const [viewingAttachments, setViewingAttachments] = useState<{
     docNo: string;
     attachments: FileAttachment[];
@@ -131,7 +136,9 @@ export function TrackingModule({
     // Step 1: BOQ / PQTO
     const step1: PipelineStep = {
       label: '1. BOQ & PQTO',
-      docNo: boqRef ? `${boqRef} → ${pr.pqtoNo || 'PQTO'}` : pr.pqtoNo || 'PQTO-2026-001',
+      docNo: pr.pqtoNo || 'PQTO-2026-001',
+      subDocNo: boqRef,
+      fullDocNo: boqRef ? `${boqRef} → ${pr.pqtoNo || 'PQTO'}` : pr.pqtoNo || 'PQTO-2026-001',
       detail: `${approvedItemsOnPqto}/${totalPqtoItems} approved to PR (${inPrItemsOnPqto}/${totalPqtoItems} in PR)`,
       state: totalPqtoItems > 0 && approvedItemsOnPqto === totalPqtoItems ? 'done' : 'active',
     };
@@ -170,9 +177,14 @@ export function TrackingModule({
     // Step 4: PO Created & PO Approver
     let step4State: StepState = 'pending';
     let step4Doc = 'Pending PO';
+    let step4FullDoc = 'Pending PO';
     let step4Detail = 'Awaiting PO creation';
     if (primaryPo) {
-      step4Doc = linkedPos.map((p) => p.poNo).join(', ');
+      step4FullDoc = linkedPos.map((p) => p.poNo).join(', ');
+      step4Doc =
+        linkedPos.length > 1
+          ? `${linkedPos[0].poNo} +${linkedPos.length - 1} more`
+          : linkedPos[0].poNo;
       if (primaryPo.status === 'Pending Approval') {
         step4State = 'active';
         step4Detail = 'Pending PO Approver';
@@ -190,6 +202,7 @@ export function TrackingModule({
     const step4: PipelineStep = {
       label: '4. PO & Approval',
       docNo: step4Doc,
+      fullDocNo: step4FullDoc,
       detail: step4Detail,
       state: step4State,
     };
@@ -281,6 +294,7 @@ export function TrackingModule({
       steps: [step1, step2, step3, step4, step5, step6],
       category,
       allFiles,
+      relatedLogs,
       lastLog: relatedLogs[0],
     };
   });
@@ -360,20 +374,17 @@ export function TrackingModule({
                   trackingRows
                 )
               }
-              className="inline-flex items-center gap-1 px-2.5 py-1 bg-success hover:bg-success text-white text-2xs font-semibold rounded-md cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-white hover:bg-surface-sunken text-ink border border-line text-2xs font-medium rounded-md cursor-pointer"
             >
-              <Download className="w-3.5 h-3.5" /> Excel
+              <Download className="w-3.5 h-3.5 text-success" /> Export Excel
             </button>
             <button
               type="button"
               onClick={() => setShowSummary(true)}
-              className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-line-soft text-ink border border-line text-2xs font-semibold rounded-md cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-white hover:bg-surface-sunken text-ink border border-line text-2xs font-medium rounded-md cursor-pointer"
             >
               <FileBarChart2 className="w-3.5 h-3.5 text-brand" /> Summary / PDF
             </button>
-            <span className="hidden sm:inline text-2xs font-mono text-ink-muted ml-1">
-              Role: <strong className="text-ink">{activeRole}</strong>
-            </span>
           </div>
         </div>
 
@@ -479,6 +490,13 @@ export function TrackingModule({
                       })
                     }
                   />
+                  <button
+                    type="button"
+                    onClick={() => setDetailPrId(chain.pr.id)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-surface-sunken border border-line rounded-md text-2xs font-medium text-ink cursor-pointer"
+                  >
+                    <Eye className="w-3 h-3 text-brand" /> View Details
+                  </button>
                   {chain.category === 'PR' && (!allowedModules || allowedModules.includes('pr')) && (
                     <button
                       type="button"
@@ -607,7 +625,15 @@ export function TrackingModule({
                         <div className="text-2xs font-bold text-ink">
                           {step.label}
                         </div>
-                        <div className="font-mono text-2xs font-semibold text-ink truncate max-w-full mt-0.5" title={step.docNo}>
+                        <div
+                          className="font-mono text-2xs font-semibold text-ink mt-0.5 leading-tight break-words"
+                          title={step.fullDocNo || step.docNo}
+                        >
+                          {step.subDocNo && (
+                            <span className="block text-[10px] font-normal text-ink-muted">
+                              {step.subDocNo}
+                            </span>
+                          )}
                           {step.docNo}
                         </div>
                         <div className="text-2xs text-ink-muted leading-tight mt-0.5">
@@ -649,6 +675,160 @@ export function TrackingModule({
           onClose={() => setViewingAttachments(null)}
         />
       )}
+
+      {(() => {
+        const detailChain = detailPrId ? chains.find((c) => c.pr.id === detailPrId) : undefined;
+        if (!detailChain) return null;
+        return (
+          <DetailDrawer
+            title={detailChain.pr.prNo}
+            subtitle={`Requester: ${detailChain.pr.applicant} • PQTO: ${detailChain.pr.pqtoNo} • Ref: ${detailChain.pr.refDocNo}`}
+            badge={
+              <StatusBadge
+                status={detailChain.primaryPo ? detailChain.primaryPo.status : detailChain.pr.status}
+              />
+            }
+            onClose={() => setDetailPrId(null)}
+          >
+            {/* Item-by-Item Delivery & Issuance Breakdown */}
+            <div className="bg-white border border-line rounded-lg overflow-hidden">
+              <div className="px-4 py-2.5 bg-surface-subtle border-b border-line text-xs font-semibold text-ink">
+                Item-by-Item Progress ({detailChain.pr.items.length} items)
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="bg-surface-subtle border-b border-line text-ink-muted">
+                      <th className="px-3 py-2 font-medium">Item</th>
+                      <th className="px-3 py-2 font-medium text-right">PR Qty</th>
+                      <th className="px-3 py-2 font-medium text-right">PO Qty</th>
+                      <th className="px-3 py-2 font-medium text-right">Received</th>
+                      <th className="px-3 py-2 font-medium text-right">Withdrawn</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line-soft">
+                    {detailChain.pr.items.map((it) => {
+                      const code = it.itemCode.trim().toUpperCase();
+                      const poQty = detailChain.linkedPos.reduce(
+                        (s, po) =>
+                          s +
+                          po.items
+                            .filter((pi) => pi.itemCode.trim().toUpperCase() === code)
+                            .reduce((a, b) => a + b.poQty, 0),
+                        0
+                      );
+                      const recQty = detailChain.linkedPos.reduce(
+                        (s, po) =>
+                          s +
+                          po.items
+                            .filter((pi) => pi.itemCode.trim().toUpperCase() === code)
+                            .reduce((a, b) => a + b.receivedQty, 0),
+                        0
+                      );
+                      const wdQty = detailChain.linkedWithdrawals.reduce(
+                        (s, wd) =>
+                          s +
+                          wd.items
+                            .filter((wi) => wi.itemCode.trim().toUpperCase() === code)
+                            .reduce((a, b) => a + b.requestedQty, 0),
+                        0
+                      );
+                      return (
+                        <tr key={it.id} className="hover:bg-surface-subtle">
+                          <td className="px-3 py-2.5">
+                            <div className="font-mono font-semibold text-ink">{it.itemCode}</div>
+                            <div className="text-2xs text-ink-muted">{it.description}</div>
+                          </td>
+                          <td className="px-3 py-2.5 text-right font-mono tabular-nums">
+                            {it.requestedQty} {it.uom}
+                          </td>
+                          <td className="px-3 py-2.5 text-right font-mono tabular-nums">
+                            {poQty > 0 ? poQty : '—'}
+                          </td>
+                          <td
+                            className={`px-3 py-2.5 text-right font-mono font-semibold tabular-nums ${
+                              poQty > 0 && recQty >= poQty
+                                ? 'text-success'
+                                : recQty > 0
+                                ? 'text-warning'
+                                : 'text-ink-muted'
+                            }`}
+                          >
+                            {poQty > 0 ? `${recQty} / ${poQty}` : '—'}
+                          </td>
+                          <td className="px-3 py-2.5 text-right font-mono tabular-nums text-ink">
+                            {wdQty > 0 ? wdQty : '—'}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Linked Purchase Orders & Receivings */}
+            {(detailChain.linkedPos.length > 0 || detailChain.linkedReceivings.length > 0) && (
+              <div className="bg-white border border-line rounded-lg p-4 space-y-3 text-xs">
+                {detailChain.linkedPos.length > 0 && (
+                  <div>
+                    <div className="text-2xs font-semibold text-ink-muted uppercase tracking-wider mb-1.5">
+                      Linked Purchase Orders
+                    </div>
+                    <div className="space-y-1.5">
+                      {detailChain.linkedPos.map((po) => (
+                        <div key={po.id} className="flex items-center justify-between gap-2">
+                          <div>
+                            <TxnLink docNo={po.poNo} className="font-mono font-semibold" />{' '}
+                            <span className="text-ink-muted">• {po.vendor}</span>
+                          </div>
+                          <StatusBadge status={po.status} />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {detailChain.linkedReceivings.length > 0 && (
+                  <div className="pt-2 border-t border-line-soft">
+                    <div className="text-2xs font-semibold text-ink-muted uppercase tracking-wider mb-1.5">
+                      Delivery Receipts (GRN)
+                    </div>
+                    <div className="space-y-1.5">
+                      {detailChain.linkedReceivings.map((r) => (
+                        <div key={r.id} className="flex items-center justify-between gap-2">
+                          <div>
+                            <TxnLink docNo={r.grnNo} className="font-mono font-semibold text-success" />{' '}
+                            <span className="text-ink-muted">• DR: {r.drNo} ({r.drDate})</span>
+                          </div>
+                          <StatusBadge status={r.status} />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Audit History */}
+            {detailChain.relatedLogs.length > 0 && (
+              <div className="bg-white border border-line rounded-lg p-4 space-y-2 text-xs">
+                <div className="text-2xs font-semibold text-ink-muted uppercase tracking-wider">
+                  Activity History
+                </div>
+                {detailChain.relatedLogs.slice(0, 8).map((l) => (
+                  <div key={l.id} className="flex items-start justify-between gap-2 text-2xs border-b border-line-soft pb-1.5 last:border-b-0 last:pb-0">
+                    <div>
+                      <span className="font-semibold text-ink">{l.action}</span>{' '}
+                      <span className="text-ink-muted">— {l.comments}</span>
+                    </div>
+                    <span className="font-mono text-ink-subtle shrink-0">{l.timestamp}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </DetailDrawer>
+        );
+      })()}
     </div>
   );
 }
